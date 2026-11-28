@@ -9,9 +9,14 @@ import SwiftUI
 /// tint off in Settings, so every icon reads the same flag.
 struct ToolbarIconStyle: ViewModifier {
     @ObservedObject private var theme = ThemeManager.shared
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        content.foregroundStyle(theme.toolbarAccentEnabled ? AppColors.brandAccent : .primary)
+        content.foregroundStyle(
+            theme.toolbarAccentEnabled
+                ? AppColors.toolbarIcon(colorScheme)
+                : Color.primary
+        )
     }
 }
 

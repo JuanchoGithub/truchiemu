@@ -371,7 +371,7 @@ struct ThemeStudioView: View {
             HStack(spacing: AppSpacing.md) {
                 surfaceTile(loc.localized("themeStudio.token.window"), AppColors.windowBackground(colorScheme, tinted: previewTintedSurfaces))
                 surfaceTile(loc.localized("themeStudio.token.sidebar"), AppColors.sidebarBackground(colorScheme, tinted: previewTintedSurfaces))
-                surfaceTile(loc.localized("themeStudio.token.toolbar"), AppColors.toolbarBackground(colorScheme, tinted: previewTintedSurfaces))
+                surfaceTile(loc.localized("themeStudio.token.toolbar"), AppColors.toolbarSurface(colorScheme))
                 surfaceTile(loc.localized("themeStudio.token.card"), AppColors.cardBackground(colorScheme))
             }
         }
@@ -571,16 +571,17 @@ struct ThemeStudioView: View {
         let card = AppColors.cardBackground(colorScheme)
         let window = AppColors.windowBackground(colorScheme, tinted: previewTintedSurfaces)
         let sidebar = AppColors.sidebarBackground(colorScheme, tinted: previewTintedSurfaces)
-        let toolbar = AppColors.toolbarBackground(colorScheme, tinted: previewTintedSurfaces)
+        let toolbar = AppColors.toolbarSurface(colorScheme)
         let accent = AppColors.accentForScheme(colorScheme)
         let secondary = AppColors.accentSecondaryForScheme(colorScheme)
         let button = AppColors.buttonBackground(colorScheme)
+        let toolbarIcon = AppColors.toolbarIcon(colorScheme)
 
         return [
             ContrastRow(label: loc.localized("themeStudio.audit.accentCard"), foreground: accent, background: card, minimum: 4.5),
             ContrastRow(label: loc.localized("themeStudio.audit.accentWindow"), foreground: accent, background: window, minimum: 4.5),
             ContrastRow(label: loc.localized("themeStudio.audit.accentSidebar"), foreground: accent, background: sidebar, minimum: 4.5),
-            ContrastRow(label: loc.localized("themeStudio.audit.accentToolbar"), foreground: accent, background: toolbar, minimum: 4.5),
+            ContrastRow(label: loc.localized("themeStudio.audit.accentToolbar"), foreground: toolbarIcon, background: toolbar, minimum: 4.5),
             ContrastRow(label: loc.localized("themeStudio.audit.secondaryCard"), foreground: secondary, background: card, minimum: 4.5),
             ContrastRow(label: loc.localized("themeStudio.audit.primaryText"), foreground: AppColors.textPrimary(colorScheme), background: card, minimum: 4.5),
             ContrastRow(label: loc.localized("themeStudio.audit.secondaryText"), foreground: AppColors.textSecondary(colorScheme), background: card, minimum: 4.5),

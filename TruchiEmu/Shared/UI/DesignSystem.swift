@@ -94,14 +94,20 @@ struct AppColors {
 
     // MARK: - Semantic Colors
     
-    // Primary background color for cards and panels with subtle accent tint
+    // Primary background color for cards and panels with subtle accent tint.
+    //
+    // The base is spelled out in sRGB for the same reason as `buttonBackground`:
+    // `NSColor.controlBackgroundColor` resolves against the appearance current at
+    // draw time, so it can paint the wrong-mode fill inside a themed window.
     static func cardBackground(_ colorScheme: ColorScheme) -> Color {
         let tintStrength: CGFloat = colorScheme == .dark ? 0.03 : 0.015
         let accent = accentForScheme(colorScheme)
-        guard let baseNS = NSColor.controlBackgroundColor.usingColorSpace(.sRGB),
-              let accentNS = NSColor(accent).usingColorSpace(.sRGB),
-              let blended = baseNS.blended(withFraction: tintStrength, of: accentNS) else {
-            return Color(nsColor: .controlBackgroundColor)
+        let base = colorScheme == .dark
+            ? NSColor(srgbRed: 0.1176, green: 0.1176, blue: 0.1176, alpha: 1)
+            : NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 1)
+        guard let accentNS = NSColor(accent).usingColorSpace(.sRGB),
+              let blended = base.blended(withFraction: tintStrength, of: accentNS) else {
+            return Color(nsColor: base)
         }
         return Color(nsColor: blended)
     }
@@ -344,7 +350,7 @@ struct AppColors {
     // Success green (warm-tinted)
     static func success(_ colorScheme: ColorScheme) -> Color {
         colorScheme == .dark
-            ? .oklch(0.62, 0.12, 150)
+            ? .oklch(0.63, 0.12, 150)
             : .oklch(0.45, 0.14, 150)
     }
 
@@ -358,7 +364,7 @@ struct AppColors {
     // Error red (warm-tinted)
     static func error(_ colorScheme: ColorScheme) -> Color {
         colorScheme == .dark
-            ? .oklch(0.65, 0.16, 25)
+            ? .oklch(0.66, 0.16, 25)
             : .oklch(0.48, 0.18, 25)
     }
     
@@ -369,12 +375,18 @@ struct AppColors {
         guard tinted else {
             return Color(nsColor: .windowBackgroundColor)
         }
+        // Explicit sRGB base, not `NSColor.windowBackgroundColor`: a dynamic
+        // system color resolves against the appearance captured at draw time,
+        // so a live system light/dark switch left this root fill dark until
+        // relaunch.
+        let baseNS = colorScheme == .dark
+            ? NSColor(srgbRed: 0.1176, green: 0.1176, blue: 0.1176, alpha: 1)
+            : NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 1)
         let tintStrength: CGFloat = colorScheme == .dark ? 0.04 : 0.08
         let accent = accentForScheme(colorScheme)
-        guard let baseNS = NSColor.windowBackgroundColor.usingColorSpace(.sRGB),
-              let accentNS = NSColor(accent).usingColorSpace(.sRGB),
+        guard let accentNS = NSColor(accent).usingColorSpace(.sRGB),
               let blended = baseNS.blended(withFraction: tintStrength, of: accentNS) else {
-            return Color(nsColor: .windowBackgroundColor)
+            return Color(nsColor: baseNS)
         }
         return Color(nsColor: blended)
     }
@@ -389,11 +401,11 @@ struct AppColors {
         }
         let tintStrength: CGFloat = 0.08
         let accent = accentForScheme(colorScheme)
-        guard let baseNS = NSColor.underPageBackgroundColor.usingColorSpace(.sRGB),
-              let lightened = baseNS.blended(withFraction: 0.8, of: NSColor.white),
+        let baseNS = NSColor(srgbRed: 0.9647, green: 0.9647, blue: 0.9647, alpha: 1)
+        guard let lightened = baseNS.blended(withFraction: 0.8, of: NSColor.white),
               let accentNS = NSColor(accent).usingColorSpace(.sRGB),
               let blended = lightened.blended(withFraction: tintStrength, of: accentNS) else {
-            return Color(nsColor: .underPageBackgroundColor)
+            return Color(nsColor: baseNS)
         }
         return Color(nsColor: blended)
     }
@@ -420,12 +432,48 @@ struct AppColors {
     private static func tintedSidebarDark(_ colorScheme: ColorScheme) -> Color {
         let tintStrength: CGFloat = 0.04
         let accent = accentForScheme(colorScheme)
-        guard let baseNS = NSColor.underPageBackgroundColor.usingColorSpace(.sRGB),
-              let accentNS = NSColor(accent).usingColorSpace(.sRGB),
+        let baseNS = NSColor(srgbRed: 0.15686, green: 0.15686, blue: 0.15686, alpha: 1)
+        guard let accentNS = NSColor(accent).usingColorSpace(.sRGB),
               let blended = baseNS.blended(withFraction: tintStrength, of: accentNS) else {
-            return Color(nsColor: .underPageBackgroundColor)
+            return Color(nsColor: baseNS)
         }
         return Color(nsColor: blended)
+    }
+
+    // The main window uses a native SwiftUI `.toolbar`, which paints the
+    // system's translucent material over the window content. That material is
+    // lighter than `toolbarBackground` (measured ~#45414A in dark). Auditing
+    // accent-vs-`toolbarBackground` overstated the ratio, so this token models
+    // the real surface; the light value is deliberately a little darker than
+    // the measured material so the audit does not overstate light-mode contrast.
+    static func toolbarSurface(_ colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark
+            ? Color(.sRGB, red: 0.29, green: 0.28, blue: 0.31, opacity: 1)
+            : Color(.sRGB, red: 0.90, green: 0.90, blue: 0.91, opacity: 1)
+    }
+
+    // Toolbar icons sit on the translucent material above. Most dark accents
+    // land near 3:1 there. Raising HSB brightness alone cannot fix a saturated
+    // accent that already has a 1.0 channel, so fall back to blending toward
+    // white (dark) or black (light). The hue survives; the icon clears AA.
+    static func toolbarIcon(_ colorScheme: ColorScheme) -> Color {
+        let surface = toolbarSurface(colorScheme)
+        let accent = accentForScheme(colorScheme)
+        let minimum: CGFloat = 4.6
+        if let ratio = contrastRatio(accent, surface), ratio >= minimum {
+            return accent
+        }
+        guard let ns = NSColor(accent).usingColorSpace(.sRGB) else { return accent }
+        let target: NSColor = colorScheme == .dark ? .white : .black
+        for step in 1...20 {
+            let fraction = CGFloat(step) / 20
+            guard let candidate = ns.blended(withFraction: fraction, of: target) else { continue }
+            let color = Color(nsColor: candidate)
+            if let ratio = contrastRatio(color, surface), ratio >= minimum {
+                return color
+            }
+        }
+        return colorScheme == .dark ? .white : .black
     }
     
     // Elevated surface (popovers, sheets)

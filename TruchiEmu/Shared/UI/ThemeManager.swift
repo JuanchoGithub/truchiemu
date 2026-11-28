@@ -192,19 +192,12 @@ import AppKit
         case .dark:
             NSApp.appearance = NSAppearance(named: .darkAqua)
         case .automatic:
-            NSApp.appearance = resolvedSystemAppearance()
+            // Leave the appearance unset so macOS tracks the system for us.
+            // Pinning a resolved appearance here froze `effectiveAppearance`,
+            // so a live dark↔light switch was invisible until relaunch.
+            NSApp.appearance = nil
         }
         NSAnimationContext.endGrouping()
-    }
-
-    private static func currentSystemIsDark() -> Bool {
-        NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-    }
-
-    private func resolvedSystemAppearance() -> NSAppearance? {
-        Self.currentSystemIsDark()
-            ? NSAppearance(named: .darkAqua)
-            : NSAppearance(named: .aqua)
     }
 
     private func startObservingSystemAppearance() {
@@ -213,7 +206,10 @@ import AppKit
         appearanceObservation = NSApp.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
             MainActor.assumeIsolated {
                 guard let self, self.appearanceMode == .automatic else { return }
-                NSApp.appearance = self.resolvedSystemAppearance()
+                // `AppColors` statics resolve against `NSApp.effectiveAppearance`
+                // at draw time, so a revision bump makes every observer repaint
+                // with the new light/dark tokens.
+                self.themeRevision &+= 1
             }
         }
     }
