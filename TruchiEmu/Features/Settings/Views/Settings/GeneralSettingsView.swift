@@ -388,18 +388,39 @@ struct GeneralSettingsView: View {
                 .pickerStyle(.segmented)
             }
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 76))], spacing: AppSpacing.md) {
-                CustomThemeButton(isSelected: pending.theme == .custom) {
-                    pending.theme = .custom
-                }
+            HStack(alignment: .top, spacing: AppSpacing.xl) {
+                VStack(alignment: .leading, spacing: AppSpacing.md) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 76))], spacing: AppSpacing.md) {
+                        CustomThemeButton(isSelected: pending.theme == .custom) {
+                            pending.theme = .custom
+                        }
 
-                ForEach(AccentColorTheme.allCases.filter { !$0.isCustom }, id: \.self) { theme in
-                    themeGridButton(theme)
-                }
-            }
+                        ForEach(AccentColorTheme.allCases.filter { !$0.isCustom }, id: \.self) { theme in
+                            themeGridButton(theme)
+                        }
+                    }
 
-            if pending.theme == .custom {
-                ColorPicker(loc.localized("settings.customColor"), selection: $pending.customColor, supportsOpacity: false)
+                    if pending.theme == .custom {
+                        ColorPicker(loc.localized("settings.customColor"), selection: $pending.customColor, supportsOpacity: false)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                    Text(loc.localized("settings.theme.previewTitle"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppColors.textSecondary(colorScheme))
+
+                    ThemePreviewCard(
+                        accent: previewAccent,
+                        accentDimmed: previewAccentDimmed,
+                        accentDark: previewAccentDark,
+                        accentSecondary: previewAccentSecondary,
+                        mode: pending.appearanceMode,
+                        tinted: pending.tintedSurfaces
+                    )
+                }
+                .frame(width: 260, alignment: .leading)
             }
 
             HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xl) {
@@ -416,21 +437,6 @@ struct GeneralSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(AppColors.textSecondary(colorScheme))
                     .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                Text(loc.localized("settings.theme.previewTitle"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppColors.textSecondary(colorScheme))
-
-                ThemePreviewCard(
-                    accent: previewAccent,
-                    accentDimmed: previewAccentDimmed,
-                    accentDark: previewAccentDark,
-                    accentSecondary: previewAccentSecondary,
-                    mode: pending.appearanceMode,
-                    tinted: pending.tintedSurfaces
-                )
             }
 
             Button(loc.localized("settings.theme.applyTheme")) {
