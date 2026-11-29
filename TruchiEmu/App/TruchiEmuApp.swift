@@ -296,6 +296,7 @@ LoggerService.debug(category: category, message)
 var body: some Scene {
     WindowGroup {
       ContentWithPrepopulationView()
+        .appearanceColorScheme()
         .tint(AppColors.brandAccentSecondary)
         .menuIconsAlwaysVisible()
         .environmentObject(library)
@@ -628,6 +629,7 @@ var body: some Scene {
         
     WindowGroup(id: "game-info", for: UUID.self) { $romID in
         GameInfoWindow(romID: romID ?? UUID())
+            .appearanceColorScheme()
             .tint(AppColors.brandAccentSecondary)
             .menuIconsAlwaysVisible()
             .environmentObject(library)
@@ -640,6 +642,7 @@ var body: some Scene {
   WindowGroup(id: "core-options", for: CoreOptionsContext.self) { $context in
       if let context = context {
         CoreOptionsView(coreID: context.coreID, systemID: context.systemID, gameFilename: context.gameFilename)
+          .appearanceColorScheme()
           .tint(AppColors.brandAccentSecondary)
           .environmentObject(library)
           .environmentObject(categoryManager)
@@ -652,12 +655,14 @@ var body: some Scene {
 
   WindowGroup(id: "help") {
     HelpWindowView()
+      .appearanceColorScheme()
       .tint(AppColors.brandAccentSecondary)
       .gamepadDismissable { NSApp.keyWindow?.close() }
   }
 
   Settings {
         SettingsView()
+            .appearanceColorScheme()
             .tint(AppColors.brandAccentSecondary)
             .menuIconsAlwaysVisible()
             .environmentObject(library)

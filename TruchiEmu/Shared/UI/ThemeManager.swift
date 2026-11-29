@@ -111,14 +111,31 @@ import AppKit
     /// place so live previews and persisted applies cannot drift apart.
     private func refreshColorStatics() {
         AppColors.brandAccentLight = accentLightMode
-        AppColors.brandAccentDimmed = accentDimmedLightMode
-        AppColors.brandAccentDark = accentDarkLightMode
+        AppColors.brandAccentDimmedLight = accentDimmedLightMode
+        AppColors.brandAccentDarkLight = accentDarkLightMode
         AppColors.brandAccentSecondaryLight = accentSecondaryLightMode
 
         AppColors.brandAccentDarkMode = accentDarkMode
         AppColors.brandAccentDimmedDarkMode = accentDimmedDarkMode
         AppColors.brandAccentDarkDarkMode = accentDarkDarkMode
         AppColors.brandAccentSecondaryDarkMode = accentSecondaryDarkMode
+    }
+
+    /// The appearance SwiftUI must render with right now. Injected into every
+    /// window root via `AppearanceColorSchemeModifier`: AppKit updates its own
+    /// chrome when `NSApp.appearance` changes, but SwiftUI does not reliably
+    /// re-resolve `\.colorScheme` for windows that are not key, so views kept
+    /// painting the old scheme until they lost and regained focus (or the app
+    /// relaunched).
+    var resolvedColorScheme: ColorScheme {
+        switch appearanceMode {
+        case .light:
+            return .light
+        case .dark:
+            return .dark
+        case .automatic:
+            return NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? .dark : .light
+        }
     }
 
     /// Applies a theme to the running UI without saving it. Used by the Theme
@@ -178,8 +195,10 @@ import AppKit
         if save {
             AppSettings.set("appearanceMode", value: mode)
         }
-        appearanceMode = mode
+        // Apply the AppKit appearance before publishing the change so the
+        // re-render that follows already sees the new resolved scheme.
         applyNSAppAppearance(mode)
+        appearanceMode = mode
         startObservingSystemAppearance()
     }
 
@@ -222,5 +241,24 @@ import AppKit
         process.arguments = []
         try? process.run()
         NSApp.terminate(nil)
+    }
+}
+
+/// Pushes the resolved light/dark scheme into the SwiftUI environment at a
+/// window root. `NSApp.appearance` alone is not enough: AppKit repaints its own
+/// chrome, but an already-visible SwiftUI window keeps its old
+/// `@Environment(\.colorScheme)` until it changes focus. Re-injecting the value
+/// makes every descendant re-render with the new scheme immediately.
+struct AppearanceColorSchemeModifier: ViewModifier {
+    @ObservedObject private var themeManager = ThemeManager.shared
+
+    func body(content: Content) -> some View {
+        content.environment(\.colorScheme, themeManager.resolvedColorScheme)
+    }
+}
+
+extension View {
+    func appearanceColorScheme() -> some View {
+        modifier(AppearanceColorSchemeModifier())
     }
 }

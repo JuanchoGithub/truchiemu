@@ -49,18 +49,23 @@ struct AppColors {
     // MARK: - Brand Colors
     
     // Cyan — the TruchiEmu brand accent (#0891b2 Tailwind cyan-600)
-    // brandAccent is computed from the current NSApp appearance so all usages
-    // automatically resolve to the correct light/dark variant.
+    //
+    // The accent tokens below resolve through `NSColor(name:dynamicProvider:)`,
+    // so they pick the light/dark variant from the appearance that AppKit draws
+    // with at paint time. A plain `NSApp.effectiveAppearance` read captured the
+    // variant at body-evaluation time: values handed to `.tint(...)` at the
+    // scene root, or captured by a view that never re-rendered, kept the old
+    // scheme after a live light/dark switch until relaunch.
     static var brandAccent: Color {
-        isDarkMode ? brandAccentDarkMode : brandAccentLight
+        adaptive(brandAccentLight, brandAccentDarkMode)
     }
 
     /// Stored light-mode accent (set by ThemeManager)
     static var brandAccentLight: Color = Color(.sRGB, red: 0.012, green: 0.412, blue: 0.631, opacity: 1.0)
-    static var brandAccentDimmed: Color = Color(.sRGB, red: 0.010, green: 0.345, blue: 0.529, opacity: 1.0)
-    static var brandAccentDark: Color = Color(.sRGB, red: 0.008, green: 0.271, blue: 0.416, opacity: 1.0)
+    static var brandAccentDimmedLight: Color = Color(.sRGB, red: 0.010, green: 0.345, blue: 0.529, opacity: 1.0)
+    static var brandAccentDarkLight: Color = Color(.sRGB, red: 0.008, green: 0.271, blue: 0.416, opacity: 1.0)
     static var brandAccentSecondary: Color {
-        isDarkMode ? brandAccentSecondaryDarkMode : brandAccentSecondaryLight
+        adaptive(brandAccentSecondaryLight, brandAccentSecondaryDarkMode)
     }
 
     static var brandAccentSecondaryLight: Color = Color(.sRGB, red: 0.039, green: 0.702, blue: 0.890, opacity: 1.0)
@@ -71,8 +76,25 @@ struct AppColors {
     static var brandAccentDarkDarkMode: Color = Color(.sRGB, red: 0.105, green: 0.455, blue: 0.595, opacity: 1.0)
     static var brandAccentSecondaryDarkMode: Color = Color(.sRGB, red: 0.039, green: 0.702, blue: 0.890, opacity: 1.0)
 
-    private static var isDarkMode: Bool {
-        NSApp.effectiveAppearance.name == .darkAqua
+    /// Dimmed/deep accent shades also follow the drawing appearance. They used
+    /// to expose only the light-mode value, so gradients stayed pale in dark mode.
+    static var brandAccentDimmed: Color {
+        adaptive(brandAccentDimmedLight, brandAccentDimmedDarkMode)
+    }
+
+    static var brandAccentDark: Color {
+        adaptive(brandAccentDarkLight, brandAccentDarkDarkMode)
+    }
+
+    /// A color that resolves its light/dark variant at draw time.
+    private static func adaptive(
+        _ light: @autoclosure @escaping () -> Color,
+        _ dark: @autoclosure @escaping () -> Color
+    ) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return NSColor(isDark ? dark() : light())
+        })
     }
     
     // Resolve the correct accent for the current color scheme
@@ -81,11 +103,11 @@ struct AppColors {
     }
 
     static func accentDimmedForScheme(_ colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? brandAccentDimmedDarkMode : brandAccentDimmed
+        colorScheme == .dark ? brandAccentDimmedDarkMode : brandAccentDimmedLight
     }
 
     static func accentDarkForScheme(_ colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? brandAccentDarkDarkMode : brandAccentDark
+        colorScheme == .dark ? brandAccentDarkDarkMode : brandAccentDarkLight
     }
 
     static func accentSecondaryForScheme(_ colorScheme: ColorScheme) -> Color {

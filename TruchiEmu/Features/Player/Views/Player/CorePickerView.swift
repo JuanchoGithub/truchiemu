@@ -21,7 +21,7 @@ struct CoreRecommendationBadge: View {
 
 // Shared design tokens for Core views
 enum CoreStyle {
-    static let recommendationGradient = AppGradients.accent
+    static var recommendationGradient: LinearGradient { AppGradients.accent }
 }
 
 // MARK: - Core Picker View
