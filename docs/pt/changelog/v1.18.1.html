@@ -1,0 +1,85 @@
+---
+layout: default
+title: v1.18.1 - Documentação do TruchiEmu
+
+---
+
+<div class="feature-docs">
+    <nav class="breadcrumbs">
+        <a href="{{ '/pt/changelog.html' | relative_url }}">Registro de mudanças</a>
+        <span class="separator">/</span>
+        <span class="current">v1.18.1</span>
+    </nav>
+
+    <div class="release-header">
+        <h1>v1.18.1</h1>
+        <div class="release-meta">
+            <span class="release-date">29 de novembro de 2026</span>
+        </div>
+    </div>
+
+    <div class="release-description">
+        <p>Esta versão adiciona um Gerenciador de Núcleos central com verificação de atualizações dos núcleos, um Estúdio de Temas com troca de tema ao vivo, um novo design de cartões para todas as páginas de Ajustes, uma janela de informações do jogo guiada pela rolagem, e um material de capa holográfica iluminado fisicamente. Também corrige a troca ao vivo entre o modo claro e o modo escuro em todas as janelas.</p>
+    </div>
+
+    <section id="highlights">
+        <h2>Destaques</h2>
+        <ul class="feature-list">
+            <li><strong>Um Gerenciador de Núcleos central com verificação de atualizações:</strong> O TruchiEmu agora compara os núcleos instalados com o buildbot do libretro ao iniciar, a cada 24 horas e pelo novo botão <em>Verificar atualizações</em>. A página do Gerenciador de Núcleos lista os núcleos instalados de todos os sistemas com a versão instalada, a versão disponível, a data de compilação e as ações de atualizar e excluir de cada núcleo. Um novo botão <em>Atualizar tudo</em> atualiza cada núcleo desatualizado, um de cada vez.</li>
+            <li><strong>Estúdio de Temas e troca de tema ao vivo:</strong> Uma nova folha do Estúdio de Temas mostra cada componente do tema e faz uma auditoria de contraste WCAG AA. O tema, o modo de aparência, a cor da barra de ferramentas e as superfícies com tinta são aplicados na hora. O app não pede mais para reiniciar.</li>
+            <li><strong>Um novo design para todas as páginas de Ajustes:</strong> Todas as páginas de Ajustes agora usam cartões com cantos arredondados, bordas discretas e superfícies com tinta. Cada página começa com pílulas de estatísticas, usa uma hierarquia de texto clara e tem navegação por seções nas páginas longas. Todos os recursos, as ligações e os textos existentes permanecem iguais.</li>
+            <li><strong>Uma nova janela de informações do jogo:</strong> Os detalhes do jogo agora usam cabeçalhos guiados pela rolagem, um cartão por seção e um painel fixo de dados. As seções de shader, biselados, controles, mouse analógico, joystick de DOS, opções do núcleo, estados salvos, cheats, núcleo, conquistas, OpenCritic e dados técnicos usam o mesmo design.</li>
+            <li><strong>Capa holográfica como uma folha física:</strong> Os efeitos de holograma agora usam um material iluminado fisicamente. O ponteiro move a luz sobre uma placa gravada cujas normais são calculadas para cada pixel, então o relevo e as faixas de cor viajam sobre a arte. A folha nunca escurece a capa. As três variantes de cor são Holofoil Rare, Rainbow Rare e Reverse Holo.</li>
+            <li><strong>O modo claro e o modo escuro trocam na hora:</strong> Todas as janelas agora recebem o esquema de cor resolvido, e as cores de destaque são resolvidas no momento da desenho. Uma troca ao vivo da aparência do sistema repinta corretamente todas as janelas abertas, sem mudança de foco e sem reiniciar.</li>
+        </ul>
+    </section>
+
+    <section id="details">
+        <h2>Mudanças detalhadas</h2>
+        <ul>
+            <li>Gerenciador de Núcleos — adicionou uma página central do Gerenciador de Núcleos. Ela lista os núcleos instalados de todos os sistemas com a versão, a data da última atualização, os sistemas compatíveis, as ações de atualizar e excluir de cada núcleo, e um botão global para verificar atualizações.</li>
+            <li>Atualizações de núcleos — adicionou uma verificação que roda ao iniciar, a cada 24 horas e pelo botão manual <em>Verificar atualizações</em>. O app envia uma notificação do macOS quando há atualizações disponíveis, e as linhas dos núcleos mostram o selo <em>Atualizado</em> depois da verificação.</li>
+            <li>Atualizações de núcleos — adicionou um botão <em>Atualizar tudo</em> no cabeçalho do Gerenciador de Núcleos. Ele atualiza todos os núcleos desatualizados um de cada vez, porque o fluxo de download usa um estado compartilhado. O Gerenciador de Núcleos se atualiza depois do download.</li>
+            <li>Atualizações de núcleos — corrigiu a comparação de versões. O app agora compara a versão real do núcleo e usa a data de compilação só quando o núcleo não tem versão. Uma compilação noturna não marca mais um núcleo como desatualizado.</li>
+            <li>Atualizações de núcleos — corrigiu a migração de pastas. Agora ela move apenas as pastas com o formato antigo de data e hora, e repara o link <em>latest</em> quando ele aponta para uma pasta que não existe.</li>
+            <li>Atualizações de núcleos — corrigiu a leitura da versão e da data. O app lê a versão de <code>libretro-core-info</code> e a data de compilação do nome da pasta. O código antigo dividia o nome no primeiro hífen, e a data ficava errada.</li>
+            <li>Atualizações de núcleos — adicionou <code>CoreVersionHistoryService</code>. Ele lê o histórico de commits dos arquivos de informação dos núcleos pelo feed Atom, porque a API do GitHub tem limite de requisições.</li>
+            <li>Atualizações de núcleos — corrigiu a ordem de inicialização. A verificação dos núcleos agora roda antes da verificação de atualização do app. Antes ela ficava dentro da condição desta última, então nunca rodava.</li>
+            <li>Atualizações de núcleos — corrigiu a diferença nas chaves de versão dos núcleos. O app agora tenta o nome do arquivo de informação e o identificador do núcleo do buildbot, então um núcleo como <code>picodrive</code> é encontrado de novo.</li>
+            <li>Atualizações de núcleos — corrigiu o indicador que ficava travado e a versão instalada <em>desconhecida</em>. O app agora carrega as versões dos núcleos antes da comparação e usa a etiqueta da versão ativa como reserva.</li>
+            <li>Temas — adicionou a folha do Estúdio de Temas. Ela mostra cada componente do tema e faz uma auditoria de contraste WCAG AA. O estúdio pode aplicar uma mudança sem salvá-la.</li>
+            <li>Temas — o tema, o modo de aparência, a cor da barra de ferramentas e as superfícies com tinta são aplicados na hora. O app não reinicia mais e não pede mais para reiniciar.</li>
+            <li>Temas — refeitas as variantes de destaque claro e escuro de todos os temas para atingir o contraste AA. Adicionado <code>AppColors.ensureContrast</code> para que uma cor de destaque personalizada continue legível. Corrigida a cor de preenchimento dos botões no modo claro e adicionada a opacidade do estado desativado.</li>
+            <li>Temas — o destaque padrão do Mega Man agora é vibrante (<code>#06B6D4</code>) e cada tema tem um destaque secundário da mesma família de matizes.</li>
+            <li>Temas — corrigiu a troca ao vivo entre o modo claro e o modo escuro em todas as janelas. O esquema de cor resolvido agora é injetado na raiz de cada janela. O AppKit repinta a própria interface, mas o SwiftUI mantinha o valor antigo nas janelas que não estavam em primeiro plano.</li>
+            <li>Temas — resolveu as cores de destaque com uma <code>NSColor</code> dinâmica. Agora elas escolhem a variante clara ou escura no momento da desenho e não quando o corpo da view é avaliado.</li>
+            <li>Temas — corrigiu as cores de destaque esmaecida e escura. Elas sempre usavam o tom do modo claro, então os gradientes ficavam pálidos no modo escuro.</li>
+            <li>Temas — tornou <code>CoreStyle.recommendationGradient</code> uma propriedade calculada. Era um valor estático capturado ao iniciar.</li>
+            <li>Temas — corrigiu o contraste dos ícones da barra de ferramentas. A cor do ícone agora é escolhida pela razão de contraste com o material da barra, então um destaque escuro passa na suavização nos modos claro e escuro.</li>
+            <li>Temas — substituiu as cores dinâmicas do sistema nos fundos dos cartões, das janelas e da barra lateral por valores base sRGB explícitos. Uma janela com tema não pinta mais o preenchimento errado depois de uma troca ao vivo da aparência do sistema.</li>
+            <li>Temas — adicionou uma pré-visualização do tema ao lado da grade de temas nos Ajustes, e corrigiu a atualização ao vivo do tema no cabeçalho da biblioteca e nos blocos de Acesso rápido.</li>
+            <li>Temas — deixou <code>NSApp.appearance</code> sem definição no modo automático, para que o macOS acompanhe sozinho as mudanças de modo claro e escuro do sistema.</li>
+            <li>Ajustes — substituiu os formulários e seções nativos de todas as páginas de Ajustes por um design de cartões. As páginas agora usam cantos arredondados, bordas discretas e superfícies com tinta.</li>
+            <li>Ajustes — adicionou pílulas de estatísticas no topo de cada página, uma hierarquia de texto clara com títulos e descrições secundárias, e um layout com rolagem e navegação por seções.</li>
+            <li>Ajustes — adicionou os estados de hover da cor de marca, com elevação e brilho na borda. Todos os recursos, as ligações, a busca e a localização existentes permanecem iguais.</li>
+            <li>Detalhes do jogo — adicionou cabeçalhos guiados pela rolagem à janela de informações do jogo. O cabeçalho agora responde à posição da rolagem da janela.</li>
+            <li>Detalhes do jogo — redesenhou as seções de shader, biselados, controles, mouse analógico, joystick de DOS, opções do núcleo, estados salvos, cheats, núcleo, conquistas, OpenCritic e dados técnicos. Cada seção é um cartão com ícone, título e uma pílula de estatísticas.</li>
+            <li>Detalhes do jogo — removeu os divisores entre as linhas e usou os tokens AppSpacing. Adicionou microinterações, como a elevação no hover dos chips de predefinições. Elas respeitam «Reduzir movimento».</li>
+            <li>Detalhes do jogo — corrigiu os cabeçalhos que voltavam durante a rolagem. O observador agora acompanha a altura da janela e a do conteúdo, e ignora as amostras em que o layout mudou.</li>
+            <li>Detalhes do jogo — tornou acessível o anel de progresso dos detalhes e adicionou as novas chaves de tradução para a lista de cheats vazia e o download de cheats.</li>
+            <li>Capas — refez os efeitos de holograma como uma folha física. O ponteiro move a luz sobre uma placa gravada cujas normais são calculadas para cada pixel, então o relevo e as faixas de cor viajam sobre a arte. A mistura é só de tela, então a folha nunca escurece a capa.</li>
+            <li>Capas — as três variantes de cor agora são Holofoil Rare, Rainbow Rare e Reverse Holo. Os ajustes mostram <em>Profundidade do relevo</em> em vez do modo de profundidade antigo. O antigo renderizador de relevo, a camada de riscos estática e o código de variantes sem uso foram removidos.</li>
+            <li>Capas — corrigiu o efeito de holograma que não acompanhava a inclinação 3D da capa. A arte e a folha agora compartilham uma inclinação, então a folha fica grudada na frente. Corrigiu o hover da capa depois de rolar.</li>
+            <li>Modo TV — redesenhou o modo TV com uma barra vertical de sistemas e um palco principal.</li>
+            <li>Modo TV — limitou os efeitos de holograma ao bloco de jogo com foco. O app não recompõe mais a folha para cada bloco durante uma passagem rápida pelos sistemas, e a interface continua fluida.</li>
+            <li>Localização — adicionou as novas chaves de tradução em inglês, espanhol, português e japonês.</li>
+            <li>Documentação — atualizou o README com as capturas de tela atuais, e atualizou as capturas de tela de conquistas, cheats, detalhes do jogo, reformulação da biblioteca e jogos semelhantes.</li>
+            <li>Versão de marketing elevada para 1.18.1 e número de compilação para 47 em <code>project.yml</code>, nos dois <code>Info.plist</code> e em <code>docs/_config.yml</code>.</li>
+        </ul>
+    </section>
+
+    <nav class="release-nav">
+        <a href="{{ '/pt/changelog/v1.18.0.html' | relative_url }}" class="release-prev">&larr; v1.18.0</a>
+        <a href="{{ '/pt/changelog.html' | relative_url }}" class="release-all">Todas as versões</a>
+    </nav>
+</div>

@@ -1,0 +1,85 @@
+---
+layout: default
+title: v1.18.1 - Documentación de TruchiEmu
+
+---
+
+<div class="feature-docs">
+    <nav class="breadcrumbs">
+        <a href="{{ '/es/changelog.html' | relative_url }}">Registro de cambios</a>
+        <span class="separator">/</span>
+        <span class="current">v1.18.1</span>
+    </nav>
+
+    <div class="release-header">
+        <h1>v1.18.1</h1>
+        <div class="release-meta">
+            <span class="release-date">29 de noviembre de 2026</span>
+        </div>
+    </div>
+
+    <div class="release-description">
+        <p>Esta versión añade un Gestor de Núcleos central con comprobación de actualizaciones de los núcleos, un Estudio de Temas con cambio de tema en vivo, un nuevo diseño de tarjetas para todas las páginas de Ajustes, una ventana de información del juego con desplazamiento, y un material de cartón holográfico iluminado de forma física. También corrige el cambio en vivo entre el modo claro y el modo oscuro en todas las ventanas.</p>
+    </div>
+
+    <section id="highlights">
+        <h2>Destacados</h2>
+        <ul class="feature-list">
+            <li><strong>Un Gestor de Núcleos central con comprobación de actualizaciones:</strong> TruchiEmu ahora compara los núcleos instalados con el buildbot de libretro al iniciar, cada 24 horas y desde el nuevo botón <em>Buscar actualizaciones</em>. La página del Gestor de Núcleos lista los núcleos instalados de todos los sistemas con la versión instalada, la versión disponible, la fecha de compilación y las acciones de actualizar y eliminar de cada núcleo. Un nuevo botón <em>Actualizar todo</em> actualiza cada núcleo desactualizado, uno a uno.</li>
+            <li><strong>Estudio de Temas y cambio de tema en vivo:</strong> Una nueva hoja del Estudio de Temas previsualiza cada componente del tema y ejecuta una auditoría de contraste WCAG AA. El tema, el modo de apariencia, el color de la barra de herramientas y las superficies con tinte se aplican al instante. La aplicación ya no pide reiniciar.</li>
+            <li><strong>Un nuevo diseño para todas las páginas de Ajustes:</strong> Todas las páginas de Ajustes usan ahora tarjetas con esquinas redondeadas, bordes discretos y superficies con tinte. Cada página empieza con pastillas de estadísticas, usa una jerarquía de texto clara y tiene una navegación por secciones para las páginas largas. Todas las funciones, los enlaces y los textos existentes no cambian.</li>
+            <li><strong>Una nueva ventana de información del juego:</strong> Los detalles del juego usan ahora cabeceras que reaccionan al desplazamiento, una tarjeta por sección y un panel fijo de datos. Las secciones de sombreado, biselados, controles, ratón analógico, palanca de DOS, opciones del núcleo, estados guardados, trucos, núcleo, logros, OpenCritic y datos técnicos usan el mismo diseño.</li>
+            <li><strong>Cartón holográfico como lámina física:</strong> Los efectos de holograma usan ahora un material iluminado de forma física. El puntero mueve la luz sobre una placa grabada cuyas normales se calculan para cada píxel, así que el relieve y las bandas de color viajan sobre la imagen. La lámina nunca oscurece el cartón. Los tres modelos de color son Holofoil Rare, Rainbow Rare y Reverse Holo.</li>
+            <li><strong>El modo claro y el modo oscuro cambian al instante:</strong> Todas las ventanas reciben ahora el esquema de color resuelto, y los colores de acento se resuelven en el momento de dibujar. Un cambio en vivo de la apariencia del sistema repinta correctamente todas las ventanas abiertas, sin cambiar el foco y sin reiniciar.</li>
+        </ul>
+    </section>
+
+    <section id="details">
+        <h2>Cambios detallados</h2>
+        <ul>
+            <li>Gestor de Núcleos — añadió una página central del Gestor de Núcleos. Lista los núcleos instalados de todos los sistemas con la versión, la fecha de la última actualización, los sistemas compatibles, las acciones de actualizar y eliminar de cada núcleo, y un botón global para buscar actualizaciones.</li>
+            <li>Actualizaciones de núcleos — añadió una comprobación que se ejecuta al iniciar, cada 24 horas y desde el botón manual <em>Buscar actualizaciones</em>. La aplicación envía una notificación de macOS cuando hay actualizaciones disponibles, y las filas de los núcleos muestran la etiqueta <em>Actualizado</em> después de la comprobación.</li>
+            <li>Actualizaciones de núcleos — añadió un botón <em>Actualizar todo</em> en la cabecera del Gestor de Núcleos. Actualiza todos los núcleos desactualizados uno a uno, porque el flujo de descarga usa un estado compartido. El Gestor de Núcleos se actualiza después de la descarga.</li>
+            <li>Actualizaciones de núcleos — corrigió la comparación de versiones. La aplicación compara ahora la versión real del núcleo y usa la fecha de compilación solo cuando el núcleo no tiene versión. Una compilación nocturna ya no marca un núcleo como desactualizado.</li>
+            <li>Actualizaciones de núcleos — corrigió la migración de carpetas. Ahora mueve solo las carpetas con el formato antiguo de marca de tiempo, y repara el enlace <em>latest</em> cuando apunta a una carpeta que no existe.</li>
+            <li>Actualizaciones de núcleos — corrigió el análisis de la versión y la fecha. La aplicación lee la versión de <code>libretro-core-info</code> y la fecha de compilación del nombre de la carpeta. El código anterior dividía el nombre en la primera raya, y la fecha quedaba mal.</li>
+            <li>Actualizaciones de núcleos — añadió <code>CoreVersionHistoryService</code>. Lee el historial de commits de los archivos de información de los núcleos desde el feed Atom, porque la API de GitHub tiene un límite de solicitudes.</li>
+            <li>Actualizaciones de núcleos — corrigió el orden de inicio. La comprobación de los núcleos se ejecuta ahora antes de la comprobación de actualización de la aplicación. Antes estaba dentro de la condición de esta última, así que nunca se ejecutaba.</li>
+            <li>Actualizaciones de núcleos — corrigió la diferencia en las claves de versión de los núcleos. La aplicación ahora prueba el nombre del archivo de información y el identificador del núcleo del buildbot, así que un núcleo como <code>picodrive</code> se vuelve a encontrar.</li>
+            <li>Actualizaciones de núcleos — corrigió el indicador que se quedaba bloqueado y la versión instalada <em>desconocida</em>. La aplicación ahora carga las versiones de los núcleos antes de la comparación y usa la etiqueta de la versión activa como reserva.</li>
+            <li>Temas — añadió la hoja del Estudio de Temas. Previsualiza cada componente del tema y ejecuta una auditoría de contraste WCAG AA. El estudio puede aplicar un cambio sin guardarlo.</li>
+            <li>Temas — el tema, el modo de apariencia, el color de la barra de herramientas y las superficies con tinte se aplican al instante. La aplicación ya no reinicia y ya no pide reiniciar.</li>
+            <li>Temas — rehicieron las variantes de acento claro y oscuro de todos los temas para cumplir el contraste AA. Añadió <code>AppColors.ensureContrast</code> para que un color de acento personalizado siga siendo legible. Corrigió el color de relleno de los botones en modo claro y añadió la opacidad del estado desactivado.</li>
+            <li>Temas — el acento predeterminado de Mega Man ahora es vivo (<code>#06B6D4</code>) y cada tema tiene un acento secundario de la misma familia de tonos.</li>
+            <li>Temas — corrigió el cambio en vivo entre el modo claro y el modo oscuro en todas las ventanas. El esquema de color resuelto ahora se inyecta en la raíz de cada ventana. AppKit repinta su propia interfaz, pero SwiftUI conservaba el valor anterior en las ventanas que no estaban en primer plano.</li>
+            <li>Temas — resolvió los colores de acento con un <code>NSColor</code> dinámico. Ahora eligen la variante clara u oscura en el momento de dibujar y no cuando se evalúa el cuerpo de la vista.</li>
+            <li>Temas — corrigió los colores de acento atenuado y oscuro. Siempre usaban el tono del modo claro, así que los degradados se veían pálidos en el modo oscuro.</li>
+            <li>Temas — convirtió <code>CoreStyle.recommendationGradient</code> en una propiedad calculada. Era un valor estático que se capturaba al iniciar.</li>
+            <li>Temas — corrigió el contraste de los iconos de la barra de herramientas. El color del icono se elige ahora por su relación de contraste con el material de la barra, así que un acento oscuro supera el suavizado en los modos claro y oscuro.</li>
+            <li>Temas — reemplazó los colores dinámicos del sistema en los fondos de las tarjetas, las ventanas y la barra lateral por valores base sRGB explícitos. Una ventana con tema ya no pinta el relleno equivocado después de un cambio en vivo de la apariencia del sistema.</li>
+            <li>Temas — añadió una previsualización del tema junto a la cuadrícula de temas en Ajustes, y corrigió la actualización en vivo del tema en la cabecera de la biblioteca y en los mosaicos de Acceso rápido.</li>
+            <li>Temas — dejó <code>NSApp.appearance</code> sin definir en el modo automático, para que macOS siga por sí solo los cambios de modo claro y oscuro del sistema.</li>
+            <li>Ajustes — reemplazó los formularios y las secciones nativas de todas las páginas de Ajustes por un diseño de tarjetas. Las páginas usan ahora esquinas redondeadas, bordes discretos y superficies con tinte.</li>
+            <li>Ajustes — añadió pastillas de estadísticas en la parte superior de cada página, una jerarquía de texto clara con títulos y descripciones secundarias, y un diseño con desplazamiento y navegación por secciones.</li>
+            <li>Ajustes — añadió los estados de hover del color de marca, con una elevación y un brillo en el borde. Todas las funciones, los enlaces, la búsqueda y la localización existentes no cambian.</li>
+            <li>Información del juego — añadió cabeceras que reaccionan al desplazamiento a la ventana de información del juego. La cabecera ahora responde a la posición de desplazamiento de la ventana.</li>
+            <li>Información del juego — rediseñó las secciones de sombreado, biselados, controles, ratón analógico, palanca de DOS, opciones del núcleo, estados guardados, trucos, núcleo, logros, OpenCritic y datos técnicos. Cada sección es una tarjeta con un icono, un título y una pastilla de estadísticas.</li>
+            <li>Información del juego — eliminó los separadores entre las filas y usó los tokens AppSpacing. Añadió microinteracciones, como la elevación al pasar el puntero sobre los chips de preajustes. Respetan «Reducir movimiento».</li>
+            <li>Información del juego — corrigió las cabeceras que volvían atrás durante el desplazamiento. El observador ahora sigue la altura de la ventana y la del contenido, e ignora las muestras donde cambió el diseño.</li>
+            <li>Información del juego — hizo accesible el anillo de progreso de los detalles y añadió las claves de traducción nuevas para la lista de trucos vacía y la descarga de trucos.</li>
+            <li>Carátulas — rehízo los efectos de holograma como una lámina física. El puntero mueve la luz sobre una placa grabada cuyas normales se calculan para cada píxel, así que el relieve y las bandas de color viajan sobre la imagen. La mezcla es solo de pantalla, así que la lámina nunca oscurece el cartón.</li>
+            <li>Carátulas — los tres modelos de color son ahora Holofoil Rare, Rainbow Rare y Reverse Holo. Los ajustes muestran <em>Profundidad del relieve</em> en lugar del modo de profundidad anterior. Se eliminaron el antiguo renderizador de relieve, la capa de arañazos estática y el código de variantes sin uso.</li>
+            <li>Carátulas — corrigió el efecto de holograma que no seguía la inclinación 3D del cartón. El arte y la lámina ahora comparten una sola inclinación, así que la lámina queda pegada a la portada. Corrigió el hover del cartón después de desplazar.</li>
+            <li>Modo TV — rediseñó el modo TV con una barra vertical de sistemas y una etapa principal.</li>
+            <li>Modo TV — limitó los efectos de holograma al mosaico de juego con el foco. La aplicación ya no recompone la lámina para cada mosaico durante un recorrido rápido de sistemas, y la interfaz se mantiene fluida.</li>
+            <li>Localización — añadió las claves de traducción nuevas en inglés, español, portugués y japonés.</li>
+            <li>Documentación — actualizó el README con las capturas de pantalla actuales, y actualizó las capturas de pantalla de los logros, los trucos, los detalles del juego, el rediseño de la biblioteca y los juegos similares.</li>
+            <li>Subida de la versión de marketing a 1.18.1 y del número de compilación a 47 en <code>project.yml</code>, ambos <code>Info.plist</code> y <code>docs/_config.yml</code>.</li>
+        </ul>
+    </section>
+
+    <nav class="release-nav">
+        <a href="{{ '/es/changelog/v1.18.0.html' | relative_url }}" class="release-prev">&larr; v1.18.0</a>
+        <a href="{{ '/es/changelog.html' | relative_url }}" class="release-all">Todas las versiones</a>
+    </nav>
+</div>

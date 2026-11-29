@@ -1,0 +1,85 @@
+---
+layout: default
+title: v1.18.1 - TruchiEmu Documentation
+
+---
+
+<div class="feature-docs">
+    <nav class="breadcrumbs">
+        <a href="{{ '/changelog.html' | relative_url }}">Changelog</a>
+        <span class="separator">/</span>
+        <span class="current">v1.18.1</span>
+    </nav>
+
+    <div class="release-header">
+        <h1>v1.18.1</h1>
+        <div class="release-meta">
+            <span class="release-date">November 29, 2026</span>
+        </div>
+    </div>
+
+    <div class="release-description">
+        <p>This release adds a central Core Manager with real core update checks, a Theme Studio with live theme switching, a new card design for every settings page, a scroll-driven game information window, and a physically-lit holographic box art material. It also fixes live light and dark switching in all windows.</p>
+    </div>
+
+    <section id="highlights">
+        <h2>Highlights</h2>
+        <ul class="feature-list">
+            <li><strong>A central Core Manager with update checks:</strong> TruchiEmu now checks the installed cores against the libretro buildbot at startup, every 24 hours, and from a new <em>Check for Updates</em> button. The Core Manager page lists all installed cores of all systems with the installed version, the available version, the build date, and per-core update and delete actions. A new <em>Update All</em> button updates every outdated core, one at a time.</li>
+            <li><strong>Theme Studio and live theme switching:</strong> A new Theme Studio sheet previews every theme component and runs a WCAG AA contrast audit. The theme, the appearance mode, the toolbar accent, and the tinted surfaces now apply at once. The app no longer asks you to restart.</li>
+            <li><strong>A new design for all settings pages:</strong> Every settings page now uses cards with rounded corners, subtle borders, and tinted surfaces. Each page starts with stat pills, uses a clear type hierarchy, and has a section navigation for long pages. All existing functions, bindings, and text are unchanged.</li>
+            <li><strong>A new game information window:</strong> The game details now use scroll-driven hero bands, one card per section, and a fixed facts rail. The sections for shader, bezels, controls, analog mouse, DOS joystick, core options, saved states, cheats, core, achievements, OpenCritic, and technical data all use the same design.</li>
+            <li><strong>Holographic box art as a physical foil:</strong> The Holo FX now use a physically-lit material. The pointer moves the light over an etched tile whose normals are derived for each pixel, so the relief and the color bands travel across the art. The foil never darkens the box art. The three colorways are Holofoil Rare, Rainbow Rare, and Reverse Holo.</li>
+            <li><strong>Light and dark mode now switch at once:</strong> Every window now receives the resolved color scheme, and the accent colors resolve at draw time. A live switch of the system appearance repaints all open windows correctly, without a focus change and without a restart.</li>
+        </ul>
+    </section>
+
+    <section id="details">
+        <h2>Detailed Changes</h2>
+        <ul>
+            <li>Core Manager — added a central Core Manager page. It lists all installed cores of all systems with the version, the last update date, the supported systems, per-core update and delete actions, and a global check-for-updates button.</li>
+            <li>Core updates — added an update check that runs at startup, every 24 hours, and from the manual <em>Check for Updates</em> button. The app sends a macOS notification when updates are available, and the core rows show an <em>Up to date</em> badge after the check.</li>
+            <li>Core updates — added an <em>Update All</em> button to the Core Manager header. It updates all outdated cores one by one, because the download flow uses shared state. The Core Manager refreshes itself after the update.</li>
+            <li>Core updates — fixed the version comparison. The app now compares the meaningful core version and uses the build date only when the core has no version. A nightly rebuild no longer marks a core as outdated.</li>
+            <li>Core updates — fixed the folder migration. It now moves only the folders with the old timestamp format, and it repairs the <em>latest</em> symlink when it points to a missing folder.</li>
+            <li>Core updates — fixed the version and date parsing. The app reads the version from <code>libretro-core-info</code> and the build date from the folder name. The old code split the folder name at the first dash, which made the date wrong.</li>
+            <li>Core updates — added <code>CoreVersionHistoryService</code>. It reads the commit history of the core info files from the Atom feed, because the GitHub API has a rate limit.</li>
+            <li>Core updates — fixed the startup order. The core update check now runs before the app update check. It used to be inside the guard of the app update check, so it never ran.</li>
+            <li>Core updates — fixed the core version key mismatch. The app now tries both the info file name and the buildbot core ID, so a core such as <code>picodrive</code> is found again.</li>
+            <li>Core updates — fixed the stuck spinner and the <em>unknown</em> installed version. The app now forces a load of the core versions before the comparison, and it falls back to the active version tag.</li>
+            <li>Themes — added the Theme Studio sheet. It previews every theme component and runs a WCAG AA contrast audit. The studio can apply a change without saving it.</li>
+            <li>Themes — the theme, the appearance mode, the toolbar accent, and the tinted surfaces now apply at once. The app no longer restarts and no longer asks for a restart.</li>
+            <li>Themes — reworked the light and dark accent variants of every theme to meet the AA contrast. Added <code>AppColors.ensureContrast</code> so that a custom accent color stays readable. Fixed the button fill color in light mode and added a disabled state opacity.</li>
+            <li>Themes — made the default Mega Man accent vibrant (<code>#06B6D4</code>) and gave every theme a secondary accent in the same hue family.</li>
+            <li>Themes — fixed live light and dark switching in all windows. The resolved color scheme is now injected into every window root. AppKit repaints its own chrome, but SwiftUI kept the old value for the windows that were not in front.</li>
+            <li>Themes — resolved the accent tokens with a dynamic <code>NSColor</code>. The tokens now pick the light or dark variant at draw time and not when the view body is evaluated.</li>
+            <li>Themes — fixed the dimmed and dark accent tokens. They always used the light-mode shade, so the gradients stayed pale in dark mode.</li>
+            <li>Themes — made <code>CoreStyle.recommendationGradient</code> a computed property. It was a static value that was captured at launch.</li>
+            <li>Themes — fixed the toolbar icon contrast. The icon color is now selected by contrast ratio against the toolbar material, so a dark accent clears the anti-aliasing in light and dark mode.</li>
+            <li>Themes — replaced the system dynamic colors in the card, window, and sidebar backgrounds with explicit sRGB base values. A themed window no longer paints the wrong fill after a live system appearance switch.</li>
+            <li>Themes — added a theme preview next to the theme grid in Settings, and fixed the live theme updates for the library hero and the Quick Access tiles.</li>
+            <li>Themes — left <code>NSApp.appearance</code> unset in automatic mode, so macOS tracks the system light and dark changes by itself.</li>
+            <li>Settings — replaced the native form and section layouts of all settings pages with a card-based design. The pages now use rounded corners, subtle borders, and tinted surfaces.</li>
+            <li>Settings — added stat pill chips at the top of each page, a clear type hierarchy with heading titles and secondary descriptions, and a scroll view layout with section navigation.</li>
+            <li>Settings — added the brand accent hover states with a lift and a border glow. All existing functions, bindings, search, and localization are unchanged.</li>
+            <li>Game details — added scroll-driven hero bands to the game information window. The hero now responds to the scroll position of the window.</li>
+            <li>Game details — redesigned the sections for shader, bezels, controls, analog mouse, DOS joystick, core options, saved states, cheats, core, achievements, OpenCritic, and technical data. Each section is one card with an icon, a title, and a stat badge.</li>
+            <li>Game details — removed the dividers between the rows and used the AppSpacing tokens instead. Added micro-interactions, such as the hover lift on the preset chips. They respect Reduce Motion.</li>
+            <li>Game details — fixed the heroes that bounced back while scrolling. The observer now tracks the viewport and the content heights, and it ignores the samples where the layout changed.</li>
+            <li>Game details — made the detail progress ring accessible and added the new translation keys for the empty cheat list and the cheat download.</li>
+            <li>Box art — redid the Holo FX as a physical foil. The pointer moves the light over an etched tile whose normals are derived for each pixel, so the relief and the color bands travel across the art. The blend is screen-only, so the foil never darkens the box art.</li>
+            <li>Box art — the three colorways are now Holofoil Rare, Rainbow Rare, and Reverse Holo. The settings show <em>Relief Depth</em> instead of the old depth mode. The old bump renderer, the static scratch layer, and the dead variant code were removed.</li>
+            <li>Box art — fixed the Holo foil not following the box art 3D tilt. The art and the foil now share one tilt, so the foil stays glued to the cover. Fixed the box art hover after scrolling.</li>
+            <li>TV mode — redesigned TV mode with a vertical systems rail and a hero stage.</li>
+            <li>TV mode — limited the Holo FX to the focused game tile. The app no longer recomposites the foil stack for every tile during a fast systems sweep, which keeps the interface smooth.</li>
+            <li>Localization — added the new translation keys in English, Spanish, Portuguese, and Japanese.</li>
+            <li>Documentation — refreshed the README with the current app screenshots, and updated the screenshots for achievements, cheats, game details, the library redesign, and similar games.</li>
+            <li>Bump marketing version to 1.18.1 and build number to 47 across <code>project.yml</code>, both <code>Info.plist</code>s, and <code>docs/_config.yml</code>.</li>
+        </ul>
+    </section>
+
+    <nav class="release-nav">
+        <a href="{{ '/changelog/v1.18.0.html' | relative_url }}" class="release-prev">&larr; v1.18.0</a>
+        <a href="{{ '/changelog.html' | relative_url }}" class="release-all">All Releases</a>
+    </nav>
+</div>
