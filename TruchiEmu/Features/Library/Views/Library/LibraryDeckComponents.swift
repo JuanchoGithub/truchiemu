@@ -15,6 +15,7 @@ struct DeckPlate<Content: View>: View {
     var content: Content
 
     @Environment(\.colorScheme) private var colorScheme
+    @ObservedObject private var themeManager = ThemeManager.shared
 
     private var effectiveTint: Color { tint ?? AppColors.brandAccent }
 
@@ -72,6 +73,7 @@ struct LibraryQuickAccessTile: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var isHovered = false
 
     private var effectiveTint: Color { tint ?? AppColors.brandAccent }
@@ -271,6 +273,7 @@ struct LibraryStatTile: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var isHovered = false
 
     private var effectiveTint: Color { tint ?? AppColors.brandAccent }
@@ -340,17 +343,14 @@ struct LibraryStatTile: View {
 /// Ambient bed behind the collection hero: an accent wash, two drifting glows,
 /// a slow light sweep and a fading dot field. Every moving layer animates its
 /// offset/rotation only, so it never re-lays out the header.
-private struct HeroAura: View, Equatable {
+private struct HeroAura: View {
     let colorScheme: ColorScheme
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var drift = false
     @State private var counterDrift = false
     @State private var sweep = false
-
-    static func == (lhs: HeroAura, rhs: HeroAura) -> Bool {
-        lhs.colorScheme == rhs.colorScheme
-    }
 
     private var isDark: Bool { colorScheme == .dark }
 
@@ -483,6 +483,7 @@ private struct HeroShelfCard: View {
     @State private var isHovered = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var themeManager = ThemeManager.shared
 
     init(rom: ROM, fanIndex: Double, onHover: @escaping (Bool) -> Void, onLaunch: @escaping () -> Void) {
         self.rom = rom
@@ -627,6 +628,7 @@ struct LibraryCollectionHero: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var appeared = false
     @State private var isCollapsed = false
     @State private var hoveredRecent: ROM?
@@ -718,7 +720,6 @@ struct LibraryCollectionHero: View {
     private var expandedContent: some View {
         ZStack {
             HeroAura(colorScheme: colorScheme)
-                .equatable()
 
             HStack(alignment: .center, spacing: 14) {
                 iconPlate
@@ -1038,6 +1039,7 @@ private struct HeroResumeButton: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var isHovered = false
 
     private var accent: Color { AppColors.brandAccent }

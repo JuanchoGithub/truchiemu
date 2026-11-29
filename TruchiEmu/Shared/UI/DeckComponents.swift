@@ -16,6 +16,7 @@ struct DeckEyebrow: View {
     var tint: Color { AppColors.brandAccent }
 
     @Environment(\.colorScheme) private var colorScheme
+    @ObservedObject private var themeManager = ThemeManager.shared
 
     var body: some View {
         Text(verbatim: text.uppercased())
@@ -55,6 +56,7 @@ struct DeckStatTile: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var isHovered = false
 
     var body: some View {
@@ -126,15 +128,12 @@ struct DeckDotField: View {
 /// Ambient bed behind a hero: an accent wash, one drifting secondary glow in
 /// the top-trailing corner and a fading dot field. Only the glow's offset
 /// animates, so the header never re-lays out.
-private struct DeckAura: View, Equatable {
+private struct DeckAura: View {
     let colorScheme: ColorScheme
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var drift = false
-
-    static func == (lhs: DeckAura, rhs: DeckAura) -> Bool {
-        lhs.colorScheme == rhs.colorScheme
-    }
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -208,6 +207,7 @@ struct DeckHeroBand: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var appeared = false
     @State private var plateTilt: CGPoint = .zero
 
@@ -223,7 +223,6 @@ struct DeckHeroBand: View {
         ZStack {
             if !flatLayer && !compact {
                 DeckAura(colorScheme: colorScheme)
-                    .equatable()
             }
 
             HStack(alignment: .center, spacing: compact ? 10 : 14) {
