@@ -139,6 +139,12 @@ enum SettingsCatalog {
                 keywords: ["extracted", "rom", "cache", "archive", "zip", "7z", "rar", "storage", "cleanup", "ttl"]
             ),
             SettingsCatalogEntry(
+                page: .library, sectionID: "storageHealth",
+                sectionTitle: "Storage Health",
+                optionTitles: ["Scan for orphaned files", "TruchiEmu Trash"],
+                keywords: ["storage", "health", "orphan", "orphaned", "files", "cleanup", "trash", "delete", "cores", "save", "states", "box", "art", "thumbnails", "bezels", "cheats", "reclaim", "space"]
+            ),
+            SettingsCatalogEntry(
                 page: .library, sectionID: "maintenance",
                 sectionTitle: "Maintenance",
                 keywords: ["maintenance", "rescan", "scan", "refresh", "full", "library", "total", "games", "folder", "setup", "wizard"]

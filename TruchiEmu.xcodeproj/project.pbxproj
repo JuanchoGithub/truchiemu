@@ -143,6 +143,7 @@
 		13FD60D485399D437AD283D5 /* LaunchBoxMetadataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EB954899F92CE8016C887B3 /* LaunchBoxMetadataService.swift */; };
 		140BF0CFF39BA12534FAE0CF /* BezelModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 827E55E978215F285D7F5800 /* BezelModels.swift */; };
 		142A6AA4E03AD16607BD045B /* GameDBLookupResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = B624916CC58B4F2C2A93E827 /* GameDBLookupResult.swift */; };
+		143935AD9FE85898D24551D8 /* TrashBinService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB66DA4AC4B1818289DBEF5D /* TrashBinService.swift */; };
 		14661987AC7B4F113605903E /* input_systemLabels_segacd.json in Resources */ = {isa = PBXBuildFile; fileRef = 954E450BA7A6E836972893EA /* input_systemLabels_segacd.json */; };
 		1467407A77D08682F8195B42 /* HelpContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA24A7B42B3C58E4CD5125EC /* HelpContent.swift */; };
 		1471E66EA479C2A887D47B15 /* PCE.png in Resources */ = {isa = PBXBuildFile; fileRef = 764D6A71F6401BE53D60A3FE /* PCE.png */; };
@@ -1031,6 +1032,7 @@
 		A5A5700F7C1AA1D70851F6DE /* pcsx_rearmed_libretro_default.json in Resources */ = {isa = PBXBuildFile; fileRef = 5AE2907879D793D5504FE9FC /* pcsx_rearmed_libretro_default.json */; };
 		A5C590109668FDF5230CEA0D /* DisplayCacheCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 065628712592EA28D2B70F4B /* DisplayCacheCodec.swift */; };
 		A5E261D1DE62A6A64ACA240E /* dolphin_libretro_default.json in Resources */ = {isa = PBXBuildFile; fileRef = A227DD8C889C0589D944D5B2 /* dolphin_libretro_default.json */; };
+		A5E9DF168A633F37E6D6820E /* StorageHealthScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 359D0E61D388DFDE6E4547D2 /* StorageHealthScanner.swift */; };
 		A636A60074D52DB1ED1F37DB /* MoveDataUtilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96619349B830F47B3655D652 /* MoveDataUtilities.swift */; };
 		A65710823C4D0A6B42F7EA87 /* ThemeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8935D40F11BF986BE60A840 /* ThemeManager.swift */; };
 		A678CBDA96799531823BED45 /* input_systemLabels_psp.json in Resources */ = {isa = PBXBuildFile; fileRef = 2291C05C19886586122BCAC3 /* input_systemLabels_psp.json */; };
@@ -1471,6 +1473,7 @@
 		EDE4BB61E389A4300B2DFCC8 /* ROM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CE30DEA7A5121428E63E6D3 /* ROM.swift */; };
 		EE03D57F8CE30415A20BABB5 /* ScreenshotsTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BF99ABE2F71BC250A85AC33 /* ScreenshotsTabView.swift */; };
 		EE20CE7350315E6E779468CA /* cosmos_middle.png in Resources */ = {isa = PBXBuildFile; fileRef = FBEE9FB7C0016928ADEAEBEA /* cosmos_middle.png */; };
+		EE3FBAC3C7E83CA6BD77322E /* StorageHealthSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99C885090358E7BEF4F716FA /* StorageHealthSettingsView.swift */; };
 		EE6B1AEC9FC014B3A62CBA37 /* fairchild@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 4AFCF098D3AA63DCE667B14D /* fairchild@132w.png */; };
 		EE7100452587BADDE7852CE7 /* WS.png in Resources */ = {isa = PBXBuildFile; fileRef = ED3AE2B819ABCC7CD06A9873 /* WS.png */; };
 		EEA23D26837A6E53183BF1DC /* TrainingModeModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A3FCEEB46E51A8BCEA836E /* TrainingModeModels.swift */; };
@@ -1932,6 +1935,7 @@
 		356DA337A39EEB272E9E98D7 /* input_systemLabels_mame.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_mame.json; sourceTree = "<group>"; };
 		357A347AE1F2ED3C616BC49B /* Nintendo - Game Boy Advance.dat */ = {isa = PBXFileReference; path = "Nintendo - Game Boy Advance.dat"; sourceTree = "<group>"; };
 		35831ECE292261C14E2A05FE /* NotationMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotationMetrics.swift; sourceTree = "<group>"; };
+		359D0E61D388DFDE6E4547D2 /* StorageHealthScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageHealthScanner.swift; sourceTree = "<group>"; };
 		35A25361AAFCEA2CA39A818C /* zelda_oot_europe_chrome.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = zelda_oot_europe_chrome.png; sourceTree = "<group>"; };
 		35D7945D8B7FD0CFC656C535 /* ToolbarSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarSettingsView.swift; sourceTree = "<group>"; };
 		36595021E981B9F32234B307 /* sms-cheats.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "sms-cheats.zip"; sourceTree = "<group>"; };
@@ -2566,6 +2570,7 @@
 		99AD8BB70AB9D191C4438D49 /* input_systemLabels_arduboy.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_arduboy.json; sourceTree = "<group>"; };
 		99B17DE5F1CCCD3DEAFC197D /* gamecube.ico */ = {isa = PBXFileReference; lastKnownFileType = image.ico; path = gamecube.ico; sourceTree = "<group>"; };
 		99BF3D56E25B2CDB100C0D10 /* wsc@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "wsc@132w.png"; sourceTree = "<group>"; };
+		99C885090358E7BEF4F716FA /* StorageHealthSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageHealthSettingsView.swift; sourceTree = "<group>"; };
 		99CCB48D405EE2849879BE24 /* Bandai - WonderSwan Color.dat */ = {isa = PBXFileReference; path = "Bandai - WonderSwan Color.dat"; sourceTree = "<group>"; };
 		99D154B5B635E5C1ED3F2CBC /* input_coreLabels_quasi88.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_quasi88.json; sourceTree = "<group>"; };
 		99E60BB37076A5FD02BE4665 /* pc88@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pc88@132w.png"; sourceTree = "<group>"; };
@@ -3155,6 +3160,7 @@
 		FAE59479082A912BBCECFEAA /* mame2000_libretro_default.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = mame2000_libretro_default.json; sourceTree = "<group>"; };
 		FAFB350A3AC95B0CF056FE9C /* cbm2@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "cbm2@132w.png"; sourceTree = "<group>"; };
 		FB4F7ED2498E23BD3734F7B6 /* input_coreOverrides_handy.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreOverrides_handy.json; sourceTree = "<group>"; };
+		FB66DA4AC4B1818289DBEF5D /* TrashBinService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrashBinService.swift; sourceTree = "<group>"; };
 		FB9B612171274CE268934F30 /* TVModeGameTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVModeGameTile.swift; sourceTree = "<group>"; };
 		FBB6272DE1B86BF4C1FF61C8 /* tyrquake@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "tyrquake@132w.png"; sourceTree = "<group>"; };
 		FBEE9FB7C0016928ADEAEBEA /* cosmos_middle.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = cosmos_middle.png; sourceTree = "<group>"; };
@@ -4503,7 +4509,9 @@
 				537B577BF88C9F9050CD1FCF /* SetupWizardState.swift */,
 				616B37C3C13F2D2FE25473E2 /* ShaderPresetStorageService.swift */,
 				7A119E4B19856B61DDCE4AEA /* SlangPresetDiscoveryService.swift */,
+				359D0E61D388DFDE6E4547D2 /* StorageHealthScanner.swift */,
 				2AD06FC49C2DB5C073DBDA59 /* SuyuCoreContentService.swift */,
+				FB66DA4AC4B1818289DBEF5D /* TrashBinService.swift */,
 				007BD86CF8B519A328696079 /* VulkanLibraryService.swift */,
 			);
 			path = Services;
@@ -5312,6 +5320,7 @@
 				E3BFA1246A6786356AD01A21 /* SaveManagerView.swift */,
 				B5307A2424529A50C5E6BF26 /* SavesSettingsView.swift */,
 				7FE2570126C33B65ED8FBC84 /* SettingsView.swift */,
+				99C885090358E7BEF4F716FA /* StorageHealthSettingsView.swift */,
 				4077D568E47AFA32B755F967 /* StreamingMediaSettingsView.swift */,
 				98356D9ABF21CB7FD7FDF6E5 /* ThemeStudioView.swift */,
 				059B489FC9D5EFEFA26D850F /* TimeMachineSettingsView.swift */,
@@ -7317,6 +7326,8 @@
 				1CAE52C4B4AB3E572B83A41F /* StandaloneGameWindowController+ToolbarActions.swift in Sources */,
 				0EC966AB34C9316BEB777009 /* StandaloneGameWindowController.swift in Sources */,
 				CDA240EB212C79641284B8E9 /* StickCalibration.swift in Sources */,
+				A5E9DF168A633F37E6D6820E /* StorageHealthScanner.swift in Sources */,
+				EE3FBAC3C7E83CA6BD77322E /* StorageHealthSettingsView.swift in Sources */,
 				FFFB6768E361E3C99D466809 /* StreamRecordingService.swift in Sources */,
 				7B257DDD0043D36F901EE44E /* StreamingDestinationSections.swift in Sources */,
 				0388CE552DA4F28D8C38B7D1 /* StreamingMediaSettingsView.swift in Sources */,
@@ -7365,6 +7376,7 @@
 				EEA23D26837A6E53183BF1DC /* TrainingModeModels.swift in Sources */,
 				C5021605B5A1B387E0904EFF /* TrainingModeOverlay.swift in Sources */,
 				BE7C2C0DF4F71AE2FF2E50EF /* TrainingModeOverlayViewModel.swift in Sources */,
+				143935AD9FE85898D24551D8 /* TrashBinService.swift in Sources */,
 				DC04E65A0A0068C4291426D5 /* TruchiEmuApp.swift in Sources */,
 				E9C0F23EA1F3DB9AEE465065 /* TypeToSearch.swift in Sources */,
 				9EFB1C38E1C77CAC8E872012 /* UpdateAvailableView.swift in Sources */,

@@ -37,6 +37,7 @@ private enum LibrarySection: CaseIterable, Identifiable {
   case libraryFolders
   case hideRules
   case cache
+  case storageHealth
   case maintenance
   
   var id: Self { self }
@@ -47,6 +48,7 @@ private enum LibrarySection: CaseIterable, Identifiable {
     case .libraryFolders: return "Library Folders"
     case .hideRules: return "Hide Rules"
     case .cache: return "Cache"
+    case .storageHealth: return "Storage Health"
     case .maintenance: return "Maintenance"
     }
   }
@@ -61,6 +63,8 @@ private enum LibrarySection: CaseIterable, Identifiable {
       return "hidden games category sidebar visibility"
     case .cache:
       return "extracted ROM cache archive zip 7z rar storage cleanup TTL"
+    case .storageHealth:
+      return "storage health orphaned orphan files cleanup trash delete cores save states box art thumbnails bezels cheats"
     case .maintenance:
       return "maintenance rescan scan refresh full library total games folder setup wizard"
     }
@@ -192,6 +196,18 @@ var body: some View {
                                 }
                             }
                            
+                            // Storage Health Section
+                            if visibleSections.contains(.storageHealth) {
+                                settingsCard(
+                                    id: "section-storageHealth",
+                                    title: loc.localized("storage.title"),
+                                    icon: "externaldrive.badge.exclamationmark",
+                                    keywords: "storage health orphaned orphan files cleanup trash delete cores save states box art thumbnails bezels cheats"
+                                ) {
+                                    StorageHealthSettingsView()
+                                }
+                            }
+
                             // Maintenance Section - put at bottom
                             if visibleSections.contains(.maintenance) {
                                 settingsCard(

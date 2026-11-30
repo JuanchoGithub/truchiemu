@@ -885,6 +885,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             }
 
             ArchiveExtractor.shared.cleanExpiredCache()
+
+            // Delete app-trash entries older than the 30-day retention window.
+            Task { await TrashBinService.shared.purgeExpired() }
         }
 
         let args = ProcessInfo.processInfo.arguments
