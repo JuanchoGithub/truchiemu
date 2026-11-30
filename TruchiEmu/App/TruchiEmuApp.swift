@@ -903,7 +903,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     // This runs after windows are created to catch any that were already restored.
     DispatchQueue.main.async {
       self.closeRestoredGameInfoWindows()
-      self.removeEditMenu()
     }
     
         // Setup periodic log maintenance timer (every 12 hours)
@@ -996,10 +995,4 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         }
     }
     
-    // Remove the unused Edit menu from the menu bar
-    private func removeEditMenu() {
-        if let editMenu = NSApp.mainMenu?.item(withTitle: "Edit") {
-            NSApp.mainMenu?.removeItem(editMenu)
-        }
-    }
 }

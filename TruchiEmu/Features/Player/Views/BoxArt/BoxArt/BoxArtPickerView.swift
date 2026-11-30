@@ -19,6 +19,20 @@ struct BoxArtPickerView: View {
     enum SearchEngine: String, CaseIterable {
         case duckduckgo = "DuckDuckGo"
         case google = "Google"
+        case launchbox = "LaunchBox"
+        case steamGridDB = "SteamGridDB"
+        case theGamesDB = "TheGamesDB"
+
+        // The generic image search engines need the platform and "BoxArt" in the
+        // query. The box art databases match better on the bare title.
+        var appendsSystemAndBoxArt: Bool {
+            switch self {
+            case .duckduckgo, .google:
+                return true
+            case .launchbox, .steamGridDB, .theGamesDB:
+                return false
+            }
+        }
     }
 
     var body: some View {
@@ -54,14 +68,14 @@ struct BoxArtPickerView: View {
                                 Text(engine.rawValue).tag(engine)
                             }
                         }
-                        .pickerStyle(.segmented)
+                        .pickerStyle(.menu)
                         .frame(width: 180) 
                     }
                 }
             }
             .padding()
 
-            WebSearchView(query: appliedSearchText, engine: searchEngine, onImagePicked: applyURL)
+            WebSearchView(query: appliedSearchText, systemLabel: systemLabel, engine: searchEngine, onImagePicked: applyURL)
         }
         .background(AppColors.windowBackground(colorScheme, tinted: themeManager.tintedSurfacesEnabled))
         .frame(width: 800, height: 600)
@@ -76,17 +90,24 @@ struct BoxArtPickerView: View {
             }
         }
         .onAppear {
-            let cleanName = rom.name.replacingOccurrences(of: "_", with: " ")
-            let systemID = rom.systemID?.uppercased() ?? ""
-            let initialSearch = "\(cleanName) \(systemID) BoxArt"
-            
-            searchText = initialSearch
-            appliedSearchText = initialSearch
+            searchText = searchableTitle
+            appliedSearchText = searchableTitle
         }
     }
     
     private func updateSearch() {
         appliedSearchText = searchText
+    }
+
+    // The library display name is already clean. Fall back to the file name and
+    // strip the region/language tags when the derived fields are not ready.
+    private var searchableTitle: String {
+        let base = rom.displayName.isEmpty ? rom.name : rom.displayName
+        return GameNameFormatter.stripTags(base.replacingOccurrences(of: "_", with: " "))
+    }
+
+    private var systemLabel: String {
+        rom.systemID?.uppercased() ?? ""
     }
 
     private var coachmark: some View {
@@ -175,6 +196,7 @@ struct BoxArtPickerView: View {
 
 struct WebSearchView: NSViewRepresentable {
     let query: String
+    let systemLabel: String
     let engine: BoxArtPickerView.SearchEngine
     let onImagePicked: (URL) -> Void
 
@@ -188,10 +210,18 @@ struct WebSearchView: NSViewRepresentable {
             while (target && target.tagName !== 'IMG') {
                 target = target.parentElement;
             }
-            if (target && target.src) {
-                window.webkit.messageHandlers.imagePicker.postMessage(target.src);
-                e.preventDefault();
+            if (!target) return;
+            // Lazy-loaded images often keep the real URL in currentSrc or
+            // data-src, not src. Read all of them before giving up.
+            let src = target.currentSrc || target.src || target.getAttribute('data-src');
+            if (!src) {
+                const srcset = target.getAttribute('srcset') || target.getAttribute('data-srcset');
+                if (srcset) src = srcset.split(',').pop().trim().split(' ')[0];
             }
+            if (!src) return;
+            try { src = new URL(src, document.baseURI).href; } catch (e) {}
+            window.webkit.messageHandlers.imagePicker.postMessage(src);
+            e.preventDefault();
         });
         """
         let script = WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
@@ -221,13 +251,28 @@ struct WebSearchView: NSViewRepresentable {
         return allowed
     }()
 
+    // The query the selected engine receives. The generic image search engines
+    // get the platform and "BoxArt" so the results are game covers. The box art
+    // databases get the bare title because they match on the title and offer
+    // their own platform filter.
+    private var engineQuery: String {
+        guard engine.appendsSystemAndBoxArt, !systemLabel.isEmpty else { return query }
+        return "\(query) \(systemLabel) BoxArt"
+    }
+
     private var targetURLString: String {
-        let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: Self.urlQueryValueAllowed) ?? ""
+        let encodedQuery = engineQuery.addingPercentEncoding(withAllowedCharacters: Self.urlQueryValueAllowed) ?? ""
         switch engine {
         case .duckduckgo:
             return "https://duckduckgo.com/?q=\(encodedQuery)&iax=images&ia=images"
         case .google:
             return "https://www.google.com/search?tbm=isch&q=\(encodedQuery)"
+        case .launchbox:
+            return "https://gamesdb.launchbox-app.com/games/results/?id=\(encodedQuery)"
+        case .steamGridDB:
+            return "https://www.steamgriddb.com/search/grids?term=\(encodedQuery)"
+        case .theGamesDB:
+            return "https://thegamesdb.net/search.php?name=\(encodedQuery)"
         }
     }
 
