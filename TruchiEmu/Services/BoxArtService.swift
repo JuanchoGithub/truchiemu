@@ -1086,9 +1086,16 @@ class BoxArtService: ObservableObject {
             }
         }
         
+        // Replacing the art invalidates the per-ROM resolve cache and the holo
+        // masks, so drop both for every ROM whose art we just replaced. A
+        // single UI signal follows, instead of one per ROM.
+        for id in modifiedIDs {
+            resetPerROMArtCaches(romID: id)
+        }
+
         await MainActor.run {
             library.saveROMsToDatabase(only: modifiedIDs)
-            if !modifiedIDs.isEmpty { signalBoxArtUpdated(for: UUID()) }
+            if !modifiedIDs.isEmpty { boxArtUpdated = UUID() }
         }
 
         // Let the UI advance past the final "100% — <rom>" line so it doesn't
@@ -1262,13 +1269,18 @@ class BoxArtService: ObservableObject {
         // that case — the cards' .task keyed on rom.hasBoxArt will re-fire
         // when library.updateROM mutates the affected rom(s).
         if romID != UUID() {
-            ResultCache.shared.remove(romID)
-            // The holo foil masks are keyed only by romID, so replacing the
-            // box art leaves stale masks behind. Drop them so the next
-            // `holoMasks` call re-decomposes the new image.
-            HoloSaliencyService.shared.resetMasks(romID: romID.uuidString)
+            resetPerROMArtCaches(romID: romID)
         }
         boxArtUpdated = UUID()
+    }
+
+    /// Drop the per-ROM resolve cache and the holo foil masks. The masks are
+    /// keyed only by romID, so replacing the box art leaves stale masks
+    /// behind. Drop them so the next `holoMasks` call re-decomposes the new
+    /// image instead of loading the old PNGs from disk.
+    private func resetPerROMArtCaches(romID: UUID) {
+        ResultCache.shared.remove(romID)
+        HoloSaliencyService.shared.resetMasks(romID: romID.uuidString)
     }
 
     private func screenScraperSystemID(for id: String) -> Int {

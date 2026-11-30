@@ -224,6 +224,12 @@ final class HoloSaliencyService: @unchecked Sendable, ObservableObject {
             self.setGenerating(romID, on: true)
             defer { self.setGenerating(romID, on: false) }
             if Task.isCancelled { return nil }
+            // Drop the masks from a previous decomposition of a different box
+            // art. `buildAndPersistMaskSet` only writes the roles that the new
+            // decomposition produced, so a role that is now absent would
+            // otherwise keep its stale PNG (and the old preview and failure
+            // marker would survive too).
+            Self.deleteMaskFiles(romID: romID)
             let bundle: LayerBundle
             let decomposeStart = CFAbsoluteTimeGetCurrent()
             do {
@@ -310,13 +316,21 @@ final class HoloSaliencyService: @unchecked Sendable, ObservableObject {
         if let task = inFlight.withLock({ $0.removeValue(forKey: romID) }) {
             task.cancel()
         }
+        Self.deleteMaskFiles(romID: romID)
+    }
+
+    /// Delete the on-disk masks, preview, and failure marker for a romID.
+    /// Leaves the in-memory cache and in-flight work alone, so a running
+    /// generation task can clear stale files right before it writes the new
+    /// set.
+    nonisolated static func deleteMaskFiles(romID: String) {
         let files = [
-            Self.maskFileURL(for: romID, role: "hero"),
-            Self.maskFileURL(for: romID, role: "title"),
-            Self.maskFileURL(for: romID, role: "chrome"),
-            Self.maskFileURL(for: romID, role: "background"),
-            Self.previewFileURL(for: romID),
-            Self.failureMarkerURL(for: romID),
+            maskFileURL(for: romID, role: "hero"),
+            maskFileURL(for: romID, role: "title"),
+            maskFileURL(for: romID, role: "chrome"),
+            maskFileURL(for: romID, role: "background"),
+            previewFileURL(for: romID),
+            failureMarkerURL(for: romID),
         ]
         let fm = FileManager.default
         for url in files {
