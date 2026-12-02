@@ -266,6 +266,10 @@ struct InputSequenceStep: Equatable {
     var direction: FightDataDirection?
     let buttons: Set<String>
     var isCharge: Bool = false
+    /// Set on the cardinal step that a diagonal merge absorbed. The move
+    /// matcher needs that step (a quarter circle is cardinal -> diagonal),
+    /// but the input strip shows only the diagonal.
+    var isMergedPrefix: Bool = false
 
     static func == (lhs: InputSequenceStep, rhs: InputSequenceStep) -> Bool {
         lhs.direction == rhs.direction && lhs.buttons == rhs.buttons && lhs.isCharge == rhs.isCharge

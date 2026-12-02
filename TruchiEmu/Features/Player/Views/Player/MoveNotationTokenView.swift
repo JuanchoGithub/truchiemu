@@ -5,6 +5,9 @@ struct MoveNotationTokenView: View {
     let token: NotationToken
     var isHighlighted: Bool = false
     var compact: Bool = false
+    /// Extra size multiplier on top of the cached image size. The live input
+    /// strip uses this to stay narrow.
+    var scale: CGFloat = 1
 
     private var nsImage: NSImage {
         switch token {
@@ -16,7 +19,14 @@ struct MoveNotationTokenView: View {
     }
 
     var body: some View {
-        Image(nsImage: nsImage)
+        if scale == 1 {
+            Image(nsImage: nsImage)
+        } else {
+            Image(nsImage: nsImage)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: nsImage.size.width * scale, height: nsImage.size.height * scale)
+        }
     }
 }
 

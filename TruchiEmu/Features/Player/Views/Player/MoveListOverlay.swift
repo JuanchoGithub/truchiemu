@@ -15,6 +15,10 @@ struct MoveListOverlay: View {
         height: AppSettings.getDouble("moveListPanelOffsetY")
     )
 
+    /// The live input strip renders 30% smaller than the move rows so it
+    /// stays narrow when a long motion is on screen.
+    private static let inputStripScale: CGFloat = 0.7
+
     var body: some View {
         Group {
             if viewModel.needsCharacterSelection {
@@ -504,22 +508,22 @@ Text(loc.localized("movelist.saveAndSelect"))
 
 private var inputSequenceSection: some View {
         let hasContent = viewModel.hasActiveInput
-        return HStack(spacing: NotationMetrics.tokenSpacing) {
+        return HStack(spacing: NotationMetrics.tokenSpacing * Self.inputStripScale) {
             if hasContent {
                 ForEach(Array(viewModel.inputSteps.enumerated()), id: \.offset) { _, step in
                     switch step {
                     case .direction(let dir, let isCharge):
                         if isCharge {
-                            MoveNotationTokenView(token: .charge(dir), isHighlighted: true, compact: true)
+                            MoveNotationTokenView(token: .charge(dir), isHighlighted: true, compact: true, scale: Self.inputStripScale)
                         } else {
-                            MoveNotationTokenView(token: .direction(dir), isHighlighted: true, compact: true)
+                            MoveNotationTokenView(token: .direction(dir), isHighlighted: true, compact: true, scale: Self.inputStripScale)
                         }
                     case .motion(let motionType):
-                        MoveNotationTokenView(token: .motion(motionType), isHighlighted: true, compact: true)
+                        MoveNotationTokenView(token: .motion(motionType), isHighlighted: true, compact: true, scale: Self.inputStripScale)
                     case .buttons(let btns):
                         let btnTokens = buildInputButtonTokens(btns)
                         ForEach(Array(btnTokens.enumerated()), id: \.offset) { _, token in
-                            MoveNotationTokenView(token: token, isHighlighted: true, compact: true)
+                            MoveNotationTokenView(token: token, isHighlighted: true, compact: true, scale: Self.inputStripScale)
                         }
                     }
                 }
@@ -527,7 +531,7 @@ private var inputSequenceSection: some View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .frame(minHeight: 28)
+        .frame(minHeight: 28 * Self.inputStripScale)
         .background(
             RoundedRectangle(cornerRadius: 6)
                 .fill(hasContent ? Color.black.opacity(0.6) : .clear)

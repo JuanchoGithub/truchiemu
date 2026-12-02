@@ -127,22 +127,37 @@ class InputStateTracker: ObservableObject {
 
     if isDiagonalDecomposition, let residual = currentDirection {
         appendRawDirection(residual)
-        pendingResidualDirection = residual
         residualDirectionTimer?.cancel()
-        let delay = residualDirectionDelay
-        residualDirectionTimer = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
-            guard !Task.isCancelled else { return }
-            self?.commitResidualDirection()
+        residualDirectionTimer = nil
+        pendingResidualDirection = nil
+        // A button pressed in the same update as the diagonal release belongs
+        // to the residual direction. Fall through so the button branch adds
+        // that step now instead of dropping the button.
+        if stepButtons.isEmpty {
+            pendingResidualDirection = residual
+            let delay = residualDirectionDelay
+            residualDirectionTimer = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
+                guard !Task.isCancelled else { return }
+                self?.commitResidualDirection()
+            }
+            updateDetectedMotions()
+            return
         }
-        updateDetectedMotions()
-        return
     }
 
         if hasNewDirectional {
             residualDirectionTimer?.cancel()
             residualDirectionTimer = nil
-            pendingResidualDirection = nil
+            // A direction pressed before the residual delay ends is a new
+            // input. Keep the direction the user held before it: a motion
+            // such as a double quarter circle passes through it.
+            if let dir = pendingResidualDirection {
+                pendingResidualDirection = nil
+                if inputSequence.last?.direction != dir {
+                    inputSequence.append(InputSequenceStep(direction: dir, buttons: []))
+                }
+            }
         }
 
         let lastStep = inputSequence.last
@@ -164,7 +179,11 @@ class InputStateTracker: ObservableObject {
             && withinMergeWindow
 
         if isDiagonalMerge, let dir = currentDirection, !inputSequence.isEmpty {
-            inputSequence[inputSequence.count - 1] = InputSequenceStep(direction: dir, buttons: stepButtons)
+            // Keep the cardinal step for the move matcher. A quarter circle is
+            // cardinal -> diagonal -> cardinal, so dropping the cardinal stops
+            // the move from completing. The input strip hides the step.
+            inputSequence[inputSequence.count - 1].isMergedPrefix = true
+            inputSequence.append(InputSequenceStep(direction: dir, buttons: stepButtons))
             if hasButtonPress { lastDirectionStepTime = Date() }
         } else if hasDirectionChange || isDirectionRepress {
             if hasButtonPress {

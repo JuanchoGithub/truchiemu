@@ -405,7 +405,7 @@ class MoveListOverlayViewModel: ObservableObject {
                     motionTokensInserted = true
                 }
                 let dirConsumed = step.direction != nil && rawDirsSeen > unconsumedCount
-                if !dirConsumed, let dir = step.direction {
+                if !dirConsumed, !step.isMergedPrefix, let dir = step.direction {
                     steps.append(.direction(dir, isCharge: step.isCharge))
                 }
                 if !step.buttons.isEmpty {
@@ -427,7 +427,7 @@ class MoveListOverlayViewModel: ObservableObject {
             }
         } else {
             for step in sequence {
-                if let dir = step.direction {
+                if !step.isMergedPrefix, let dir = step.direction {
                     steps.append(.direction(dir, isCharge: step.isCharge))
                 }
                 if !step.buttons.isEmpty {
