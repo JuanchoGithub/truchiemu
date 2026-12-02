@@ -31,6 +31,7 @@
     "_@": "Special Moves",
     "_*": "Offensive Art",
     "_&": "Defensive Art",
+    "_>": "Critical Art",
     "_`": "Critical Art"
   },
   "commonCommands": [
@@ -173,9 +174,9 @@
           "input": "_2_1_4_2_1_4_+_P"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Ragou                                                                 _2_3_6_3_2_1_4_+_P"
+          "category": "_>",
+          "name": "Ragou",
+          "input": "_2_3_6_3_2_1_4_+_P"
         }
       ]
     },
@@ -275,9 +276,9 @@
           "input": "_4_1_2_3_6_+_P"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Infinity Strike                                                       _2_3_6_3_2_1_4_+_P _O"
+          "category": "_>",
+          "name": "Infinity Strike",
+          "input": "_2_3_6_3_2_1_4_+_P"
         }
       ]
     },
@@ -331,14 +332,14 @@
           "input": "_4_6_3_2_1_4_+^J (reverse all)"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Amanagi                                                               _4_1_2_3_6_4_1_2_3_6_+_P _O"
+          "category": "_>",
+          "name": "Amanagi",
+          "input": "_4_1_2_3_6_4_1_2_3_6_+_P"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "^!Follow Up                                                         ^2_8_+_P"
+          "category": "_>",
+          "name": "Follow Up",
+          "input": "^2_8_+_P"
         }
       ]
     },
@@ -386,9 +387,9 @@
           "input": "_2_1_4_2_1_4_+_P"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Kinbu: Kumeisen                                                       _6_3_2_1_4_6_3_2_1_4_+_P"
+          "category": "_>",
+          "name": "Kinbu: Kumeisen",
+          "input": "_6_3_2_1_4_6_3_2_1_4_+_P"
         }
       ]
     },
@@ -464,9 +465,9 @@
           "input": "_4_6_3_2_1_4_+_K"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Typhon-shiki: Chouzetsu Renkeihou                                     _2_3_6_3_2_1_4_+_P"
+          "category": "_>",
+          "name": "Typhon-shiki: Chouzetsu Renkeihou",
+          "input": "_2_3_6_3_2_1_4_+_P"
         }
       ]
     },
@@ -540,9 +541,9 @@
           "input": "_4_6_3_2_1_4_+_K"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Ofiofax Dance                                                         _2_3_6_3_2_1_4_+_P"
+          "category": "_>",
+          "name": "Ofiofax Dance",
+          "input": "_2_3_6_3_2_1_4_+_P"
         }
       ]
     },
@@ -611,19 +612,19 @@
           "input": "_4_6_3_2_1_4_+_K"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Trick and Tease                                                       _2_3_6_3_2_1_4_+_K"
+          "category": "_>",
+          "name": "Trick and Tease",
+          "input": "_2_3_6_3_2_1_4_+_K"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "^!Cancel                                                            _K"
+          "category": "_>",
+          "name": "Cancel",
+          "input": "_K"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "World's End                                                           _3_4_2_1_6_4_6_+_P"
+          "category": "_>",
+          "name": "World's End",
+          "input": "_3_4_2_1_6_4_6_+_P"
         }
       ]
     },
@@ -683,9 +684,9 @@
           "input": "_2_3_6_2_3_6_+_P (add 2 \"Sunly Mark\")"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Eccentric Motion                                                      _2_3_6_3_2_1_4_+_P"
+          "category": "_>",
+          "name": "Eccentric Motion",
+          "input": "_2_3_6_3_2_1_4_+_P"
         }
       ]
     },
@@ -749,9 +750,9 @@
           "input": "_4_1_2_3_6_+_P"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Full Graviton Fall                                                    close _6_3_2_1_4_6_3_2_1_4_6_+_P"
+          "category": "_>",
+          "name": "Full Graviton Fall close",
+          "input": "_6_3_2_1_4_6_3_2_1_4_6_+_P"
         }
       ]
     },
@@ -799,9 +800,9 @@
           "input": "_2_1_4_2_1_4_+_K"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Klau Soras                                                            _2_1_4_1_2_3_6_+_P"
+          "category": "_>",
+          "name": "Klau Soras",
+          "input": "_2_1_4_1_2_3_6_+_P"
         }
       ]
     }

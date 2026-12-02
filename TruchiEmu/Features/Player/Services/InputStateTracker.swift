@@ -31,6 +31,7 @@ class InputStateTracker: ObservableObject {
     private var chargeThreshold: TimeInterval { AppSettings.getDouble("moveListChargeThreshold", defaultValue: 0.8) }
     private var diagonalMergeWindow: TimeInterval { AppSettings.getDouble("moveListDiagonalMerge", defaultValue: 0.083) }
     private var residualDirectionDelay: TimeInterval { AppSettings.getDouble("moveListResidualDelay", defaultValue: 0.25) }
+    private var buttonMergeWindow: TimeInterval { AppSettings.getDouble("moveListButtonMerge", defaultValue: 0.083) }
     private let maxSequenceLength = 10
 
     var arcadeLayout: ArcadeLayout = .capcom6
@@ -177,7 +178,18 @@ class InputStateTracker: ObservableObject {
                 directionHasGoneNeutral = false
             }
         } else if hasButtonPress {
-            if let last = inputSequence.last, last.buttons.isEmpty, last.direction == currentDirection, !inputSequence.isEmpty {
+            if let last = inputSequence.last, last.direction == currentDirection, !last.buttons.isEmpty,
+               let stepTime = lastDirectionStepTime,
+               Date().timeIntervalSince(stepTime) < buttonMergeWindow {
+                // The buttons of a two-button move seldom arrive in the same
+                // update. Merge a press that follows the previous one closely
+                // so the move can match.
+                inputSequence[inputSequence.count - 1] = InputSequenceStep(
+                    direction: last.direction,
+                    buttons: last.buttons.union(stepButtons),
+                    isCharge: last.isCharge
+                )
+            } else if let last = inputSequence.last, last.buttons.isEmpty, last.direction == currentDirection, !inputSequence.isEmpty {
                 inputSequence[inputSequence.count - 1] = InputSequenceStep(direction: currentDirection, buttons: stepButtons)
             } else {
                 inputSequence.append(InputSequenceStep(direction: currentDirection, buttons: stepButtons))

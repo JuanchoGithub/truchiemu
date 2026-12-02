@@ -338,35 +338,35 @@ Text(loc.localized("movelist.saveAndSelect"))
 
                     HStack(spacing: 3) {
                         MoveNotationTokenView(token: .air, isHighlighted: true, compact: true)
-                        Text(verbatim: "= Air").font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
+                        Text(verbatim: "= " + loc.localized("movelist.legend.air")).font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
                     }
                     HStack(spacing: 3) {
                         MoveNotationTokenView(token: .charge(.down), isHighlighted: true, compact: true)
-                        Text(verbatim: "= Hold/Charge").font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
+                        Text(verbatim: "= " + loc.localized("movelist.legend.holdCharge")).font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
                     }
                     HStack(spacing: 3) {
                         MoveNotationTokenView(token: .wait, isHighlighted: true, compact: true)
-                        Text(verbatim: "= Wait/Neutral").font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
+                        Text(verbatim: "= " + loc.localized("movelist.legend.waitNeutral")).font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
                     }
                     HStack(spacing: 3) {
                         MoveNotationTokenView(token: .rapidPress, isHighlighted: true, compact: true)
-                        Text(verbatim: "= Rapid press").font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
+                        Text(verbatim: "= " + loc.localized("movelist.legend.rapidPress")).font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
                     }
                     HStack(spacing: 3) {
                         MoveNotationTokenView(token: .motion(.quarterCircle(from: .down)), isHighlighted: true, compact: true)
-                        Text(verbatim: "= Quarter circle").font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
+                        Text(verbatim: "= " + loc.localized("movelist.legend.quarterCircle")).font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
                     }
                 HStack(spacing: 3) {
                     MoveNotationTokenView(token: .motion(.halfCircle(from: .left)), isHighlighted: true, compact: true)
-                    Text(verbatim: "= Half circle").font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
+                    Text(verbatim: "= " + loc.localized("movelist.legend.halfCircle")).font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
                 }
                 HStack(spacing: 3) {
                     MoveNotationTokenView(token: .motion360, isHighlighted: true, compact: true)
-                    Text(verbatim: "= 360 rotation").font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
+                    Text(verbatim: "= " + loc.localized("movelist.legend.rotation360")).font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
                 }
                 HStack(spacing: 3) {
                     MoveNotationTokenView(token: .standClose, isHighlighted: true, compact: true)
-                    Text(verbatim: "= Close range").font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
+                    Text(verbatim: "= " + loc.localized("movelist.legend.closeRange")).font(.system(size: 7)).foregroundColor(.white.opacity(0.4))
                 }
                 }
 
@@ -536,40 +536,6 @@ private var inputSequenceSection: some View {
                     .stroke(hasContent ? AppColors.brandAccent.opacity(0.4) : .clear, lineWidth: 1)
             )
         )
-    }
-
-    private var notesSection: some View {
-        Group {
-            if viewModel.inputSteps.isEmpty {
-                if !viewModel.commonNotes.isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(viewModel.commonNotes, id: \.self) { note in
-                            Text(note)
-                                .font(.system(size: 7))
-                                .foregroundColor(.white.opacity(0.35))
-                                .lineLimit(1)
-                        }
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.top, 3)
-                }
-                if !viewModel.cheatNotes.isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(loc.localized("movelist.cheatNotes"))
-                            .font(.system(size: 7, weight: .bold))
-                            .foregroundColor(.white.opacity(0.3))
-                        ForEach(viewModel.cheatNotes, id: \.self) { note in
-                            Text(note)
-                                .font(.system(size: 7))
-                                .foregroundColor(.white.opacity(0.3))
-                                .lineLimit(1)
-                        }
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.top, 3)
-                }
-            }
-        }
     }
 
     private func buildInputButtonTokens(_ buttons: Set<String>) -> [NotationToken] {

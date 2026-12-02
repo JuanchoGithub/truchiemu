@@ -30,6 +30,7 @@
     "_@": "Special Moves",
     "_*": "Stress Shot",
     "_&": "Ippatsu Ougi",
+    "_>": "Kinjite",
     "_`": "Kinjite"
   },
   "commonCommands": [
@@ -215,9 +216,10 @@
           "condition": "─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Shin Ogan Hashira                                                 _2_3_6_2_3_6_2_3_6_+_C ─"
+          "category": "_>",
+          "name": "Shin Ogan Hashira",
+          "input": "_2_3_6_2_3_6_2_3_6_+_C",
+          "condition": "─"
         },
         {
           "category": "_`",
@@ -793,9 +795,10 @@
           "condition": "─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Bonnou Touda                                                      stress scream _x_x_+_D ─"
+          "category": "_>",
+          "name": "Bonnou Touda stress scream",
+          "input": "_x_x_+_D",
+          "condition": "─"
         },
         {
           "category": "_`",
@@ -876,9 +879,10 @@
           "condition": "─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Shin Gouketsu Ryu Ikaku Gan                                       _2_3_6_2_3_6_2_3_6_+_C ─"
+          "category": "_>",
+          "name": "Shin Gouketsu Ryu Ikaku Gan",
+          "input": "_2_3_6_2_3_6_2_3_6_+_C",
+          "condition": "─"
         },
         {
           "category": "_`",
@@ -1315,9 +1319,10 @@
           "condition": "─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Shin-chan Final                                                   close _6_2_3_4_+_C ─"
+          "category": "_>",
+          "name": "Shin-chan Final close",
+          "input": "_6_2_3_4_+_C",
+          "condition": "─"
         },
         {
           "category": "_`",

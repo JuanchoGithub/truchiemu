@@ -23,6 +23,7 @@
     "_#": "Trick Moves",
     "_&": "Formation Moves",
     "_*": "Desperation Moves",
+    "_>": "Magic Moves",
     "_`": "Desperation Moves"
   },
   "commonCommands": [
@@ -127,30 +128,29 @@
           "input": "_2_3_6_+_A"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Blizzard                                                              _2_3_6_+_B"
+          "category": "_>",
+          "name": "Blizzard",
+          "input": "_2_3_6_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "hitLevels": "L",
-          "condition": "ightning                                                             _4_6_+_B"
+          "category": "_>",
+          "name": "Lightning",
+          "input": "_4_6_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Typhoon                                                               _2_8_+_B"
+          "category": "_>",
+          "name": "Typhoon",
+          "input": "_2_8_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Ba Zheng Tu                                                           _8_2_+_B"
+          "category": "_>",
+          "name": "Ba Zheng Tu",
+          "input": "_8_2_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Recover                                                               _4_1_2_3_6_+_B"
+          "category": "_>",
+          "name": "Recover",
+          "input": "_4_1_2_3_6_+_B"
         }
       ]
     },
@@ -198,9 +198,9 @@
           "input": "_4_1_2_3_6_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Typhoon                                                               _2_8_+_B"
+          "category": "_>",
+          "name": "Typhoon",
+          "input": "_2_8_+_B"
         }
       ]
     },
@@ -243,14 +243,14 @@
           "input": "_8_2_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Blizzard                                                              _2_3_6_+_B"
+          "category": "_>",
+          "name": "Blizzard",
+          "input": "_2_3_6_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Recover                                                               _4_1_2_3_6_+_B"
+          "category": "_>",
+          "name": "Recover",
+          "input": "_4_1_2_3_6_+_B"
         }
       ]
     },
@@ -328,30 +328,29 @@
           "input": "_2_8_+_A"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Blizzard                                                              _2_3_6_+_B"
+          "category": "_>",
+          "name": "Blizzard",
+          "input": "_2_3_6_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "hitLevels": "L",
-          "condition": "ightnning                                                            _4_6_+_B"
+          "category": "_>",
+          "name": "Lightnning",
+          "input": "_4_6_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Typhoon                                                               _2_8_+_B"
+          "category": "_>",
+          "name": "Typhoon",
+          "input": "_2_8_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Summon: Lightning                                                     _8_2_+_B"
+          "category": "_>",
+          "name": "Summon: Lightning",
+          "input": "_8_2_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Summon: Fire                                                          _4_1_2_3_6_+_B"
+          "category": "_>",
+          "name": "Summon: Fire",
+          "input": "_4_1_2_3_6_+_B"
         }
       ]
     },
@@ -494,9 +493,9 @@
           "input": "_4_1_2_3_6_+_B"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Blizzard                                                              _2_3_6_+_B"
+          "category": "_>",
+          "name": "Blizzard",
+          "input": "_2_3_6_+_B"
         }
       ]
     },

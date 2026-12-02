@@ -427,7 +427,7 @@ struct MoveEditorView: View {
         let branches = splitStepsByBranches()
         if !branches.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Preview")
+                Text("movelist.preview")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(AppColors.textTertiary(colorScheme))
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -626,7 +626,7 @@ struct MoveEditorView: View {
                         get: { steps[idx].isCharge },
                         set: { steps[idx].isCharge = $0 }
                     )) {
-                        Label("⏳ Charge", systemImage: "hourglass")
+                        Label("⏳ " + loc.localized("settings.moveList.editor.chargeLabel"), systemImage: "hourglass")
                             .font(.system(size: 11))
                     }
                     .toggleStyle(.checkbox)
@@ -636,7 +636,7 @@ struct MoveEditorView: View {
                         get: { steps[idx].isNeutral },
                         set: { steps[idx].isNeutral = $0 }
                     )) {
-                        Label("N Neut", systemImage: "scope")
+                        Label("N " + loc.localized("settings.moveList.editor.neutralLabel"), systemImage: "scope")
                             .font(.system(size: 11))
                     }
                     .toggleStyle(.checkbox)
@@ -646,7 +646,7 @@ struct MoveEditorView: View {
                         get: { steps[idx].isRapid },
                         set: { steps[idx].isRapid = $0 }
                     )) {
-                        Label("⚡ Rapid", systemImage: "bolt")
+                        Label("⚡ " + loc.localized("settings.moveList.editor.rapidLabel"), systemImage: "bolt")
                             .font(.system(size: 11))
                     }
                     .toggleStyle(.checkbox)

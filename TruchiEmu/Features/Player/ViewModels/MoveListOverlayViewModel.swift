@@ -13,8 +13,6 @@ class MoveListOverlayViewModel: ObservableObject {
     @Published private(set) var inputDirectionCharges: [Bool] = []
     @Published private(set) var inputButtons: [Set<String>] = []
     @Published private(set) var pendingCharacter: FightDataCharacter? = nil
-    @Published private(set) var matchedDirectionCount: Int = 0
-    @Published private(set) var matchedButtonCount: Int = 0
     @Published private(set) var expandedCharacterId: String? = nil
     @Published private(set) var buttonKeyLabels: [String: String] = [:]
     @Published var enabledCharacterName: String? = nil
@@ -27,6 +25,8 @@ class MoveListOverlayViewModel: ObservableObject {
     private var moveAttemptCounts: [String: Int] = [:]
     private var directionAttemptCounts: [FightDataDirection: Int] = [:]
     private var lastSequenceLength: Int = 0
+    private var lastAttemptSequence: [InputSequenceStep] = []
+    private var matchedMoveResetTask: Task<Void, Never>?
     private let storageService = MoveListStorageService.shared
 
     private let moveForest = MoveForest()
@@ -155,8 +155,11 @@ class MoveListOverlayViewModel: ObservableObject {
         inputDirectionCharges = []
         inputButtons = []
         matchedMoveName = nil
+        matchedMoveResetTask?.cancel()
+        matchedMoveResetTask = nil
         moveAttemptCounts.removeAll()
         directionAttemptCounts.removeAll()
+        lastAttemptSequence.removeAll()
         NotationTokenImageCache.shared.clear()
     }
 
@@ -329,14 +332,6 @@ class MoveListOverlayViewModel: ObservableObject {
         moveListService.selectedCharacter?.name
     }
 
-    var commonNotes: [String] {
-        moveListService.commonNotes
-    }
-
-    var cheatNotes: [String] {
-        moveListService.cheatNotes
-    }
-
     var maxDisplayMoves: Int { maxMovesToShow }
 
     var hasActiveInput: Bool {
@@ -458,8 +453,14 @@ class MoveListOverlayViewModel: ObservableObject {
         }
         lastSequenceLength = sequence.count
 
-        for dir in directions {
-            directionAttemptCounts[dir, default: 0] += 1
+        // `updateFilteredMoves` runs from three publishers. Record the
+        // direction attempt only when the input sequence itself changed,
+        // otherwise the same step is counted several times per event.
+        if sequence != lastAttemptSequence {
+            for dir in directions {
+                directionAttemptCounts[dir, default: 0] += 1
+            }
+            lastAttemptSequence = sequence
         }
 
         let cacheKey = "\(gameName ?? "")|\(character.id)|\(contentRevision)"
@@ -485,8 +486,6 @@ class MoveListOverlayViewModel: ObservableObject {
             )
             }.prefix(maxMovesToShow).map { $0 }
             matchedMoveName = nil
-            matchedDirectionCount = 0
-            matchedButtonCount = 0
             return
         }
 
@@ -501,22 +500,22 @@ class MoveListOverlayViewModel: ObservableObject {
         let sorted = matching.sorted { moveRank($0, isFavorite: favoriteIds.contains($0.id), hasInput: true) > moveRank($1, isFavorite: favoriteIds.contains($1.id), hasInput: true) }
 
         if let longest = allMoves.filter({ completedMoves.contains($0.id) }).max(by: { $0.totalSteps < $1.totalSteps }) {
-            matchedMoveName = longest.name
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-                self?.matchedMoveName = nil
-                self?.inputStateTracker.clearSequence()
+            if matchedMoveName != longest.name {
+                matchedMoveName = longest.name
+                // Reset only when the input that completed the move is still
+                // the current input. A newer sequence must not be cleared.
+                matchedMoveResetTask?.cancel()
+                let completedSequence = sequence
+                matchedMoveResetTask = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    guard !Task.isCancelled, let self else { return }
+                    guard self.inputStateTracker.inputSequence == completedSequence else { return }
+                    self.matchedMoveName = nil
+                    self.inputStateTracker.clearSequence()
+                }
             }
         } else {
             matchedMoveName = nil
-        }
-
-        let dirMatched = computeMatchedDirectionCount(directions: directions)
-        let btnMatched = computeMatchedButtonCount(buttons: buttons)
-        if matchedDirectionCount != dirMatched {
-            matchedDirectionCount = dirMatched
-        }
-        if matchedButtonCount != btnMatched {
-            matchedButtonCount = btnMatched
         }
 
         let topCandidates = Array(sorted.prefix(maxMovesToShow))
@@ -549,16 +548,6 @@ class MoveListOverlayViewModel: ObservableObject {
                 matchedStepCount: matched
             )
         }
-    }
-
-    private func computeMatchedDirectionCount(directions: [FightDataDirection]) -> Int {
-        guard !filteredMoves.isEmpty else { return 0 }
-        return directions.count
-    }
-
-    private func computeMatchedButtonCount(buttons: [Set<String>]) -> Int {
-        guard !filteredMoves.isEmpty else { return 0 }
-        return buttons.count
     }
 
     private func collectAllMoves(for character: FightDataCharacter) -> [ResolvedMove] {

@@ -33,23 +33,33 @@ struct InputParser {
 
         let sequences = parts.map { parseAlternative($0) }
 
-        var hasDirectionOnly = false
-        var hasMixed = false
-        var hasButtonsOnly = false
-        var hasButtons = false
+        var hasDirectionPart = false
+        var hasButtonOnlyPart = false
 
         for seq in sequences {
+            guard !seq.isEmpty else { return false }
             let hasDir = seq.contains(where: { $0.direction != nil })
             let hasBtn = seq.contains(where: { !$0.buttons.isEmpty })
-            if hasDir && !hasBtn { hasDirectionOnly = true }
-            if hasDir && hasBtn { hasMixed = true }
-            if hasBtn && !hasDir { hasButtonsOnly = true }
-            if hasBtn { hasButtons = true }
+
+            if hasDir {
+                hasDirectionPart = true
+                // The cross product appends the button choice to the final
+                // step. Buttons on any earlier step mean this is a real
+                // alternative (e.g. `_O_a_+_c_4 / _6`), not a cross product.
+                let lastIndex = seq.count - 1
+                for (i, step) in seq.enumerated() where !step.buttons.isEmpty && i != lastIndex {
+                    return false
+                }
+            } else if hasBtn {
+                // A button-only alternative must be a single step.
+                guard seq.count == 1 else { return false }
+                hasButtonOnlyPart = true
+            } else {
+                return false
+            }
         }
 
-        if hasDirectionOnly && hasButtons { return true }
-        if hasMixed && hasButtonsOnly { return true }
-        return false
+        return hasDirectionPart && hasButtonOnlyPart
     }
 
     /// Expands direction sequences × button sets into all combinations.
@@ -64,10 +74,27 @@ struct InputParser {
             let hasBtn = seq.contains(where: { !$0.buttons.isEmpty })
 
             if hasDir {
-                let dirOnly = seq.map { step -> ParsedStep in
-                    ParsedStep(direction: step.direction, buttons: [], isCharge: step.isCharge, isHold: step.isHold, isRelease: step.isRelease, isRapid: false, isAirStep: step.isAirStep, isMotion360: false, isCloseRange: false)
+                // Keep direction and special steps; drop pure button steps so
+                // the button choice can be appended to the final step.
+                let dirOnly = seq.compactMap { step -> ParsedStep? in
+                    let isDirectionStep = step.direction != nil
+                        || step.isMotion360
+                        || step.isCloseRange
+                        || step.isAirStep
+                    guard isDirectionStep else { return nil }
+                    return ParsedStep(
+                        direction: step.direction,
+                        buttons: [],
+                        isCharge: step.isCharge,
+                        isHold: step.isHold,
+                        isRelease: step.isRelease,
+                        isRapid: step.isRapid,
+                        isAirStep: step.isAirStep,
+                        isMotion360: step.isMotion360,
+                        isCloseRange: step.isCloseRange
+                    )
                 }
-                if !directionSequences.contains(dirOnly) {
+                if !dirOnly.isEmpty, !directionSequences.contains(dirOnly) {
                     directionSequences.append(dirOnly)
                 }
             }
@@ -90,17 +117,17 @@ struct InputParser {
                 var newSeq = dirSeq
                 if !newSeq.isEmpty {
                     let last = newSeq[newSeq.count - 1]
-                newSeq[newSeq.count - 1] = ParsedStep(
-                    direction: last.direction,
-                    buttons: btns,
-                    isCharge: last.isCharge,
-                    isHold: last.isHold,
-                    isRelease: last.isRelease,
-                    isRapid: false,
-                    isAirStep: last.isAirStep,
-                    isMotion360: false,
-                    isCloseRange: false
-                )
+                    newSeq[newSeq.count - 1] = ParsedStep(
+                        direction: last.direction,
+                        buttons: btns,
+                        isCharge: last.isCharge,
+                        isHold: last.isHold,
+                        isRelease: last.isRelease,
+                        isRapid: last.isRapid,
+                        isAirStep: last.isAirStep,
+                        isMotion360: last.isMotion360,
+                        isCloseRange: last.isCloseRange
+                    )
                 }
                 result.append(newSeq)
             }
@@ -124,8 +151,30 @@ struct InputParser {
             let remaining = String(input[i...])
 
             if remaining.hasPrefix("_O") {
+                // `_O` is a hold modifier (`_O_A` = hold A). It is a charge
+                // modifier when a direction follows it (for example `_O_4`).
+                // No game defines an `O` button.
+                let afterO = input.index(i, offsetBy: 2)
+                let next = afterO < input.endIndex ? input.index(after: afterO) : afterO
+                let isChargePrefix = afterO < input.endIndex
+                    && input[afterO] == "_"
+                    && next < input.endIndex
+                    && ("1"..."9").contains(String(input[next]))
+                if isChargePrefix {
+                    flushStep()
+                    isCharge = true
+                    i = afterO
+                    continue
+                }
+                i = afterO
+                continue
+            }
+
+            if remaining.hasPrefix("_N") || remaining.hasPrefix("_?") || remaining.hasPrefix("_!") {
+                // `_N` = neutral, `_?` = any direction, `_!` = "then"
+                // separator. None of them is a button, and each one ends the
+                // current step.
                 flushStep()
-                isCharge = true
                 i = input.index(i, offsetBy: 2)
                 continue
             }
@@ -137,8 +186,25 @@ struct InputParser {
             }
 
             if remaining.hasPrefix("^!") {
+                // `^!` marks a secret move. The rest of the alternative is the
+                // move name followed by the real input. In the bundled data the
+                // name and the input are separated by a run of two or more
+                // spaces. Skip the name so the input after the last gap is
+                // parsed. The old code stopped at the first `_` or `/`, which
+                // dropped every input written as `^s` or `^G`.
                 let afterBang = input.index(i, offsetBy: 2)
-                guard let nextTok = input[afterBang...].firstIndex(where: { $0 == "_" || $0 == "/" }) else { return steps }
+                let body = input[afterBang...]
+                if let gap = body.range(of: "  ", options: .backwards) {
+                    var idx = gap.upperBound
+                    while idx < body.endIndex, body[idx].isWhitespace {
+                        idx = body.index(after: idx)
+                    }
+                    i = idx
+                    continue
+                }
+                guard let nextTok = body.firstIndex(where: { $0 == "_" || $0 == "/" || $0 == "^" || $0 == "@" }) else {
+                    return steps
+                }
                 i = nextTok
                 continue
             }
@@ -158,7 +224,10 @@ struct InputParser {
         }
 
             if remaining.hasPrefix("_(") {
-                let closeParen = input[i...].firstIndex(of: ")") ?? input.endIndex
+                guard let closeParen = input[i...].firstIndex(of: ")") else {
+                    i = input.endIndex
+                    continue
+                }
                 i = input.index(after: closeParen)
                 continue
             }
@@ -247,6 +316,10 @@ struct InputParser {
                     }
                 }
                 let afterCaret = input.index(after: i)
+                guard afterCaret < input.endIndex else {
+                    i = input.endIndex
+                    continue
+                }
                 var endIdx = input.index(after: afterCaret)
                 while endIdx < input.endIndex {
                     let c = input[endIdx]
@@ -274,7 +347,10 @@ struct InputParser {
         return steps
 
         func flushStep() {
-            if currentDirection != nil || !currentButtons.isEmpty || isCharge || isHold || isRelease || isRapid {
+            // `isCharge` alone is a modifier prefix (e.g. `_O`), not a step.
+            // `isRapid` alone can be a note such as `(^*)`. Do not flush an
+            // empty step for either; keep the flag for the next real step.
+            if currentDirection != nil || !currentButtons.isEmpty || isHold || isRelease {
             steps.append(ParsedStep(
                 direction: currentDirection,
                 buttons: currentButtons,

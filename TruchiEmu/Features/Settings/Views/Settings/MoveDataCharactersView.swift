@@ -130,7 +130,7 @@ struct MoveDataCharactersView: View {
                                         Button {
                                             onSelectCharacter(character.name)
                                         } label: {
-                                            Label("Edit Moves", systemImage: "square.and.pencil")
+                                            Label(loc.localized("settings.moveList.editMoves"), systemImage: "square.and.pencil")
                                         }
                                         Button {
                                             storageService.toggleCharacterHidden(gameName: gameName, characterName: character.name)
@@ -375,7 +375,7 @@ private struct CharacterRowView: View {
                 Text(name)
                     .font(.system(size: 13, weight: .medium))
                 if isHidden {
-                    Text("Hidden")
+                    Text(verbatim: LocalizationManager.shared.localized("settings.moveList.hidden"))
                         .font(.caption2)
                         .foregroundStyle(AppColors.textTertiary(colorScheme))
                 }

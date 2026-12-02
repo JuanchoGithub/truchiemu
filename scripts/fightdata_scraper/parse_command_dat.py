@@ -256,6 +256,7 @@ MOVE_CATEGORIES = {
     "_@": "special",
     "_*": "super",
     "_&": "hidden",
+    "_>": "hsdm",
     "_#": "top",
     "_`": "note",
 }
@@ -417,7 +418,7 @@ def parse_howto_section(lines: list[str]) -> tuple[dict, list[str]]:
 
 
 NOTATION_START_RE = re.compile(
-    r'(?:_[0-9a-zA-Z\+\^#?!>]|'
+    r'(?:_[0-9a-zA-Z\+\^#?!]|'
     r'\^[A-Za-z0-9\*!]|'
     r'@\w+-button|'
     r'\(_\^\))'
@@ -425,12 +426,19 @@ NOTATION_START_RE = re.compile(
 
 NOTATION_TOKEN_RE = re.compile(
     r'(?:_[0-9a-zA-Z]+[#]*[c]*[j]*[P]*|'
-    r'_[\+\^#?!>]|'
+    r'_[\+\^#?!]|'
     r'\^[A-Za-z0-9\*!][a-z]*|'
     r'@\w+-button|'
     r'\(_\^\)|'
     r'[+/~]|'
     r'\([^)]*\))'
+)
+
+# Some moves write a state word between the air marker and the input, for
+# example `_^ close _6_+_P` or `(_^) being hit _6`. The word is not part of
+# the input, but it must not end the notation.
+AIR_STATE_RE = re.compile(
+    r'(?:close|blocking|being hit|opponent juggled|opponent in air)\s+'
 )
 
 HIT_LEVEL_RE = re.compile(r'^([hmHMglGL!\-]+)\s*')
@@ -456,6 +464,13 @@ def scan_notation_end(text: str, start: int) -> int:
             continue
         if text[pos] == " ":
             rest = text[pos + 1:]
+            state = AIR_STATE_RE.match(rest)
+            if state:
+                next_pos = pos + 1 + state.end()
+                after = text[next_pos:]
+                if after and (NOTATION_START_RE.match(after) or after[0] == "/"):
+                    pos = next_pos
+                    continue
             if rest and (NOTATION_START_RE.match(rest) or rest[0] == "/"):
                 pos += 1
                 continue
@@ -525,7 +540,7 @@ def parse_move_line(line: str) -> dict | None:
         return None
 
     category = None
-    for symbol in ["_(", "_)", "_@", "_*", "_&", "_#", "_`"]:
+    for symbol in ["_(", "_)", "_@", "_*", "_&", "_>", "_#", "_`"]:
         if stripped.startswith(symbol):
             category = symbol
             stripped = stripped[len(symbol):].strip()
@@ -542,6 +557,11 @@ def parse_move_line(line: str) -> dict | None:
     if condition_match:
         condition = condition_match.group(1)
         stripped = stripped[condition_match.end():]
+
+    # command.dat puts the hit levels before the name, so the hidden-move
+    # marker can follow the condition. Strip it here too.
+    if stripped.startswith("^!"):
+        stripped = stripped[2:].strip()
 
     notation_pos = find_notation_start(stripped)
     if notation_pos is not None:

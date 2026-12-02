@@ -32,6 +32,7 @@
     "_*": "Super Moves",
     "_&": "Desperation Moves",
     "_#": "Super Chains",
+    "_>": "Finishing Moves",
     "_`": "Super Chains"
   },
   "commonCommands": [
@@ -228,9 +229,10 @@
           "condition": "W/N/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Shou Shin Kohuubaku                                          _2_2_1_4_6_+_A_+_B ─/N/──"
+          "category": "_>",
+          "name": "Shou Shin Kohuubaku",
+          "input": "_2_2_1_4_6_+_A_+_B",
+          "condition": "─/N/──"
         }
       ]
     },
@@ -410,9 +412,10 @@
           "condition": "W/N/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Fire Pillars                                                 _2_2_1_4_6_+_A_+_B W/─/──"
+          "category": "_>",
+          "name": "Fire Pillars",
+          "input": "_2_2_1_4_6_+_A_+_B",
+          "condition": "W/─/──"
         }
       ]
     },
@@ -612,9 +615,10 @@
           "condition": "W/N/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Lightning Cage                                               _4_6_4_1_2_+_C_+_D W/─/──"
+          "category": "_>",
+          "name": "Lightning Cage",
+          "input": "_4_6_4_1_2_+_C_+_D",
+          "condition": "W/─/──"
         }
       ]
     },
@@ -824,9 +828,10 @@
           "condition": "W/N/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Ofuda Engulf                                                 _O_A for 3 seconds, _2_1_4 ─/N/──"
+          "category": "_>",
+          "name": "Ofuda Engulf",
+          "input": "_O_A",
+          "condition": "─/N/──"
         }
       ]
     },
@@ -1126,9 +1131,10 @@
           "condition": "W/─/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Rising Crows                                                 _4_6_3_2_1_4_+_A_+_B W/─/── _O"
+          "category": "_>",
+          "name": "Rising Crows",
+          "input": "_4_6_3_2_1_4_+_A_+_B",
+          "condition": "W/─/──"
         }
       ]
     },
@@ -1275,9 +1281,10 @@
           "condition": "W/N/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Concentrated Blast                                           _6_3_2_6_3_2_+_A_+_B ─/N/──"
+          "category": "_>",
+          "name": "Concentrated Blast",
+          "input": "_6_3_2_6_3_2_+_A_+_B",
+          "condition": "─/N/──"
         }
       ]
     },
@@ -1606,9 +1613,10 @@
           "condition": "W/N/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Butterfly Shield                                             _2_2_1_4_6_+_A_+_C W/─/──"
+          "category": "_>",
+          "name": "Butterfly Shield",
+          "input": "_2_2_1_4_6_+_A_+_C",
+          "condition": "W/─/──"
         }
       ]
     },
@@ -1758,9 +1766,10 @@
           "condition": "W/N/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Musoutaiyoken                                                _6_3_2_1_4_6_3_2_+_A_+_C W/─/──"
+          "category": "_>",
+          "name": "Musoutaiyoken",
+          "input": "_6_3_2_1_4_6_3_2_+_A_+_C",
+          "condition": "W/─/──"
         }
       ]
     },
@@ -1990,9 +1999,10 @@
           "condition": "W/─/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Rampage                                                      _2_1_4_1_2_3_6_+_A_+_C ─/N/──"
+          "category": "_>",
+          "name": "Rampage",
+          "input": "_2_1_4_1_2_3_6_+_A_+_C",
+          "condition": "─/N/──"
         }
       ]
     },
@@ -2128,9 +2138,10 @@
           "condition": "W/N/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Secret Arsenal                                               _4_6_2_3_+_A_+_C ─/N/──"
+          "category": "_>",
+          "name": "Secret Arsenal",
+          "input": "_4_6_2_3_+_A_+_C",
+          "condition": "─/N/──"
         }
       ]
     },
@@ -2340,9 +2351,10 @@
           "condition": "─/N/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Sacrifice                                                    _4_1_2_3_6_4_1_2_+_A_+_B W/─/── _O"
+          "category": "_>",
+          "name": "Sacrifice",
+          "input": "_4_1_2_3_6_4_1_2_+_A_+_B",
+          "condition": "W/─/──"
         }
       ]
     },
@@ -2466,9 +2478,10 @@
           "condition": "W/N/──"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Bloody Capture                                               _2_1_4_6_3_2_1_4_+_A_+_C ─/N/──"
+          "category": "_>",
+          "name": "Bloody Capture",
+          "input": "_2_1_4_6_3_2_1_4_+_A_+_C",
+          "condition": "─/N/──"
         }
       ]
     }

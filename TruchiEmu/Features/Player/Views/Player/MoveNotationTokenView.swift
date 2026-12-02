@@ -44,14 +44,43 @@ struct MoveNotationTokenRow: View {
     private func buildStepToTokenMap() -> [Int: Int] {
         var map: [Int: Int] = [:]
         var stepIdx = 0
+        var stepHasContent = false
+        var stepHasDirection = false
+        var previousWasSeparator = false
+
         for (tokenIdx, token) in tokens.enumerated() {
             switch token {
-            case .direction, .motion, .button, .buttonKeyLabel:
-                map[tokenIdx] = stepIdx
+            case .separator:
+                // A separator joins two buttons of the same step.
+                previousWasSeparator = true
+                continue
+            case .alternative:
                 stepIdx += 1
-            case .separator, .wait, .air, .charge, .holdButton, .rapidPress, .hitLevel, .alternative, .motion360, .standClose:
-                break
+                stepHasContent = false
+                stepHasDirection = false
+                previousWasSeparator = false
+                continue
+            case .direction, .charge, .motion, .motion360, .air, .standClose:
+                if stepHasContent {
+                    stepIdx += 1
+                    stepHasContent = false
+                }
+                stepHasDirection = true
+            case .button, .buttonKeyLabel:
+                // A button after a direction belongs to the same step. Two
+                // button-only steps are two separate steps.
+                if stepHasContent && !stepHasDirection && !previousWasSeparator {
+                    stepIdx += 1
+                    stepHasContent = false
+                    stepHasDirection = false
+                }
+            case .wait, .holdButton, .rapidPress, .hitLevel:
+                previousWasSeparator = false
+                continue
             }
+            previousWasSeparator = false
+            map[tokenIdx] = stepIdx
+            stepHasContent = true
         }
         return map
     }

@@ -9,8 +9,6 @@ class MoveListService: ObservableObject {
     @Published private(set) var controlLabels: [String: String] = [:]
     @Published private(set) var controlAbbreviations: [String: String] = [:]
     @Published private(set) var categoryLabels: [String: String] = [:]
-    @Published private(set) var commonNotes: [String] = []
-    @Published private(set) var cheatNotes: [String] = []
 
     private var cachedGames: [String: FightDataGame] = [:]
     private var index: FightDataIndex?
@@ -51,8 +49,6 @@ class MoveListService: ObservableObject {
             controlLabels = [:]
             controlAbbreviations = [:]
             categoryLabels = [:]
-            commonNotes = []
-            cheatNotes = []
             return
         }
 
@@ -68,8 +64,6 @@ class MoveListService: ObservableObject {
         controlLabels = [:]
         controlAbbreviations = [:]
         categoryLabels = [:]
-        commonNotes = []
-        cheatNotes = []
     }
 
     func selectCharacter(_ character: FightDataCharacter) {
@@ -128,8 +122,6 @@ class MoveListService: ObservableObject {
         controlLabels = game.controls
         controlAbbreviations = game.controlAbbr ?? [:]
         categoryLabels = game.categories
-        commonNotes = game.commonNotes ?? []
-        cheatNotes = game.cheatNotes ?? []
         availableCharacters = game.characters
 
         let savedCharName: String? = AppSettings.get("movelist_\(game.name)_character", type: String.self)

@@ -30,6 +30,7 @@
     "_@": "Special Moves",
     "_*": "Desperation Moves (DM)",
     "_&": "Super Desperation Move (SDM)",
+    "_>": "Hidden Super Desperation Move (HSDM)",
     "_`": "MAX MODE"
   },
   "commonCommands": [
@@ -269,9 +270,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "524 Shiki: Kamichiri                                        close _6_3_2_1_4_6_3_2_1_4_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "524 Shiki: Kamichiri close",
+          "input": "_6_3_2_1_4_6_3_2_1_4_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -365,9 +367,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Raijin Ten                                                  _6_1_3_4_6_+_P / _K -/-/─/─"
+          "category": "_>",
+          "name": "Raijin Ten",
+          "input": "_6_1_3_4_6_+_P / _K",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -494,9 +497,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Fu Rin Ka Zan                                               _6_2_3_4_2_1_+_B_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Fu Rin Ka Zan",
+          "input": "_6_2_3_4_2_1_+_B_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -579,9 +583,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Rising Force                                                _2_3_6_2_3_6_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Rising Force",
+          "input": "_2_3_6_2_3_6_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -697,14 +702,16 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Zan'ei Shitou Reppa Dan                                     _2_3_6_2_3_6_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Zan'ei Shitou Reppa Dan",
+          "input": "_2_3_6_2_3_6_+_A_+_C",
+          "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "^!Hiryuu Bakuha Dan                                       _B_+_C_+_D -/-/─/─"
+          "category": "_>",
+          "name": "Hiryuu Bakuha Dan",
+          "input": "_B_+_C_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -809,9 +816,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Cross Gigantes                                              _2_3_6_2_3_6_+_B_+_D -/-/─/─"
+          "category": "_>",
+          "name": "Cross Gigantes",
+          "input": "_2_3_6_2_3_6_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -900,9 +908,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Tenchi Haoh Ken                                             _2_3_6_2_3_6_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Tenchi Haoh Ken",
+          "input": "_2_3_6_2_3_6_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -997,9 +1006,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Zetsu!! Ryuuko Ranbu                                        _2_3_6_3_2_1_4_+_B_+_D -/-/─/─"
+          "category": "_>",
+          "name": "Zetsu!! Ryuuko Ranbu",
+          "input": "_2_3_6_3_2_1_4_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -1070,9 +1080,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Kosatsu Jin                                                 _4_6_2_3_+_A_+_C -/-/─/─ reverse all"
+          "category": "_>",
+          "name": "Kosatsu Jin",
+          "input": "_4_6_2_3_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -1177,9 +1188,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Rebel Spark                                                 _2_1_4_1_2_3_6_+_B_+_D -/-/─/─ Orochi Leona only"
+          "category": "_>",
+          "name": "Rebel Spark",
+          "input": "_2_1_4_1_2_3_6_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -1268,9 +1280,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Umanori Galactica Phantom                                   _2_1_4_1_2_3_6_2_3_6_+_A_+_D -/-/─/─"
+          "category": "_>",
+          "name": "Umanori Galactica Phantom",
+          "input": "_2_1_4_1_2_3_6_2_3_6_+_A_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -1388,9 +1401,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Running Pirates                                             _4_1_2_3_6_4_1_2_3_6_+_B_+_D -/-/─/─"
+          "category": "_>",
+          "name": "Running Pirates",
+          "input": "_4_1_2_3_6_4_1_2_3_6_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -1526,19 +1540,22 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Psycho Medley                                               _2_3_6_+_A_+_B_+_C_+_D, _D_C_B_D_C_B_A -/-/─/─"
+          "category": "_>",
+          "name": "Psycho Medley",
+          "input": "_2_3_6_+_A_+_B_+_C_+_D",
+          "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "^!Healing Athena                                          _2_3_6_+_A_+_B -/-/─/─"
+          "category": "_>",
+          "name": "Healing Athena",
+          "input": "_2_3_6_+_A_+_B",
+          "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "^!Momoiro Gatame                                          _2_3_6_+_B_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Momoiro Gatame",
+          "input": "_2_3_6_+_B_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -1633,9 +1650,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Seigan Rairyuu                                              _2_3_6_2_3_6_+_B_+_D -/-/─/─ damage increased if hit by the projectile"
+          "category": "_>",
+          "name": "Seigan Rairyuu",
+          "input": "_2_3_6_2_3_6_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -1750,14 +1768,16 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Suisou Enbu                                                 _2_3_6_2_3_6_+_B_+_D -/-/─/─"
+          "category": "_>",
+          "name": "Suisou Enbu",
+          "input": "_2_3_6_2_3_6_+_B_+_D",
+          "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "^!Control                                                 _? -/-/─/─"
+          "category": "_>",
+          "name": "Control",
+          "input": "_?",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -1901,9 +1921,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Shiranui-ryuu: Kubi no Kitsune                              _D_B_C_C_8 -/-/─/─"
+          "category": "_>",
+          "name": "Shiranui-ryuu: Kubi no Kitsune",
+          "input": "_D_B_C_C_8",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -2002,9 +2023,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "\"Ee!\" Hien Hou'ou Kyaku                                     _6_4_6_3_2_1_4_+_B_+_D -/-/─/─"
+          "category": "_>",
+          "name": "\"Ee!\" Hien Hou'ou Kyaku",
+          "input": "_6_4_6_3_2_1_4_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -2181,9 +2203,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Key of Victory                                              _6_B_C_6_C -/-/─/─"
+          "category": "_>",
+          "name": "Key of Victory",
+          "input": "_6_B_C_6_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -2278,9 +2301,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Zero Kyori Hou'ou Kyaku                                     _2_1_4_1_6_+_A_+_B_+_C_+_D -/-/─/─"
+          "category": "_>",
+          "name": "Zero Kyori Hou'ou Kyaku",
+          "input": "_2_1_4_1_6_+_A_+_B_+_C_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -2373,9 +2397,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Tekkyuu Dai Sekai                                           _B_A_3_C_A -/-/─/─"
+          "category": "_>",
+          "name": "Tekkyuu Dai Sekai",
+          "input": "_B_A_3_C_A",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -2484,9 +2509,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Shakushi                                                    _^_4_1_2_3_6_4_1_2_3_6_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Shakushi",
+          "input": "_^_4_1_2_3_6_4_1_2_3_6_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -2574,9 +2600,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Kin 1209 Shiki Homura Hotogi                                _2_1_4_1_2_3_6_4_6_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Kin 1209 Shiki Homura Hotogi",
+          "input": "_2_1_4_1_2_3_6_4_6_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -2659,9 +2686,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Ecstasy 816                                                 _6_D_C_B_6 -/-/─/─"
+          "category": "_>",
+          "name": "Ecstasy 816",
+          "input": "_6_D_C_B_6",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -2760,9 +2788,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Overkill                                                    _^ close _1_2_3_6_9_8_2_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Overkill",
+          "input": "_^ close _1_2_3_6_9_8_2_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -2906,9 +2935,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "...!!                                                       close _6_3_2_1_4_6_3_2_1_4_+_B_+_D -/-/─/─"
+          "category": "_>",
+          "name": "...!! close",
+          "input": "_6_3_2_1_4_6_3_2_1_4_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -3017,9 +3047,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "M. Typhoon                                                  close _1_2_3_6_9_8_2_+_B_+_D -/-/─/─"
+          "category": "_>",
+          "name": "M. Typhoon close",
+          "input": "_1_2_3_6_9_8_2_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -3118,9 +3149,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Liar Elemental                                              _2_1_4_1_2_3_6_+_B_+_D -/-/─/─ reverse all"
+          "category": "_>",
+          "name": "Liar Elemental",
+          "input": "_2_1_4_1_2_3_6_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -3201,9 +3233,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "[ERROR...] CODE \"2002\"                                      _2_1_4_1_2_3_6_+_B_+_D -/-/─/─"
+          "category": "_>",
+          "name": "[ERROR...] CODE \"2002\"",
+          "input": "_2_1_4_1_2_3_6_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -3319,9 +3352,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Inazuma Leg Lariat                                          close _2_3_6_2_3_6_+_B_+_D -/-/─/─"
+          "category": "_>",
+          "name": "Inazuma Leg Lariat close",
+          "input": "_2_3_6_2_3_6_+_B_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -3440,9 +3474,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Honoo no Sadame no Chris: OROCHI CHRIS                      _6_3_2_1_4_6_3_2_1_4_+_A_+_C -/-/─/─ see OROCHI CHRIS move list"
+          "category": "_>",
+          "name": "Honoo no Sadame no Chris: OROCHI CHRIS",
+          "input": "_6_3_2_1_4_6_3_2_1_4_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -3545,9 +3580,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Crimson Star Road                                           _2_1_4_+_C_A -/-/─/─"
+          "category": "_>",
+          "name": "Crimson Star Road",
+          "input": "_2_1_4_+_C_A",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -3667,9 +3703,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Arc Enemy                                                   _6_B_C_6_C -/-/─/─"
+          "category": "_>",
+          "name": "Arc Enemy",
+          "input": "_6_B_C_6_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -3782,9 +3819,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Super Black Hawk                                            _4_B_C_4_C -/-/─/─"
+          "category": "_>",
+          "name": "Super Black Hawk",
+          "input": "_4_B_C_4_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -3929,9 +3967,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Gaia Gear                                                   _6_4_1_2_3_6_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Gaia Gear",
+          "input": "_6_4_1_2_3_6_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -4054,9 +4093,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Sigure-Rangiku                                              close _6_4_1_2_3_6_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Sigure-Rangiku close",
+          "input": "_6_4_1_2_3_6_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -4203,9 +4243,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Hypnotic Tiger                                              _2_1_4_1_2_3_6_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Hypnotic Tiger",
+          "input": "_2_1_4_1_2_3_6_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -4298,9 +4339,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Freeze Completion                                           _A_+_C_B_+_D_A_+_B_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Freeze Completion",
+          "input": "_A_+_C_B_+_D_A_+_B_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -4365,9 +4407,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Kore wa, maru de....!!                                      _^_6_4_6_4_6_4_6_4 -/-/─/─"
+          "category": "_>",
+          "name": "Kore wa, maru de....!!",
+          "input": "_^_6_4_6_4_6_4_6_4",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -4558,9 +4601,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Survivor's Banquet                                          Blue Monday Parade _B_+_C_+_D -/-/─/─"
+          "category": "_>",
+          "name": "Survivor's Banquet Blue Monday Parade",
+          "input": "_B_+_C_+_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -4645,9 +4689,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Armageddon                                                  _B_D_A_A_+_B_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Armageddon",
+          "input": "_B_D_A_A_+_B_+_C",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -4724,9 +4769,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Unmei no Ya                                                 _B_A_4_A_P / _K -/-/─/─"
+          "category": "_>",
+          "name": "Unmei no Ya",
+          "input": "_B_A_4_A_P / _K",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -4803,9 +4849,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Sanagi o Yaburi, Chou wa mau                                _D_C_2_C_D -/-/─/─"
+          "category": "_>",
+          "name": "Sanagi o Yaburi, Chou wa mau",
+          "input": "_D_C_2_C_D",
+          "condition": "-/-/─/─"
         }
       ],
       "notes": [
@@ -4894,9 +4941,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Saishuu Kessen Ougi Reishiki                                _2_3_6_2_3_6_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Saishuu Kessen Ougi Reishiki",
+          "input": "_2_3_6_2_3_6_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ]
     },
@@ -4982,9 +5030,10 @@
           "condition": "-/-/─/─"
         },
         {
-          "category": "_`",
-          "input": "_>",
-          "condition": "Kaiser Phoenix                                              _4_1_2_3_6_4_1_2_3_6_+_A_+_C -/-/─/─"
+          "category": "_>",
+          "name": "Kaiser Phoenix",
+          "input": "_4_1_2_3_6_4_1_2_3_6_+_A_+_C",
+          "condition": "-/-/─/─"
         }
       ]
     }

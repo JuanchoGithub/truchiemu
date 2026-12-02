@@ -381,11 +381,6 @@ class MoveListStorageService: ObservableObject {
         try? context.save()
     }
 
-    func addCharacterToBundledGame(gameName: String, characterName: String) {
-        loadIfNeeded()
-        addCustomGame(name: "__char_override__\(gameName)", gameJSON: "{}", isImported: false)
-    }
-
     func deleteCharacter(gameName: String, characterName: String) {
         loadIfNeeded()
         let relatedEntries = moveEntries.filter { $0.gameName == gameName && $0.characterName == characterName }
