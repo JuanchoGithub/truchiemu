@@ -31,12 +31,16 @@ class MoveListOverlayViewModel: ObservableObject {
 
     private let moveForest = MoveForest()
     private var lastForestCompleted: [String] = []
+    private var lastForestInProgress: [String: (matched: Int, total: Int)] = [:]
+    private var moveTryCounts: [String: Int] = [:]
+    private var lastSlotCharacterId: String?
 
     // The resolved move list and its forest only change when the character,
     // game, button labels, or stored move metadata change. Rebuilding them on
     // every controller event (which is what the overlay used to do) costs
     // several milliseconds per event and stalls the render loop.
     private var cachedMoves: [ResolvedMove] = []
+    private var cachedMoveById: [String: ResolvedMove] = [:]
     private var cachedMovesKey: String = ""
     private var contentRevision: Int = 0
 
@@ -158,8 +162,11 @@ class MoveListOverlayViewModel: ObservableObject {
         matchedMoveResetTask?.cancel()
         matchedMoveResetTask = nil
         moveAttemptCounts.removeAll()
+        moveTryCounts.removeAll()
         directionAttemptCounts.removeAll()
         lastAttemptSequence.removeAll()
+        lastForestInProgress.removeAll()
+        lastSlotCharacterId = nil
         NotationTokenImageCache.shared.clear()
     }
 
@@ -467,37 +474,25 @@ class MoveListOverlayViewModel: ObservableObject {
         if cacheKey != cachedMovesKey {
             cachedMoves = collectAllMoves(for: character)
             moveForest.build(with: cachedMoves)
+            cachedMoveById = Dictionary(cachedMoves.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             cachedMovesKey = cacheKey
         }
-        var allMoves = cachedMoves
-        let favoriteIds = Set(storageService.getFavorites(gameName: gameName ?? "", characterName: character.name).map(\.moveId))
 
-        if directions.isEmpty && buttons.isEmpty {
+        // A different character has a different move set. Drop the sticky
+        // slots so moves of the previous character do not linger.
+        if lastSlotCharacterId != character.id {
+            lastSlotCharacterId = character.id
             moveSlotOrder.removeAll()
-            allMoves.sort { moveRank($0, isFavorite: favoriteIds.contains($0.id), hasInput: false) > moveRank($1, isFavorite: favoriteIds.contains($1.id), hasInput: false) }
-        filteredMoves = allMoves.map { move in
-            ResolvedMove(
-                id: move.id, name: move.name, categoryLabel: move.categoryLabel,
-                notation: move.notation, tokens: move.tokens,
-                hitLevels: move.hitLevels, condition: move.condition,
-                parsedSteps: move.parsedSteps, isAir: move.isAir, isCharge: move.isCharge,
-                isMotion360: move.isMotion360,
-                matchCount: 0, totalSteps: move.totalSteps, matchedStepCount: 0
-            )
-            }.prefix(maxMovesToShow).map { $0 }
-            matchedMoveName = nil
-            return
         }
+
+        let allMoves = cachedMoves
+        let favoriteIds = Set(storageService.getFavorites(gameName: gameName ?? "", characterName: character.name).map(\.moveId))
 
         let forestResult = moveForest.evaluate(inputs: sequence, controlGroups: moveListService.currentGameData?.controlGroups ?? [:])
         let inProgress = forestResult.inProgress
         let completedMoves = forestResult.completed
         lastForestCompleted = completedMoves
-
-        let candidateIds = Set(inProgress.keys)
-        var matching = allMoves.filter { candidateIds.contains($0.id) }
-        matching = filterSuffixContainedMoves(matching, inProgress: inProgress)
-        let sorted = matching.sorted { moveRank($0, isFavorite: favoriteIds.contains($0.id), hasInput: true) > moveRank($1, isFavorite: favoriteIds.contains($1.id), hasInput: true) }
+        lastForestInProgress = inProgress
 
         if let longest = allMoves.filter({ completedMoves.contains($0.id) }).max(by: { $0.totalSteps < $1.totalSteps }) {
             if matchedMoveName != longest.name {
@@ -518,34 +513,89 @@ class MoveListOverlayViewModel: ObservableObject {
             matchedMoveName = nil
         }
 
-        let topCandidates = Array(sorted.prefix(maxMovesToShow))
-        let topIds = Set(topCandidates.map(\.id))
+        let matching = filterSuffixContainedMoves(
+            allMoves.filter { inProgress[$0.id] != nil },
+            inProgress: inProgress
+        )
+        let matchingIds = Set(matching.map(\.id))
+        let previousIndex: [String: Int] = Dictionary(
+            moveSlotOrder.enumerated().map { ($0.element, $0.offset) },
+            uniquingKeysWith: { first, _ in first }
+        )
 
-        moveSlotOrder = moveSlotOrder.filter { topIds.contains($0) }
-        let existingIds = Set(moveSlotOrder)
-        let newMoves = topCandidates.filter { !existingIds.contains($0.id) }
-            .sorted { $0.totalSteps < $1.totalSteps }
-        moveSlotOrder.append(contentsOf: newMoves.map(\.id))
-        if moveSlotOrder.count > maxMovesToShow {
-            moveSlotOrder = Array(moveSlotOrder.prefix(maxMovesToShow))
+        func rank(_ move: ResolvedMove) -> Int {
+            moveRank(move, isFavorite: favoriteIds.contains(move.id), hasInput: !sequence.isEmpty)
         }
 
-        var moveById: [String: ResolvedMove] = [:]
-        for move in topCandidates {
-            moveById[move.id] = move
+        func attemptScore(_ move: ResolvedMove) -> Int {
+            (moveAttemptCounts[move.id] ?? 0) * 10 + (moveTryCounts[move.id] ?? 0) * 4
         }
 
-        filteredMoves = moveSlotOrder.compactMap { id -> ResolvedMove? in
-            guard let move = moveById[id] else { return nil }
-            let matched = inProgress[move.id]?.matched ?? 0
-            return ResolvedMove(
+        // The list never empties. Matching moves stay on top. Moves that were
+        // already shown stay in the list so the user can see what appeared and
+        // try to repeat it. A plain button press or a two-button combination
+        // cannot push a real movement out: movements always rank above them.
+        var buckets: [[ResolvedMove]] = Array(repeating: [], count: 5)
+        for move in allMoves {
+            let isMatching = matchingIds.contains(move.id)
+            let isSticky = previousIndex[move.id] != nil
+            let isMove = isMovement(move)
+            let tier: Int
+            if isMatching {
+                tier = isMove ? 4 : 2
+            } else if isSticky {
+                tier = isMove ? 3 : 1
+            } else {
+                tier = 0
+            }
+            buckets[tier].append(move)
+        }
+
+        let limit = maxMovesToShow
+        var selected: [ResolvedMove] = []
+        var selectedIds = Set<String>()
+        for tier in stride(from: 4, through: 1, by: -1) {
+            let sorted = buckets[tier].sorted { lhs, rhs in
+                let lhsMatched = inProgress[lhs.id]?.matched ?? 0
+                let rhsMatched = inProgress[rhs.id]?.matched ?? 0
+                if lhsMatched != rhsMatched { return lhsMatched > rhsMatched }
+                let lhsAttempts = attemptScore(lhs)
+                let rhsAttempts = attemptScore(rhs)
+                if lhsAttempts != rhsAttempts { return lhsAttempts > rhsAttempts }
+                let lhsRank = rank(lhs)
+                let rhsRank = rank(rhs)
+                if lhsRank != rhsRank { return lhsRank > rhsRank }
+                return (previousIndex[lhs.id] ?? Int.max) < (previousIndex[rhs.id] ?? Int.max)
+            }
+            for move in sorted {
+                selected.append(move)
+                selectedIds.insert(move.id)
+                if selected.count >= limit { break }
+            }
+            if selected.count >= limit { break }
+        }
+
+        if selected.count < limit {
+            let rest = buckets[0]
+                .filter { !selectedIds.contains($0.id) }
+                .sorted { rank($0) > rank($1) }
+            for move in rest {
+                selected.append(move)
+                if selected.count >= limit { break }
+            }
+        }
+
+        moveSlotOrder = selected.map(\.id)
+
+        filteredMoves = selected.map { move in
+            ResolvedMove(
                 id: move.id, name: move.name, categoryLabel: move.categoryLabel,
                 notation: move.notation, tokens: move.tokens,
                 hitLevels: move.hitLevels, condition: move.condition,
                 parsedSteps: move.parsedSteps, isAir: move.isAir, isCharge: move.isCharge,
                 isMotion360: move.isMotion360,
                 matchCount: move.matchCount, totalSteps: move.totalSteps,
-                matchedStepCount: matched
+                matchedStepCount: inProgress[move.id]?.matched ?? 0
             )
         }
     }
@@ -699,6 +749,22 @@ class MoveListOverlayViewModel: ObservableObject {
         for moveId in lastForestCompleted.prefix(3) {
             moveAttemptCounts[moveId, default: 0] += 1
         }
+        // A partial motion counts as a try, so the moves the user keeps
+        // attempting rise in the list. Only real movements count: a plain
+        // button press or a two-button combination is not an attempt.
+        for (moveId, progress) in lastForestInProgress {
+            guard progress.matched >= 2,
+                  !lastForestCompleted.contains(moveId),
+                  let move = cachedMoveById[moveId],
+                  isMovement(move) else { continue }
+            moveTryCounts[moveId, default: 0] += 1
+        }
+    }
+
+    /// A real movement needs at least three input steps (or a charge/360
+    /// motion). A plain two-button command is not a movement.
+    private func isMovement(_ move: ResolvedMove) -> Bool {
+        move.totalSteps >= 3 || move.isCharge || move.isMotion360
     }
 
     private func moveRank(_ move: ResolvedMove, isFavorite: Bool, hasInput: Bool) -> Int {
@@ -708,6 +774,9 @@ class MoveListOverlayViewModel: ObservableObject {
 
         let attempts = moveAttemptCounts[move.id] ?? 0
         rank += attempts * 10
+
+        let tries = moveTryCounts[move.id] ?? 0
+        rank += tries * 4
 
         if move.totalSteps >= 4 {
             rank += 8
