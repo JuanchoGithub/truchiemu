@@ -6,6 +6,8 @@ struct MoveDataMovesView: View {
     @ObservedObject private var loc = LocalizationManager.shared
     @ObservedObject private var storageService = MoveListStorageService.shared
     @ObservedObject private var themeManager = ThemeManager.shared
+    @EnvironmentObject private var library: ROMLibrary
+    @EnvironmentObject private var coreManager: CoreManager
     let gameName: String
     let characterName: String
     let isCustom: Bool
@@ -14,6 +16,7 @@ struct MoveDataMovesView: View {
 
     @State private var fightDataGame: FightDataGame?
     @State private var showAddMoveSheet = false
+    @State private var launchAlertMessage: String?
 
     private var isCommonMoveset: Bool { characterName == "__common__" }
 
@@ -37,6 +40,14 @@ struct MoveDataMovesView: View {
             storageService.loadIfNeeded()
             loadGameData()
         }
+        .alert(loc.localized("settings.moveList.launchGame"), isPresented: Binding(
+            get: { launchAlertMessage != nil },
+            set: { if !$0 { launchAlertMessage = nil } }
+        )) {
+            Button(loc.localized("movelist.ok")) { launchAlertMessage = nil }
+        } message: {
+            Text(verbatim: launchAlertMessage ?? "")
+        }
     }
 
     private var navBar: some View {
@@ -56,6 +67,11 @@ struct MoveDataMovesView: View {
             Spacer()
 
             HStack(spacing: AppSpacing.sm) {
+                SettingsActionButton(
+                    loc.localized("settings.moveList.launchGame"),
+                    systemImage: "play.fill"
+                ) { launchGame() }
+
                 SettingsActionButton(
                     loc.localized("settings.moveList.editor.addMove"),
                     systemImage: "plus.circle",
@@ -429,6 +445,45 @@ struct MoveDataMovesView: View {
             } else if let entry = MoveListService.shared.loadIndexEntries().first(where: { $0.name == gameName }) {
                 fightDataGame = MoveListService.shared.loadGameByFile(entry.file)
             }
+        }
+    }
+
+    // MARK: - Launch from the move list
+
+    private func launchGame() {
+        guard let rom = matchedLibraryROM(), let systemID = rom.systemID,
+              let system = SystemDatabase.system(forID: systemID) else {
+            launchAlertMessage = loc.localized("settings.moveList.launchGameNotFound")
+            return
+        }
+        let coreID = coreManager.resolveCoreID(for: rom, system: system)
+        guard !coreID.isEmpty, coreManager.isInstalled(coreID: coreID) else {
+            launchAlertMessage = loc.localized("settings.moveList.launchGameCoreMissing")
+                .replacingOccurrences(of: "{core}", with: coreID)
+            return
+        }
+        Task {
+            await GameLauncher.shared.launchGame(rom: rom, coreID: coreID, library: library)
+        }
+    }
+
+    /// Finds the library ROM for this move-list game. Bundled arcade data is
+    /// keyed by MAME short name; the display name is a fallback for future
+    /// console data.
+    private func matchedLibraryROM() -> ROM? {
+        guard let game = fightDataGame else { return nil }
+        let candidates = library.roms.filter {
+            !$0.isBios && !$0.isHidden && $0.category == "game"
+        }
+        let shortNames = Set(game.romIds.map { $0.lowercased() })
+        if !shortNames.isEmpty {
+            if let rom = candidates.first(where: { shortNames.contains($0.shortNameForMAME.lowercased()) }) {
+                return rom
+            }
+        }
+        let gameKey = GameNameFormatter.normalizedComparisonKey(game.name)
+        return candidates.first {
+            GameNameFormatter.normalizedComparisonKey($0.displayName) == gameKey
         }
     }
 

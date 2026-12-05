@@ -935,7 +935,7 @@ super.init(window: window)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
-        moveListViewModel.loadForGame(rom)
+        moveListViewModel.loadForGame(rom, coreID: coreID)
 gameGuideViewModel.loadForGame(rom)
 
         let trainingManager = TrainingModeManager.shared

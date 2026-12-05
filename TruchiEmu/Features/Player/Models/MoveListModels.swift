@@ -203,12 +203,52 @@ enum FightDataDirection: Int, Codable, CaseIterable {
         default: return false
         }
     }
+
+    /// Left/right mirror. Move notation is authored for a player facing right,
+    /// so a player facing left must record the mirrored numpad direction.
+    var mirrored: FightDataDirection {
+        switch self {
+        case .downLeft:  return .downRight
+        case .downRight: return .downLeft
+        case .left:      return .right
+        case .right:     return .left
+        case .upLeft:    return .upRight
+        case .upRight:   return .upLeft
+        case .up, .down, .neutral: return self
+        }
+    }
 }
 
 enum MotionType: Equatable {
     case quarterCircle(from: FightDataDirection)
     case halfCircle(from: FightDataDirection)
     case fullCircle(direction: FightDataDirection)
+
+    /// Left/right mirror for display. The detector encodes a clockwise quarter
+    /// circle as `.left` (back) and a counter-clockwise one as `.down`
+    /// (forward), so those two swap. Half and full circles swap their sides.
+    var mirrored: MotionType {
+        switch self {
+        case .quarterCircle(let from):
+            switch from {
+            case .left: return .quarterCircle(from: .down)
+            case .down: return .quarterCircle(from: .left)
+            default:   return self
+            }
+        case .halfCircle(let from):
+            switch from {
+            case .left:  return .halfCircle(from: .right)
+            case .right: return .halfCircle(from: .left)
+            default:     return self
+            }
+        case .fullCircle(let direction):
+            switch direction {
+            case .left:  return .fullCircle(direction: .right)
+            case .right: return .fullCircle(direction: .left)
+            default:     return self
+            }
+        }
+    }
 }
 
 enum ButtonTokenType: Equatable {
@@ -260,6 +300,17 @@ enum NotationToken: Equatable {
     case alternative
     case motion360
     case standClose
+
+    /// Left/right mirror for display when the local player faces left.
+    /// Buttons and markers are not direction-specific.
+    var mirrored: NotationToken {
+        switch self {
+        case .direction(let direction): return .direction(direction.mirrored)
+        case .charge(let direction):    return .charge(direction?.mirrored)
+        case .motion(let motion):       return .motion(motion.mirrored)
+        default:                        return self
+        }
+    }
 }
 
 struct InputSequenceStep: Equatable {

@@ -1,0 +1,166 @@
+import Foundation
+import Combine
+
+/// Tracks which way each player faces by polling a game-specific RAM rule.
+///
+/// There is no generic facing signal in libretro. The rule for each game comes
+/// from `facing_index.json`. Polling runs at 20 Hz: a cross-up changes facing
+/// once, so a per-frame read is not necessary and would block the core lock on
+/// every frame in XPC mode.
+///
+/// When the value cannot be read the defaults apply: P1 is on the left of the
+/// screen and faces right; P2 is on the right and faces left.
+@MainActor
+final class GameFacingTracker: ObservableObject {
+    @Published private(set) var p1FacesLeft = false
+    @Published private(set) var p2FacesLeft = true
+
+    private let poller = FacingPoller()
+
+    func start(rom: ROM) {
+        guard let rules = FacingRuleStore.shared.rules(for: rom) else {
+            LoggerService.info(category: "Facing", "no rule for \(rom.shortNameForMAME)")
+            stop()
+            return
+        }
+        LoggerService.info(category: "Facing", "polling \(rom.shortNameForMAME)")
+        poller.onChange = { [weak self] p1, p2 in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if self.p1FacesLeft != p1 { self.p1FacesLeft = p1 }
+                if self.p2FacesLeft != p2 { self.p2FacesLeft = p2 }
+            }
+        }
+        poller.start(rules: rules)
+    }
+
+    func stop() {
+        poller.stop()
+        if p1FacesLeft { p1FacesLeft = false }
+        if !p2FacesLeft { p2FacesLeft = true }
+    }
+}
+
+/// Owns the polling timer. All mutable state is guarded by `lock` because the
+/// timer fires on a background queue while `start`/`stop` run on the main actor.
+final class FacingPoller: @unchecked Sendable {
+    private let lock = NSLock()
+    private var rules: FacingGameRules?
+    private var timer: DispatchSourceTimer?
+    private var derefTargets: [UInt32: UInt32] = [:]
+    private var lastP1: Bool?
+    private var lastP2: Bool?
+
+    var onChange: ((Bool, Bool) -> Void)?
+
+    deinit {
+        timer?.cancel()
+    }
+
+    func start(rules: FacingGameRules) {
+        stop()
+        lock.lock()
+        self.rules = rules
+        derefTargets.removeAll()
+        lastP1 = nil
+        lastP2 = nil
+        lock.unlock()
+
+        let timer = DispatchSource.makeTimerSource(
+            queue: DispatchQueue(label: "truchiemu.facingpoll", qos: .utility)
+        )
+        timer.schedule(deadline: .now(), repeating: .milliseconds(50), leeway: .milliseconds(10))
+        timer.setEventHandler { [weak self] in self?.tick() }
+        timer.resume()
+
+        lock.lock()
+        self.timer = timer
+        lock.unlock()
+    }
+
+    func stop() {
+        lock.lock()
+        let timer = self.timer
+        self.timer = nil
+        rules = nil
+        derefTargets.removeAll()
+        lastP1 = nil
+        lastP2 = nil
+        lock.unlock()
+        timer?.cancel()
+    }
+
+    private func tick() {
+        lock.lock()
+        guard let rules else { lock.unlock(); return }
+        var addresses = Set<UInt32>()
+        addresses.formUnion(rules.p1.addresses(derefTarget: derefTargets[rules.p1.deref ?? 0]))
+        addresses.formUnion(rules.p2.addresses(derefTarget: derefTargets[rules.p2.deref ?? 0]))
+        lock.unlock()
+
+        let memory = FacingMemory.read(Array(addresses))
+
+        lock.lock()
+        guard self.rules != nil else { lock.unlock(); return }
+        let byteSwap = rules.byteSwap ?? true
+        for rule in [rules.p1, rules.p2] {
+            if let pointer = rule.deref, let raw = memory[pointer] {
+                // `rdw` is a 68K long read: the native dword halves are swapped.
+                let value = FacingRule.long(raw, byteSwap: byteSwap)
+                derefTargets[pointer] = value &+ UInt32(bitPattern: rule.delta ?? 0)
+            }
+        }
+        let p1 = rules.p1.evaluate(memory,
+                                   derefTarget: derefTargets[rules.p1.deref ?? 0],
+                                   byteSwap: byteSwap) ?? false
+        let p2 = rules.p2.evaluate(memory,
+                                   derefTarget: derefTargets[rules.p2.deref ?? 0],
+                                   byteSwap: byteSwap) ?? true
+        let changed = p1 != lastP1 || p2 != lastP2
+        lastP1 = p1
+        lastP2 = p2
+        lock.unlock()
+
+        if changed {
+            LoggerService.info(category: "Facing", "p1FacesLeft=\(p1) p2FacesLeft=\(p2)")
+            #if LOG_DEBUG
+            LoggerService.debug(category: "Facing", "memory=\(memory)")
+            #endif
+            onChange?(p1, p2)
+        }
+    }
+}
+
+/// Reads CPU addresses from the core's system RAM.
+enum FacingMemory {
+    static func read(_ addresses: [UInt32]) -> [UInt32: UInt32] {
+        guard !addresses.isEmpty else { return [:] }
+        if XPCBridgeAdapter.shared.isActive {
+            return XPCBridgeAdapter.shared.readMemoryDwords(addresses)
+        }
+        return readInProcess(addresses)
+    }
+
+    /// In-process fallback. The core maps its work RAM at a base aligned to the
+    /// block size, so masking the CPU address by `size - 1` yields the offset.
+    /// The load is word-aligned because the rule evaluator picks the CPU byte
+    /// from the dword by the address parity.
+    private static func readInProcess(_ addresses: [UInt32]) -> [UInt32: UInt32] {
+        // RETRO_MEMORY_SYSTEM_RAM.
+        let systemRAMType: UInt32 = 2
+        var memSize: size_t = 0
+        guard let ptr = LibretroBridge.getMemoryDataUnsafe(systemRAMType, size: &memSize),
+              memSize > 0 else {
+            return [:]
+        }
+        let size = Int(memSize)
+        let mask = size.nonzeroBitCount == 1 ? size - 1 : 0
+        var result: [UInt32: UInt32] = [:]
+        for address in addresses {
+            let offset = (mask != 0 ? Int(address) & mask : Int(address)) & ~1
+            guard offset + 4 <= size else { continue }
+            result[address] = ptr.loadUnaligned(fromByteOffset: offset, as: UInt32.self)
+        }
+        return result
+    }
+}

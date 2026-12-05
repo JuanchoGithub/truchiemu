@@ -1,0 +1,1076 @@
+{
+  "schemaVersion": 1,
+  "source": "peon2/fbneo-training-mode (FBNeo Lua); RAM layout checked against the FBNeo libretro port",
+  "note": "addr/deref/table/xor/p1x/p2x are 68K CPU addresses of CPS1/CPS2 or NeoGeo games. The runtime masks them with (ramSize - 1), word-aligns the load, and reads the CPU byte from the dword by the address parity. Drivers whose exposed RAM block does not fit the mask rule are omitted.",
+  "arcade": {
+    "aof2": {
+      "p1": {
+        "addr": 1081533,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1082493,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "aof3": {
+      "p1": {
+        "addr": 1049740,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1049996,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "breakrev": {
+      "p1": {
+        "addr": 1078116,
+        "left": [
+          255
+        ]
+      },
+      "p2": {
+        "addr": 1078117,
+        "left": [
+          255
+        ]
+      },
+      "byteSwap": true
+    },
+    "cybots": {
+      "p1": {
+        "addr": 16744873,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16745897,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "doubledr": {
+      "p1": {
+        "addr": 1049643,
+        "left": [
+          0,
+          4,
+          129,
+          137
+        ]
+      },
+      "p2": {
+        "addr": 1049899,
+        "left": [
+          0,
+          4,
+          129,
+          137
+        ]
+      },
+      "byteSwap": true
+    },
+    "dstlk": {
+      "p1": {
+        "addr": 16745228,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16745229,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "fatfursp": {
+      "p1": {
+        "addr": 1049705,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1049961,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "fatfury1": {
+      "p1": {
+        "addr": 1049669,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 1049413,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true
+    },
+    "fatfury2": {
+      "p1": {
+        "addr": 1049447,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1049703,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "fatfury3": {
+      "p1": {
+        "addr": 1049713,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1049969,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "fightfev": {
+      "p1": {
+        "addr": 1099337,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 1099593,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true
+    },
+    "galaxyfg": {
+      "p1": {
+        "addr": 1052685,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1053317,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "garou": {
+      "p1": {
+        "addr": 1049688,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1049944,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "gowcaizr": {
+      "p1": {
+        "addr": 1048966,
+        "left": [
+          128
+        ]
+      },
+      "p2": {
+        "addr": 1048967,
+        "left": [
+          128
+        ]
+      },
+      "byteSwap": true
+    },
+    "hippodrm": {
+      "p1": {
+        "addr": 16744526,
+        "left": [
+          3
+        ]
+      },
+      "p2": {
+        "addr": 16744590,
+        "left": [
+          3
+        ]
+      },
+      "byteSwap": true
+    },
+    "hsf2": {
+      "p1": {
+        "p1x": 16745282,
+        "p2x": 16746306,
+        "width": 2,
+        "cmp": "ge"
+      },
+      "p2": {
+        "p1x": 16745282,
+        "p2x": 16746306,
+        "width": 2,
+        "cmp": "lt"
+      },
+      "byteSwap": true
+    },
+    "kabukikl": {
+      "p1": {
+        "addr": 1052345,
+        "left": [
+          2
+        ]
+      },
+      "p2": {
+        "addr": 1052601,
+        "left": [
+          2
+        ]
+      },
+      "byteSwap": true
+    },
+    "karnovr": {
+      "p1": {
+        "addr": 1062545,
+        "left": [
+          0,
+          64
+        ]
+      },
+      "p2": {
+        "addr": 1063057,
+        "left": [
+          0,
+          64
+        ]
+      },
+      "byteSwap": true
+    },
+    "kf2k5uni": {
+      "p1": {
+        "addr": 1081649,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1082161,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "kof2000": {
+      "p1": {
+        "addr": 1081649,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1082161,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "kof2001": {
+      "p1": {
+        "addr": 1081649,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1082161,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "kof2002": {
+      "p1": {
+        "addr": 1081649,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1082161,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "kof2003": {
+      "p1": {
+        "table": [
+          1052815,
+          1053583,
+          1054351
+        ],
+        "charAddr": 1080602,
+        "charBase": 1,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "table": [
+          1055503,
+          1056271,
+          1057039
+        ],
+        "charAddr": 1080603,
+        "charBase": 1,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "kof94": {
+      "p1": {
+        "addr": 1050417,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1051441,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "kof95": {
+      "p1": {
+        "addr": 1050929,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1051953,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "kof96": {
+      "p1": {
+        "addr": 1081649,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1082161,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "kof97": {
+      "p1": {
+        "addr": 1081649,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1082161,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "kof98": {
+      "p1": {
+        "addr": 1081649,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1082161,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "kof99": {
+      "p1": {
+        "addr": 1081649,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1082161,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "lastblad": {
+      "p1": {
+        "deref": 1092760,
+        "delta": 227,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "deref": 1092764,
+        "delta": 227,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "lastbld2": {
+      "p1": {
+        "deref": 1106756,
+        "delta": 65,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "deref": 1106760,
+        "delta": 65,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "matrim": {
+      "p1": {
+        "addr": 1060929,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 1060929,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "mshvsf": {
+      "p1": {
+        "addr": 16726625,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16727649,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "mvsc": {
+      "p1": {
+        "addr": 16725067,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 16725067,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "nwarr": {
+      "p1": {
+        "addr": 16745228,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 16745229,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true
+    },
+    "rabbit": {
+      "p1": {
+        "addr": 16718885,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16719909,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "ragnagrd": {
+      "p1": {
+        "addr": 1085790,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 1086518,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true
+    },
+    "rbff1": {
+      "p1": {
+        "addr": 1049713,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1049969,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "rbff2": {
+      "p1": {
+        "addr": 1049713,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1049969,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "rbffspec": {
+      "p1": {
+        "addr": 1049713,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1049969,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "ringdest": {
+      "p1": {
+        "addr": 16744504,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16745528,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "rotd": {
+      "p1": {
+        "addr": 1057831,
+        "mask": 1
+      },
+      "p2": {
+        "addr": 1057455,
+        "mask": 1
+      },
+      "byteSwap": true
+    },
+    "samsh5sp": {
+      "p1": {
+        "deref": 1082162,
+        "delta": 15,
+        "left": [
+          2
+        ]
+      },
+      "p2": {
+        "deref": 1082166,
+        "delta": 15,
+        "left": [
+          2
+        ]
+      },
+      "byteSwap": true
+    },
+    "samsho": {
+      "p1": {
+        "deref": 1051146,
+        "delta": 78,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "deref": 1051150,
+        "delta": 78,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true
+    },
+    "samsho2": {
+      "p1": {
+        "deref": 1051206,
+        "delta": 127,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "deref": 1051210,
+        "delta": 127,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true
+    },
+    "samsho3": {
+      "p1": {
+        "addr": 1082843,
+        "left": [
+          2
+        ]
+      },
+      "p2": {
+        "addr": 1082843,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "samsho4": {
+      "p1": {
+        "deref": 1082160,
+        "delta": 15,
+        "left": [
+          2
+        ]
+      },
+      "p2": {
+        "deref": 1082164,
+        "delta": 15,
+        "left": [
+          2
+        ]
+      },
+      "byteSwap": true
+    },
+    "samsho5": {
+      "p1": {
+        "deref": 1082162,
+        "delta": 15,
+        "left": [
+          2
+        ]
+      },
+      "p2": {
+        "deref": 1082166,
+        "delta": 15,
+        "left": [
+          2
+        ]
+      },
+      "byteSwap": true
+    },
+    "schmeisr": {
+      "p1": {
+        "addr": 16723754,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16723786,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sf": {
+      "p1": {
+        "addr": 16770103,
+        "left": [
+          4
+        ]
+      },
+      "p2": {
+        "addr": 16771639,
+        "left": [
+          4
+        ]
+      },
+      "byteSwap": true
+    },
+    "sf2": {
+      "p1": {
+        "addr": 16745432,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746200,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sf2ce": {
+      "p1": {
+        "addr": 16745424,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746192,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sfa": {
+      "p1": {
+        "addr": 16745483,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746507,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sfa2": {
+      "p1": {
+        "addr": 16746801,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 16746801,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sfa3": {
+      "p1": {
+        "addr": 16745483,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746507,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sgemf": {
+      "p1": {
+        "addr": 16745483,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746507,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "slammast": {
+      "p1": {
+        "addr": 16748795,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16749307,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "ssf2": {
+      "p1": {
+        "addr": 16745440,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746464,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "svc": {
+      "p1": {
+        "addr": 1089841,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1090481,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "teot": {
+      "p1": {
+        "addr": 1056712,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 1057104,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true
+    },
+    "vhunt2": {
+      "p1": {
+        "addr": 16745760,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 16746784,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true
+    },
+    "vsav": {
+      "p1": {
+        "addr": 16745760,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 16746784,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true
+    },
+    "vsav2": {
+      "p1": {
+        "addr": 16745760,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 16746784,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true
+    },
+    "wakuwak7": {
+      "p1": {
+        "addr": 1048857,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1049177,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "wh1": {
+      "p1": {
+        "addr": 1048609,
+        "mask": 128
+      },
+      "p2": {
+        "addr": 1048865,
+        "mask": 128
+      },
+      "byteSwap": true
+    },
+    "wh2": {
+      "p1": {
+        "addr": 1048609,
+        "mask": 128
+      },
+      "p2": {
+        "addr": 1048865,
+        "mask": 128
+      },
+      "byteSwap": true
+    },
+    "wh2j": {
+      "p1": {
+        "addr": 1048609,
+        "mask": 128
+      },
+      "p2": {
+        "addr": 1048865,
+        "mask": 128
+      },
+      "byteSwap": true
+    },
+    "whp": {
+      "p1": {
+        "addr": 1082005,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 1082005,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "xmcota": {
+      "p1": {
+        "addr": 16728141,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16729165,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "xmvsf": {
+      "p1": {
+        "addr": 16728139,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16729163,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    }
+  },
+  "console": {}
+}

@@ -108,6 +108,7 @@
 		0F7D9FF0D51CF611A7BC83B1 /* ATARI800.png in Resources */ = {isa = PBXBuildFile; fileRef = 028968D965BBF8007BE1DC73 /* ATARI800.png */; };
 		0F89504CF8C7F21B1BD67C9F /* zelda_oot_europe_hero.png in Resources */ = {isa = PBXBuildFile; fileRef = F670C04EC19DA343B4D0E920 /* zelda_oot_europe_hero.png */; };
 		0FBBD16D1BC4F6442F8ED6F8 /* input_systemLabels_cpc.json in Resources */ = {isa = PBXBuildFile; fileRef = 5803663F2F57F8B8212A8444 /* input_systemLabels_cpc.json */; };
+		0FE9011BA044C8284F95C70C /* facing_index.json in Resources */ = {isa = PBXBuildFile; fileRef = BA74141BE79DF2467FCE6837 /* facing_index.json */; };
 		103E5E29437831047C298031 /* 3ds@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 7A59464C7503827DB2909A95 /* 3ds@132w.png */; };
 		104D7496A5BF50D24818AE3E /* HelpSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CAB488D81605318420F701F /* HelpSheetView.swift */; };
 		106C6F516C1E90041496DB9C /* ROMIdentifierService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30A37AE0117299098C190A1 /* ROMIdentifierService.swift */; };
@@ -662,6 +663,7 @@
 		6D478C3EDD22F19947D904F5 /* poke@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 70B077E4EEFEFF94C0EF6F75 /* poke@132w.png */; };
 		6D5A1F5D4EB9DEF4A9A62BAE /* OPENLARA.png in Resources */ = {isa = PBXBuildFile; fileRef = DB3A5B6E212EA280556768E9 /* OPENLARA.png */; };
 		6D68F79A59F2BB346C7F6D0E /* daphne@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 37F64CD80D08294FF2294060 /* daphne@132w.png */; };
+		6D8CFF8AFCD25038E7C9411E /* FacingRuleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DE366943866FA3AD1A5B765 /* FacingRuleStore.swift */; };
 		6D92CA8DC0096725EC9520AF /* atari800@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 5049F3EC03369C598CE5BBB2 /* atari800@132w.png */; };
 		6DC791FACC64774AC60FB0B6 /* MoveForest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9069327937C4BD5B3CED4E12 /* MoveForest.swift */; };
 		6E10F7AD982F0C4DF5A5104C /* input_coreLabels_m2000.json in Resources */ = {isa = PBXBuildFile; fileRef = 07068C673E61C6896809ABA9 /* input_coreLabels_m2000.json */; };
@@ -1368,6 +1370,7 @@
 		DCBCEE45C7C74C4F9687B563 /* vb@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 5E90C52AEDC3AC23BA35B915 /* vb@132w.png */; };
 		DCC432C8DC5EA9D19CA13B14 /* PICO.png in Resources */ = {isa = PBXBuildFile; fileRef = 895E4313F6A502B39E0267B1 /* PICO.png */; };
 		DCD12CEBA7F2C2CDA39B26D0 /* Nintendo - Nintendo 64.dat in Resources */ = {isa = PBXBuildFile; fileRef = 20E3F1E2894944E8BAF2B432 /* Nintendo - Nintendo 64.dat */; };
+		DCFF697D75247EA7D61FF686 /* FacingRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 330E235C195F50B6F0145BE7 /* FacingRule.swift */; };
 		DD58429E4400B7D8C6607E68 /* input_systemLabels_n64.json in Resources */ = {isa = PBXBuildFile; fileRef = C8B26D230952CE0ADCFFD5BF /* input_systemLabels_n64.json */; };
 		DD7A6F7A0C60AB198C195ADF /* fightdata_fatfury1.json in Resources */ = {isa = PBXBuildFile; fileRef = 2B6C405950B80529A3DAB81B /* fightdata_fatfury1.json */; };
 		DDD1ABA8FD2A671F6AA0EA1D /* controllerPreset_lic-pro-controller-0300b7156f0e00008b01000001000000.json in Resources */ = {isa = PBXBuildFile; fileRef = 67EFFC04948C60EA261E7A65 /* controllerPreset_lic-pro-controller-0300b7156f0e00008b01000001000000.json */; };
@@ -1390,6 +1393,7 @@
 		E069BCDFDD70DD5195EF6E86 /* input_coreLabels_opera.json in Resources */ = {isa = PBXBuildFile; fileRef = 48DC654FE1A1A438A8E17D0A /* input_coreLabels_opera.json */; };
 		E08990940E23A05B3C9E8A70 /* TVModeSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 538AB49C132C82E063E21D0A /* TVModeSettingsView.swift */; };
 		E0BD0AA661359907DC9D17FF /* N64.png in Resources */ = {isa = PBXBuildFile; fileRef = 5B369817A06C01C6361538D0 /* N64.png */; };
+		E0C2CD378A7EA6B8EACDF759 /* GameFacingTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 029257F6DDB6FBE6A1D22F65 /* GameFacingTracker.swift */; };
 		E107DC014CE9AB5A50304BFF /* lowresnx@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 391CA7F24511092DB80E9EC5 /* lowresnx@132w.png */; };
 		E10CD732992EC93AA8CD7248 /* mgba_libretro_gb.json in Resources */ = {isa = PBXBuildFile; fileRef = 87AF2960A5FC21F53E563A91 /* mgba_libretro_gb.json */; };
 		E10F14F2E1D4A39E730275F6 /* Sony_-_PlayStation.json in Resources */ = {isa = PBXBuildFile; fileRef = A1B3EC564C3D64802CEE6E0A /* Sony_-_PlayStation.json */; };
@@ -1623,6 +1627,7 @@
 		025E75768BE1E06F25F7AA7D /* HoloColorSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoloColorSampler.swift; sourceTree = "<group>"; };
 		02703A3845012E88A2AE37BE /* holo_galaxy_alpha.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = holo_galaxy_alpha.png; sourceTree = "<group>"; };
 		028968D965BBF8007BE1DC73 /* ATARI800.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ATARI800.png; sourceTree = "<group>"; };
+		029257F6DDB6FBE6A1D22F65 /* GameFacingTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameFacingTracker.swift; sourceTree = "<group>"; };
 		02AF500782AB016FB6164846 /* DreamcastBIOSService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DreamcastBIOSService.swift; sourceTree = "<group>"; };
 		02B028190C3BC8A66CC3B62E /* holo_geometric.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = holo_geometric.png; sourceTree = "<group>"; };
 		02CF8EF66CB8C3E5967901A7 /* SettingsSearchable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSearchable.swift; sourceTree = "<group>"; };
@@ -1916,6 +1921,7 @@
 		32504A93EDF1A7CDECBA5C92 /* ZMACHINE.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ZMACHINE.png; sourceTree = "<group>"; };
 		329419E38C68F3AC2AE5C3D6 /* input_systemLabels_sms.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_sms.json; sourceTree = "<group>"; };
 		3307D4E5C3106806CF45492A /* AnalogMouse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalogMouse.swift; sourceTree = "<group>"; };
+		330E235C195F50B6F0145BE7 /* FacingRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FacingRule.swift; sourceTree = "<group>"; };
 		332FECA0581741B8A3FF8A69 /* atari5200.ico */ = {isa = PBXFileReference; lastKnownFileType = image.ico; path = atari5200.ico; sourceTree = "<group>"; };
 		335FB3D776E0D41A27C64844 /* RetroAchievementsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroAchievementsSettingsView.swift; sourceTree = "<group>"; };
 		3366F2EFEA27DA071F3FD1E3 /* input_coreLabels_desmume.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_desmume.json; sourceTree = "<group>"; };
@@ -2303,6 +2309,7 @@
 		6DBA26F49EBA684CC3EB3820 /* fightdata_schamp.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_schamp.json; sourceTree = "<group>"; };
 		6DD7CC96F0ABCF2CCDC217E4 /* MetadataSyncCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetadataSyncCoordinator.swift; sourceTree = "<group>"; };
 		6DE0ECB7D69598D1AD827FDC /* input_systemLabels_gamecube.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_gamecube.json; sourceTree = "<group>"; };
+		6DE366943866FA3AD1A5B765 /* FacingRuleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FacingRuleStore.swift; sourceTree = "<group>"; };
 		6E25CBA15B84AF8C43D88B91 /* fightdata_kovplus.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_kovplus.json; sourceTree = "<group>"; };
 		6E36E1CEE7FB7B06AF851909 /* nds-cheats.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "nds-cheats.zip"; sourceTree = "<group>"; };
 		6EC5C401683A3FA0F73FBBC0 /* input_coreOverrides_uzem.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreOverrides_uzem.json; sourceTree = "<group>"; };
@@ -2775,6 +2782,7 @@
 		BA0C225C9BB1C6E426B0E6F0 /* input_systemLabels_epochcv.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_epochcv.json; sourceTree = "<group>"; };
 		BA1C6E7ABF7218A2B1BF591B /* fightdata_kbash.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_kbash.json; sourceTree = "<group>"; };
 		BA603A983EC0142860E6BAEA /* gbc.ico */ = {isa = PBXFileReference; lastKnownFileType = image.ico; path = gbc.ico; sourceTree = "<group>"; };
+		BA74141BE79DF2467FCE6837 /* facing_index.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = facing_index.json; sourceTree = "<group>"; };
 		BAB77F37E53788B1C11CD496 /* input_systemLabels_nxengine.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_nxengine.json; sourceTree = "<group>"; };
 		BABAAA7F8B5F62471903141B /* WII.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = WII.png; sourceTree = "<group>"; };
 		BAF04CD09DFB8519346C6DC1 /* fightdata_vsav2.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_vsav2.json; sourceTree = "<group>"; };
@@ -3740,6 +3748,7 @@
 				FD03CAC3C06FAB737C0F8E04 /* AdventureGuideMapping.swift */,
 				16C99BD273FC88A6C2D9A000 /* ButtonKeyResolver.swift */,
 				5641DF774B081BEE408A9052 /* Cheat.swift */,
+				330E235C195F50B6F0145BE7 /* FacingRule.swift */,
 				8C840602365DAE69968E5A92 /* FrameExpander.swift */,
 				25D6F34D7378D285511A014E /* GameToolbarItem.swift */,
 				322868EC58C4A5292280FAFC /* GameToolbarPresentation.swift */,
@@ -4847,6 +4856,8 @@
 				7442198CF891F84CE81220FA /* CheatManagerService.swift */,
 				F80E267122CAC805554DF6CE /* ControllerLongPressDetector.swift */,
 				7DAF1E2107BE928D81F50371 /* CursorAutoHideManager.swift */,
+				6DE366943866FA3AD1A5B765 /* FacingRuleStore.swift */,
+				029257F6DDB6FBE6A1D22F65 /* GameFacingTracker.swift */,
 				0AB9CBE524D093CC6348F7B4 /* GameGuideService.swift */,
 				9ED1634F62412DF880052D27 /* GameLauncher.swift */,
 				F41E405D5837D8139B4A0C69 /* GamepadNavContext.swift */,
@@ -5355,6 +5366,7 @@
 		FB84C6DEBBF6DD736FF3B564 /* FightData */ = {
 			isa = PBXGroup;
 			children = (
+				BA74141BE79DF2467FCE6837 /* facing_index.json */,
 				1674547DA717877280FCA17D /* fightdata_3countb.json */,
 				2B279C5C9BBB3A01C3D99DB4 /* fightdata_64street.json */,
 				3537FA7BC650C5F0D0984A76 /* fightdata_aliencha.json */,
@@ -6017,6 +6029,7 @@
 				2BDE6C6714A88CBB654EE9D1 /* enterprise@132w.png in Resources */,
 				F9A7FA33095CEAC560D0F0B6 /* epochcv@132w.png in Resources */,
 				E5519A0880D1360BA2982973 /* es.json in Resources */,
+				0FE9011BA044C8284F95C70C /* facing_index.json in Resources */,
 				EE6B1AEC9FC014B3A62CBA37 /* fairchild@132w.png in Resources */,
 				6852E77C060E146CF3A2BCBF /* fbneo-cheats.zip in Resources */,
 				CAD3BDC8DC27A14B4238721D /* fbneo@132w.png in Resources */,
@@ -7029,6 +7042,8 @@
 				CE1E5958D5DFA5649624A6B0 /* ExternalDisplayPromptManager.swift in Sources */,
 				3857DC8DDF88D59947F37E9C /* ExternalDisplayPromptView.swift in Sources */,
 				2092982EBE4E3207136DC2C0 /* ExtractedROMCacheSettingsView.swift in Sources */,
+				DCFF697D75247EA7D61FF686 /* FacingRule.swift in Sources */,
+				6D8CFF8AFCD25038E7C9411E /* FacingRuleStore.swift in Sources */,
 				F1AA1B8F49F0A72048BB69A1 /* FamicomRF.metal in Sources */,
 				10A813FD9AC06B780E931816 /* FilterChipView.swift in Sources */,
 				C647F753FCE79A3F28997164 /* FilterPill.swift in Sources */,
@@ -7048,6 +7063,7 @@
 				9AD4CF3DEA500B948D9EF661 /* GameDetailView.swift in Sources */,
 				85772B239479AD4824C29E2C /* GameDragState.swift in Sources */,
 				0B7CD1BF207E0E2F0E0D3755 /* GameError.swift in Sources */,
+				E0C2CD378A7EA6B8EACDF759 /* GameFacingTracker.swift in Sources */,
 				B71B0B319E2C77DC5A10ECF7 /* GameGuideService.swift in Sources */,
 				E78A8A6B927466965263E8A1 /* GameGuideSidebar.swift in Sources */,
 				A86E16FA0FE3EF8AF3D3CF54 /* GameGuideViewModel.swift in Sources */,

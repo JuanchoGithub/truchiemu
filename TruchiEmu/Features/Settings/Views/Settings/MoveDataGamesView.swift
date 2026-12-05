@@ -14,12 +14,15 @@ struct MoveDataGamesView: View {
     @State private var newGameName = ""
     @State private var showImportPanel = false
     @State private var searchText = ""
+    @State private var positionCompatibleOnly = false
+    @State private var positionCompatibleNames: Set<String> = []
 
     var body: some View {
         VStack(spacing: 0) {
             navBar
             Divider()
             searchBar
+            positionFilterBar
             contentList
         }
         .background(AppColors.windowBackground(colorScheme, tinted: themeManager.tintedSurfacesEnabled))
@@ -27,6 +30,9 @@ struct MoveDataGamesView: View {
             storageService.loadIfNeeded()
             if indexEntries.isEmpty {
                 indexEntries = MoveListService.shared.loadIndexEntries()
+            }
+            if positionCompatibleNames.isEmpty {
+                positionCompatibleNames = Set(indexEntries.filter(isPositionCompatible).map(\.name))
             }
         }
         .fileImporter(isPresented: $showImportPanel, allowedContentTypes: [.json], allowsMultipleSelection: false) { result in
@@ -111,6 +117,19 @@ struct MoveDataGamesView: View {
         .padding(.vertical, AppSpacing.sm)
     }
 
+    private var positionFilterBar: some View {
+        Toggle(isOn: $positionCompatibleOnly) {
+            Label(
+                loc.localized("settings.moveList.positionCompatibleOnly"),
+                systemImage: "arrow.left.arrow.right"
+            )
+            .font(.system(size: 12))
+        }
+        .toggleStyle(.checkbox)
+        .padding(.horizontal, AppSpacing.lg)
+        .padding(.bottom, AppSpacing.sm)
+    }
+
     private var contentList: some View {
         ScrollView {
             ScrollViewReader { proxy in
@@ -134,7 +153,9 @@ struct MoveDataGamesView: View {
                             Spacer()
                         }
 
-                        let custom = storageService.customGames
+                        let custom = storageService.customGames.filter {
+                            !positionCompatibleOnly || isCustomGamePositionCompatible($0.gameName)
+                        }
                         if !custom.isEmpty {
                             Section {
                                 ForEach(custom, id: \.gameName) { game in
@@ -192,6 +213,14 @@ struct MoveDataGamesView: View {
                         } header: {
                             Label(loc.localized("settings.moveList.bundledGames"), systemImage: "square.stack.3d.down.forward")
                         }
+
+                        if positionCompatibleOnly && searchText.isEmpty && filteredEntries.isEmpty && custom.isEmpty {
+                            Text(loc.localized("settings.moveList.noPositionGames"))
+                                .font(.caption)
+                                .foregroundStyle(AppColors.textSecondary(colorScheme))
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.vertical, AppSpacing.md)
+                        }
                     }
 
                     Spacer(minLength: AppSpacing.xl5)
@@ -206,13 +235,28 @@ struct MoveDataGamesView: View {
     }
 
     private var filteredEntries: [FightDataIndexEntry] {
-        guard !searchText.isEmpty else { return indexEntries }
+        var entries = indexEntries
+        if positionCompatibleOnly {
+            entries = entries.filter { positionCompatibleNames.contains($0.name) }
+        }
+        guard !searchText.isEmpty else { return entries }
         let query = searchText.lowercased()
-        return indexEntries.filter { entry in
+        return entries.filter { entry in
             entry.name.lowercased().contains(query) ||
             entry.manufacturer?.lowercased().contains(query) == true ||
             entry.romIds.contains(where: { $0.lowercased().contains(query) })
         }
+    }
+
+    private func isPositionCompatible(_ entry: FightDataIndexEntry) -> Bool {
+        entry.romIds.contains { FacingRuleStore.shared.hasRule(forShortName: $0) }
+    }
+
+    private func isCustomGamePositionCompatible(_ gameName: String) -> Bool {
+        guard let entry = storageService.getCustomGame(name: gameName),
+              let data = entry.gameJSON.data(using: .utf8),
+              let game = try? JSONDecoder().decode(FightDataGame.self, from: data) else { return false }
+        return game.romIds.contains { FacingRuleStore.shared.hasRule(forShortName: $0) }
     }
 
     private func customGameCharCount(_ gameName: String) -> Int {

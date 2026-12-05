@@ -130,6 +130,7 @@ private struct MoveListOverviewView: View {
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var loc = LocalizationManager.shared
     @ObservedObject private var themeManager = ThemeManager.shared
+    @EnvironmentObject private var coreManager: CoreManager
     let onBrowseGames: () -> Void
 
     @Binding var searchText: String
@@ -142,9 +143,14 @@ private struct MoveListOverviewView: View {
     @State private var maxMoves: Int = AppSettings.getInt("moveListMaxMoves", defaultValue: 5)
     @State private var buttonDisplayMode: ButtonDisplayMode = ButtonDisplayMode.current
     @State private var showMoveNames: Bool = AppSettings.getBool("moveListShowMoveNames", defaultValue: false)
+    @State private var autoSwitchFBNeo: Bool = AppSettings.getBool("moveListAutoSwitchFBNeo", defaultValue: false)
 
     private var isSearching: Bool {
         !searchText.isEmpty
+    }
+
+    private var fbneoInstalled: Bool {
+        coreManager.isInstalled(coreID: FacingRuleStore.facingCoreID)
     }
 
     private func sectionVisible(_ id: String) -> Bool {
@@ -175,6 +181,30 @@ private struct MoveListOverviewView: View {
                                 .foregroundStyle(AppColors.textSecondary(colorScheme))
 
                             SettingsActionButton(loc.localized("settings.moveList.manageGames"), systemImage: "list.bullet.clipboard", action: onBrowseGames)
+                        }
+                    }
+
+                    // MARK: - Player Positioning Section
+                    if (!isSearching || matchesSearch("settings.moveList.playerPositioning fbneo facing position core switch")) && sectionVisible("section-playerPositioning") {
+                        settingsCard(
+                            id: "section-playerPositioning",
+                            title: loc.localized("settings.moveList.playerPositioning"),
+                            icon: "arrow.left.arrow.right",
+                            keywords: "settings.moveList.playerPositioning fbneo facing position core switch"
+                        ) {
+                            Toggle(loc.localized("settings.moveList.autoSwitchFBNeo"), isOn: $autoSwitchFBNeo)
+                                .disabled(!fbneoInstalled)
+                                .onChange(of: autoSwitchFBNeo) { _, newValue in
+                                    AppSettings.setBool("moveListAutoSwitchFBNeo", value: newValue)
+                                }
+                            Text(loc.localized("settings.moveList.autoSwitchFBNeoDesc"))
+                                .font(.caption)
+                                .foregroundStyle(AppColors.textSecondary(colorScheme))
+                            if !fbneoInstalled {
+                                Text(loc.localized("settings.moveList.autoSwitchFBNeoNotInstalled"))
+                                    .font(.caption2)
+                                    .foregroundStyle(AppColors.textTertiary(colorScheme))
+                            }
                         }
                     }
 
@@ -312,6 +342,7 @@ private struct MoveListOverviewView: View {
 
     private var hasMatchingSections: Bool {
         matchesSearch("settings.moveList.games manage games browse") ||
+        matchesSearch("settings.moveList.playerPositioning fbneo facing position core switch") ||
         matchesSearch("settings.moveList.inputTiming residual delay input timeout charge threshold") ||
         matchesSearch("settings.moveList.display max moves show move names button display mode")
     }

@@ -418,8 +418,12 @@ enum SettingsCatalog {
             SettingsCatalogEntry(
                 page: .moveList, sectionID: "overview",
                 sectionTitle: "Move List Overview",
-                optionTitles: ["Browse games"],
-                keywords: ["move", "list", "moves", "fighting", "combo", "frame", "data", "timing", "input"]
+                optionTitles: ["Browse games", "Switch to FBNeo automatically", "Position compatible only", "Launch Game"],
+                optionSubSectionIDs: [
+                    "Browse games": "games",
+                    "Switch to FBNeo automatically": "playerPositioning"
+                ],
+                keywords: ["move", "list", "moves", "fighting", "combo", "frame", "data", "timing", "input", "fbneo", "position", "positioning", "facing", "direction", "core", "switch", "launch", "filter", "compatible"]
             ),
 
             SettingsCatalogEntry(

@@ -4,7 +4,12 @@ import Combine
 @MainActor
 class MoveListOverlayViewModel: ObservableObject {
     @Published private(set) var filteredMoves: [ResolvedMove] = []
-    @Published private(set) var isOverlayVisible: Bool = false
+    @Published private(set) var isOverlayVisible: Bool = false {
+        didSet {
+            guard oldValue != isOverlayVisible, isOverlayVisible else { return }
+            startFacingTracking()
+        }
+    }
     @Published private(set) var needsCharacterSelection: Bool = false
     @Published private(set) var hasGameData: Bool = false
     @Published private(set) var matchedMoveName: String? = nil
@@ -17,9 +22,14 @@ class MoveListOverlayViewModel: ObservableObject {
     @Published private(set) var buttonKeyLabels: [String: String] = [:]
     @Published var enabledCharacterName: String? = nil
     @Published private(set) var showMoveNames: Bool = false
+    @Published private(set) var facingSupport: FacingSupport = .unavailable
+    /// True when the local player (P1) faces left. The move list shows the
+    /// commands in screen space, so the arrows flip with the player.
+    @Published private(set) var facingLeft: Bool = false
 
     let moveListService: MoveListService
     let inputStateTracker: InputStateTracker
+    let facingTracker = GameFacingTracker()
 
     private var cancellables = Set<AnyCancellable>()
     private var moveAttemptCounts: [String: Int] = [:]
@@ -46,6 +56,8 @@ class MoveListOverlayViewModel: ObservableObject {
 
     private var maxMovesToShow: Int { AppSettings.getInt("moveListMaxMoves", defaultValue: 5) }
     private var moveSlotOrder: [String] = []
+    private var currentROM: ROM?
+    private var launchCoreID: String = ""
 
     init(runner: EmulatorRunner) {
         self.moveListService = MoveListService()
@@ -78,6 +90,18 @@ class MoveListOverlayViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] data in
                 self?.hasGameData = data != nil
+            }
+            .store(in: &cancellables)
+
+        // The display is in screen space: when P1 crosses up, the command
+        // arrows and the live input strip flip. The matcher keeps using the
+        // canonical (facing-right) sequence.
+        facingTracker.$p1FacesLeft
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] facesLeft in
+                guard let self, self.facingLeft != facesLeft else { return }
+                self.facingLeft = facesLeft
+                self.updateFilteredMoves(for: self.inputStateTracker.inputSequence)
             }
             .store(in: &cancellables)
     }
@@ -151,6 +175,7 @@ class MoveListOverlayViewModel: ObservableObject {
         enabledCharacterName = nil
         pendingCharacter = nil
         expandedCharacterId = nil
+        facingTracker.stop()
         inputStateTracker.clearSequence()
         filteredMoves = []
         moveSlotOrder.removeAll()
@@ -170,16 +195,61 @@ class MoveListOverlayViewModel: ObservableObject {
         NotationTokenImageCache.shared.clear()
     }
 
-    func loadForGame(_ rom: ROM) {
+    func loadForGame(_ rom: ROM, coreID: String) {
+        currentROM = rom
+        launchCoreID = coreID
         moveListService.loadGameData(for: rom)
+        refreshFacingSupport()
         let systemID = rom.systemID ?? "default"
         inputStateTracker.systemID = systemID
         if let game = moveListService.currentGameData {
             inputStateTracker.arcadeLayout = ArcadeButtonMapper.shared.arcadeLayout(for: game)
             inputStateTracker.systemControlMappings = game.systemControlMappings
         }
+        inputStateTracker.facingLeftProvider = { [weak self] in
+            self?.facingTracker.p1FacesLeft ?? false
+        }
         computeButtonKeyLabels(systemID: systemID)
         updateFilteredMoves(for: inputStateTracker.inputSequence)
+    }
+
+    /// Facing is only needed while the move list is active. Restarting the
+    /// poller here also covers "toggle off, then toggle on again".
+    private func startFacingTracking() {
+        guard let currentROM else { return }
+        // A rule on a core that does not expose the same RAM layout would read
+        // unrelated bytes and flip the commands at random. Keep the default
+        // facing in that case; the notice already tells the user to use FBNeo.
+        guard facingSupport == .available else {
+            facingTracker.stop()
+            return
+        }
+        facingTracker.start(rom: currentROM)
+    }
+
+    /// Decides which direction notice the overlay shows. The tracking itself
+    /// keeps the defaults when the game has no rule or the core is wrong.
+    private func refreshFacingSupport() {
+        defer {
+            let state: String
+            switch facingSupport {
+            case .available: state = "available"
+            case .needsFBNeo(let installed): state = "needsFBNeo(installed:\(installed))"
+            case .unavailable: state = "unavailable"
+            }
+            LoggerService.info(category: "Facing", "support=\(state) core=\(launchCoreID)")
+        }
+        guard let currentROM, FacingRuleStore.shared.rules(for: currentROM) != nil else {
+            if facingSupport != .unavailable { facingSupport = .unavailable }
+            return
+        }
+        if FacingRuleStore.coreSupportsFacing(launchCoreID) {
+            if facingSupport != .available { facingSupport = .available }
+        } else {
+            let installed = CoreManager.shared.isInstalled(coreID: FacingRuleStore.facingCoreID)
+            let support = FacingSupport.needsFBNeo(installed: installed)
+            if facingSupport != support { facingSupport = support }
+        }
     }
 
     func refreshButtonKeyLabels() {
@@ -442,6 +512,17 @@ class MoveListOverlayViewModel: ObservableObject {
                 }
             }
         }
+        // `sequence` is canonical (facing right) for the matcher. Show the
+        // physical direction in the input strip when P1 faces left.
+        if facingLeft {
+            steps = steps.map { step in
+                switch step {
+                case .direction(let dir, let isCharge): return .direction(dir.mirrored, isCharge: isCharge)
+                case .motion(let motion):               return .motion(motion.mirrored)
+                case .buttons:                          return step
+                }
+            }
+        }
         if inputSteps != steps {
             inputSteps = steps
         }
@@ -590,7 +671,8 @@ class MoveListOverlayViewModel: ObservableObject {
         filteredMoves = selected.map { move in
             ResolvedMove(
                 id: move.id, name: move.name, categoryLabel: move.categoryLabel,
-                notation: move.notation, tokens: move.tokens,
+                notation: move.notation,
+                tokens: facingLeft ? move.tokens.map(\.mirrored) : move.tokens,
                 hitLevels: move.hitLevels, condition: move.condition,
                 parsedSteps: move.parsedSteps, isAir: move.isAir, isCharge: move.isCharge,
                 isMotion360: move.isMotion360,

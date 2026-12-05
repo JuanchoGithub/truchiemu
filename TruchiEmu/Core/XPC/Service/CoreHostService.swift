@@ -466,6 +466,36 @@ class CoreHostImplementation: NSObject, CoreHostProtocol {
         reply(LibretroBridge.loadSaveRAMData(data))
     }
 
+    func readMemoryDwords(_ addresses: [NSNumber], reply: @escaping (Data?) -> Void) {
+        // RETRO_MEMORY_SYSTEM_RAM. Defined in libretro.h, which the service
+        // target does not import through its bridging header.
+        let systemRAMType: UInt32 = 2
+        var memSize: size_t = 0
+        // Unsafe on purpose: this runs at 20 Hz from the XPC reply queue, and
+        // the locked variant waits for the whole `retro_run` (about one frame).
+        // A dword load of RAM that the core is writing is a benign race and the
+        // next poll corrects it.
+        guard !addresses.isEmpty,
+              let ptr = LibretroBridge.getMemoryDataUnsafe(systemRAMType, size: &memSize),
+              memSize > 0 else {
+            reply(nil)
+            return
+        }
+
+        let size = Int(memSize)
+        let mask = size.nonzeroBitCount == 1 ? size - 1 : 0
+        var values = [UInt32](repeating: 0xFFFF_FFFF, count: addresses.count)
+        for (index, number) in addresses.enumerated() {
+            let address = Int(number.uint32Value)
+            // Word-align the load: the rule evaluator picks the CPU byte from
+            // the dword by the address parity (FBNeo 68K word order).
+            let offset = (mask != 0 ? address & mask : address) & ~1
+            guard offset + 4 <= size else { continue }
+            values[index] = ptr.loadUnaligned(fromByteOffset: offset, as: UInt32.self)
+        }
+        reply(values.withUnsafeBufferPointer { Data(buffer: $0) })
+    }
+
     func applyCheats(_ cheats: [[String: Any]], reply: @escaping () -> Void) {
         LibretroBridge.applyCheats(cheats)
         reply()

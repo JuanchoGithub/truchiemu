@@ -38,6 +38,10 @@ import Foundation
     func getSaveRAMData(reply: @escaping (Data?) -> Void)
     func loadSaveRAMData(_ data: Data, reply: @escaping (Bool) -> Void)
 
+    // Reads one dword from system RAM per CPU address, masked by the RAM size.
+    // Used by the facing detector. Returns nil when no system RAM is available.
+    func readMemoryDwords(_ addresses: [NSNumber], reply: @escaping (Data?) -> Void)
+
     func applyCheats(_ cheats: [[String: Any]], reply: @escaping () -> Void)
     func applyDirectMemoryCheats(_ cheats: [[String: Any]], reply: @escaping () -> Void)
 

@@ -407,6 +407,8 @@ Text(loc.localized("movelist.saveAndSelect"))
         VStack(alignment: .leading, spacing: 0) {
             headerSection
 
+            facingNotice
+
             ScrollView {
                 moveListSection
             }
@@ -487,6 +489,49 @@ Text(loc.localized("movelist.saveAndSelect"))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
+    }
+
+    @ViewBuilder
+    private var facingNotice: some View {
+        switch viewModel.facingSupport {
+        case .available:
+            facingNoticeRow(
+                icon: "arrow.left.arrow.right",
+                text: loc.localized("movelist.facing.available"),
+                tint: AppColors.brandAccent
+            )
+        case .needsFBNeo(let installed):
+            facingNoticeRow(
+                icon: "exclamationmark.triangle.fill",
+                text: loc.localized(installed
+                    ? "movelist.facing.switchToFBNeo"
+                    : "movelist.facing.needsFBNeo"),
+                tint: .yellow
+            )
+        case .unavailable:
+            facingNoticeRow(
+                icon: "info.circle",
+                text: loc.localized("movelist.facing.unavailable"),
+                tint: .white.opacity(0.5)
+            )
+        }
+    }
+
+    private func facingNoticeRow(icon: String, text: String, tint: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: 9))
+                .foregroundColor(tint)
+            Text(verbatim: text)
+                .font(.system(size: 9))
+                .foregroundColor(.white.opacity(0.78))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 260, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(tint.opacity(0.10))
     }
 
     private var moveListSection: some View {

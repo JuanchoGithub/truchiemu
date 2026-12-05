@@ -40,6 +40,12 @@ class InputStateTracker: ObservableObject {
     }
     var systemControlMappings: [String: [String: String]]? = nil
 
+    /// Reports whether the local player faces left. Move notation is authored
+    /// for a player facing right, so the recorded direction is mirrored when
+    /// this returns true. The owner sets this; the default is "faces right",
+    /// which matches a player on the left of the screen.
+    var facingLeftProvider: () -> Bool = { false }
+
     private var retroIDToButton: [Int: RetroButton] = [:]
 
     private func rebuildRetroIDToButton() {
@@ -82,6 +88,7 @@ class InputStateTracker: ObservableObject {
         previousInputState = newState
 
         let currentDirection = FightDataDirection.fromRetroButtons(held: pressedButtons)
+            .map { facingLeftProvider() ? $0.mirrored : $0 }
         let hasNewDirectional = newlyPressed.contains(where: { $0.isDirectional })
         let hasDirectionalRelease = newlyReleased.contains(where: { $0.isDirectional })
         let onlyDirectionalRelease = !hasNewDirectional && hasDirectionalRelease

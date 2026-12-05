@@ -23,6 +23,7 @@ build/
 .github/
 *.pyc
 __pycache__/
+scripts/.facing_cache/
 *.log
 *.tmp
 *.swp
