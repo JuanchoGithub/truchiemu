@@ -808,13 +808,18 @@ final class XPCBridgeAdapter {
     /// Reads a dword from the core's system RAM at each CPU address. Returns an
     /// empty dictionary when the service is unavailable or replies with a
     /// different length. Used by `FacingMemory` at 20 Hz, never per frame.
-    func readMemoryDwords(_ addresses: [UInt32]) -> [UInt32: UInt32] {
+    func readMemoryDwords(_ addresses: [UInt32], ramMask: UInt32?,
+                          alignment: Int) -> [UInt32: UInt32] {
         guard !addresses.isEmpty else { return [:] }
         guard useXPC else { return [:] }
 
         let numbers = addresses.map { NSNumber(value: $0) }
         guard let data = xpcReplySync(timeout: .seconds(2), { (reply: @escaping (Data?) -> Void) in
-            XPCConnectionManager.shared.remoteProxy?.readMemoryDwords(numbers, reply: reply)
+            XPCConnectionManager.shared.remoteProxy?.readMemoryDwords(
+                numbers,
+                ramMask: NSNumber(value: ramMask ?? 0),
+                alignment: NSNumber(value: alignment),
+                reply: reply)
         }), data.count == addresses.count * 4 else {
             return [:]
         }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "peon2/fbneo-training-mode (FBNeo Lua); RAM layout checked against the FBNeo libretro port",
-  "note": "addr/deref/table/xor/p1x/p2x are 68K CPU addresses of CPS1/CPS2 or NeoGeo games. The runtime masks them with (ramSize - 1), word-aligns the load, and reads the CPU byte from the dword by the address parity. Drivers whose exposed RAM block does not fit the mask rule are omitted.",
+  "note": "addr/deref/table/xor/p1x/p2x are CPU addresses of FBNeo CPS1/CPS2, CPS3, NeoGeo and Midway Wolf Unit games. The runtime masks them with (ramSize - 1) unless the entry sets ramMask, aligns the load, and reads the CPU byte from the dword according to byteMode. Drivers whose exposed RAM block does not fit these rules are omitted.",
   "arcade": {
     "aof2": {
       "p1": {
@@ -248,6 +248,38 @@
         "cmp": "lt"
       },
       "byteSwap": true
+    },
+    "jojo": {
+      "p1": {
+        "addr": 33752185,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 33753217,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true,
+      "byteMode": "byte3"
+    },
+    "jojoba": {
+      "p1": {
+        "addr": 33769625,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 33770681,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true,
+      "byteMode": "byte3"
     },
     "kabukikl": {
       "p1": {
@@ -537,6 +569,21 @@
       },
       "byteSwap": true
     },
+    "ninjamas": {
+      "p1": {
+        "addr": 1051937,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 1056033,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
     "nwarr": {
       "p1": {
         "addr": 16745228,
@@ -626,6 +673,22 @@
         ]
       },
       "byteSwap": true
+    },
+    "redearth": {
+      "p1": {
+        "addr": 33990630,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 33991270,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true,
+      "byteMode": "byte3"
     },
     "ringdest": {
       "p1": {
@@ -858,6 +921,160 @@
       },
       "byteSwap": true
     },
+    "sfiii": {
+      "p1": {
+        "addr": 33608086,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 33608087,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true,
+      "byteMode": "byte3"
+    },
+    "sfiii2": {
+      "p1": {
+        "addr": 33613070,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 33614106,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true,
+      "byteMode": "byte3"
+    },
+    "sfiii3": {
+      "p1": {
+        "addr": 33983606,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 33983607,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true,
+      "byteMode": "byte3"
+    },
+    "sfiii3ws": {
+      "p1": {
+        "addr": 33983606,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 33983607,
+        "left": [
+          1
+        ]
+      },
+      "byteSwap": true,
+      "byteMode": "byte3"
+    },
+    "sfz": {
+      "p1": {
+        "addr": 16745483,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746507,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sfz2al": {
+      "p1": {
+        "addr": 16746801,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 16746801,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sfz2alh": {
+      "p1": {
+        "addr": 16746801,
+        "left": [
+          1
+        ]
+      },
+      "p2": {
+        "addr": 16746801,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sfz3": {
+      "p1": {
+        "addr": 16745483,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746507,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sfz3j": {
+      "p1": {
+        "addr": 16745483,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746507,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sfzh": {
+      "p1": {
+        "addr": 16745483,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746507,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
     "sgemf": {
       "p1": {
         "addr": 16745483,
@@ -903,6 +1120,21 @@
       },
       "byteSwap": true
     },
+    "ssf2t": {
+      "p1": {
+        "p1x": 16745556,
+        "p2x": 16746580,
+        "width": 2,
+        "cmp": "ge"
+      },
+      "p2": {
+        "p1x": 16745556,
+        "p2x": 16746580,
+        "width": 2,
+        "cmp": "lt"
+      },
+      "byteSwap": true
+    },
     "svc": {
       "p1": {
         "addr": 1089841,
@@ -932,6 +1164,22 @@
         ]
       },
       "byteSwap": true
+    },
+    "umk3": {
+      "p1": {
+        "addr": 16975169,
+        "left": [
+          130
+        ]
+      },
+      "p2": {
+        "addr": 17168897,
+        "left": [
+          144
+        ]
+      },
+      "byteSwap": true,
+      "ramMask": 4194303
     },
     "vhunt2": {
       "p1": {

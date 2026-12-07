@@ -98,24 +98,29 @@ final class FacingPoller: @unchecked Sendable {
         addresses.formUnion(rules.p2.addresses(derefTarget: derefTargets[rules.p2.deref ?? 0]))
         lock.unlock()
 
-        let memory = FacingMemory.read(Array(addresses))
+        let memory = FacingMemory.read(Array(addresses),
+                                       ramMask: rules.ramMask,
+                                       alignment: rules.byteMode == .byte3 ? 4 : 2)
 
         lock.lock()
         guard self.rules != nil else { lock.unlock(); return }
         let byteSwap = rules.byteSwap ?? true
+        let byteMode = rules.byteMode ?? .word16
         for rule in [rules.p1, rules.p2] {
             if let pointer = rule.deref, let raw = memory[pointer] {
                 // `rdw` is a 68K long read: the native dword halves are swapped.
-                let value = FacingRule.long(raw, byteSwap: byteSwap)
+                let value = FacingRule.long(raw, byteSwap: byteSwap, byteMode: byteMode)
                 derefTargets[pointer] = value &+ UInt32(bitPattern: rule.delta ?? 0)
             }
         }
         let p1 = rules.p1.evaluate(memory,
                                    derefTarget: derefTargets[rules.p1.deref ?? 0],
-                                   byteSwap: byteSwap) ?? false
+                                   byteSwap: byteSwap,
+                                   byteMode: byteMode) ?? false
         let p2 = rules.p2.evaluate(memory,
                                    derefTarget: derefTargets[rules.p2.deref ?? 0],
-                                   byteSwap: byteSwap) ?? true
+                                   byteSwap: byteSwap,
+                                   byteMode: byteMode) ?? true
         let changed = p1 != lastP1 || p2 != lastP2
         lastP1 = p1
         lastP2 = p2
@@ -133,19 +138,19 @@ final class FacingPoller: @unchecked Sendable {
 
 /// Reads CPU addresses from the core's system RAM.
 enum FacingMemory {
-    static func read(_ addresses: [UInt32]) -> [UInt32: UInt32] {
+    static func read(_ addresses: [UInt32], ramMask: UInt32?, alignment: Int) -> [UInt32: UInt32] {
         guard !addresses.isEmpty else { return [:] }
         if XPCBridgeAdapter.shared.isActive {
-            return XPCBridgeAdapter.shared.readMemoryDwords(addresses)
+            return XPCBridgeAdapter.shared.readMemoryDwords(addresses, ramMask: ramMask, alignment: alignment)
         }
-        return readInProcess(addresses)
+        return readInProcess(addresses, ramMask: ramMask, alignment: alignment)
     }
 
     /// In-process fallback. The core maps its work RAM at a base aligned to the
     /// block size, so masking the CPU address by `size - 1` yields the offset.
-    /// The load is word-aligned because the rule evaluator picks the CPU byte
-    /// from the dword by the address parity.
-    private static func readInProcess(_ addresses: [UInt32]) -> [UInt32: UInt32] {
+    /// The load alignment depends on the byte mode (2 for 68K words, 4 for CPS3).
+    private static func readInProcess(_ addresses: [UInt32], ramMask: UInt32?,
+                                      alignment: Int) -> [UInt32: UInt32] {
         // RETRO_MEMORY_SYSTEM_RAM.
         let systemRAMType: UInt32 = 2
         var memSize: size_t = 0
@@ -154,10 +159,11 @@ enum FacingMemory {
             return [:]
         }
         let size = Int(memSize)
-        let mask = size.nonzeroBitCount == 1 ? size - 1 : 0
+        let mask = ramMask.map(Int.init) ?? (size.nonzeroBitCount == 1 ? size - 1 : 0)
+        let alignMask = ~(max(alignment, 1) - 1)
         var result: [UInt32: UInt32] = [:]
         for address in addresses {
-            let offset = (mask != 0 ? Int(address) & mask : Int(address)) & ~1
+            let offset = (mask != 0 ? Int(address) & mask : Int(address)) & alignMask
             guard offset + 4 <= size else { continue }
             result[address] = ptr.loadUnaligned(fromByteOffset: offset, as: UInt32.self)
         }

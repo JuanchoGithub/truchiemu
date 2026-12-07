@@ -23,8 +23,9 @@ A rule is one of these shapes:
                                                  compare the two X positions
 
 The addresses are CPU addresses. The runtime masks them with (ramSize - 1)
-on the RAM block that the core exposes, so only the families whose block
-starts at a multiple of its power-of-two size are included.
+on the RAM block that the core exposes, unless the entry sets an explicit
+`ramMask` (Midway Wolf Unit). `byteMode` selects the dword byte order
+(`word16` for 68K/34010 work RAM, `byte3` for the CPS3 byte array).
 
 Usage:
     python3 scripts/extract_fbneo_facing.py [--verify]
@@ -53,7 +54,7 @@ cybots dankuga daraku dbz2 dinorex doubledr dstlk fatfursp fatfury1 fatfury2
 fatfury3 fightfev galaxyfg garou gowcaizr gundamex hippodrm hsf2 jchan jchan2
 jojo jojoba kabukikl karnovr kf2k5uni kizuna kof2000 kof2001 kof2002 kof2003
 kof94 kof95 kof96 kof97 kof98 kof99 lastblad lastbld2 martmast matrim msgundam
-msh mshvsf mvsc mwarr nwarr rabbit ragnagrd rbff1 rbff2 rbffspec redearth
+msh mshvsf mvsc mwarr ninjamas nwarr rabbit ragnagrd rbff1 rbff2 rbffspec redearth
 ringdest rotd samsh5sp samsho samsho2 samsho3 samsho4 samsho5 schmeisr sf sf2
 sf2ce sfa sfa2 sfa3 sfiii sfiii2 sfiii3 sfiii3ws sgemf slammast ssf2 ssf2t svc
 teot timekill tkdensho trstar umk3 vhunt2 viofight vsav vsav2 wakuwak7 wh1 wh2
@@ -434,31 +435,63 @@ def parse_test(body, resolver, tables):
     return None
 
 
-# The runtime maps a CPU address to `address & (ramSize - 1)` on the block
-# that the core exposes as RETRO_MEMORY_SYSTEM_RAM. That is correct only when
-# the block starts at a base that is a multiple of its (power of two) size and
-# holds the 68K work RAM. Two FBNeo families satisfy this:
+# The runtime maps a CPU address onto the RAM block that the core exposes as
+# RETRO_MEMORY_SYSTEM_RAM. FBNeo picks one BurnArea per driver:
 #
-#   CPS1/CPS2   CpsRamFF at 0xFF0000, size 0x10000
-#   NeoGeo      "68K RAM" at 0x100000, size 0x10000 (or 0x100000 with a hack)
+#   CPS1/CPS2   "CpsRamFF"  at 0xFF0000, size 0x10000
+#   NeoGeo      "68K RAM"   at 0x100000, size 0x10000 (or 0x100000 with a hack)
+#   CPS3        "Main RAM"  at 0x02000000, size 0x80000
+#   Midway Wolf "All RAM"   starts with the 4 MB 34010 work RAM
 #
-# Other drivers expose an "All RAM" block that starts at the work RAM but also
-# holds unrelated regions (so the size is not a power of two), or use a
-# different CPU. Their byte would be wrong, so leave them on the default
-# facing. Add a family here only after its exposed block is verified.
+# The first three blocks start at a multiple of their size, so masking the CPU
+# address by `size - 1` gives the offset. The Midway block also holds palette,
+# VRAM and DMA after the work RAM, so its size is not a power of two; the
+# extractor writes an explicit `ramMask` (0x3FFFFF) for those games.
+#
+# `byteMode` selects how the CPU byte is taken from a dword load:
+#   word16  16-bit 68K/34010 work RAM stored as host-order words (default)
+#   byte3   CPS3 byte array, FBNeo reads `RamMain[address ^ 3]`
 CPS_MIN = 0x00F00000
 CPS_MAX = 0x00FFFFFF
 NEOGEO_MIN = 0x00100000
 NEOGEO_MAX = 0x001FFFFF
+CPS3_MIN = 0x02000000
+CPS3_MAX = 0x0207FFFF
+MIDWAY_WOLF_MIN = 0x01000000
+MIDWAY_WOLF_MAX = 0x013FFFFF
+MIDWAY_WOLF_MASK = 0x3FFFFF
 
 # Games of the FBNeo NeoGeo driver that have a training-mode file.
 NEOGEO_GAMES = {
     "aof2", "aof3", "breakrev", "doubledr", "fatfursp", "fatfury1", "fatfury2", "fatfury3",
     "fightfev", "galaxyfg", "garou", "gowcaizr", "kabukikl", "karnovr", "kf2k5uni", "kof2000",
     "kof2001", "kof2002", "kof2003", "kof94", "kof95", "kof96", "kof97", "kof98",
-    "kof99", "lastblad", "lastbld2", "matrim", "ragnagrd", "rbff1", "rbff2", "rbffspec",
-    "rotd", "samsh5sp", "samsho", "samsho2", "samsho3", "samsho4", "samsho5", "svc",
-    "teot", "wakuwak7", "wh1", "wh2", "wh2j", "whp",
+    "kof99", "lastblad", "lastbld2", "matrim", "ninjamas", "ragnagrd", "rbff1", "rbff2",
+    "rbffspec", "rotd", "samsh5sp", "samsho", "samsho2", "samsho3", "samsho4", "samsho5",
+    "svc", "teot", "wakuwak7", "wh1", "wh2", "wh2j", "whp",
+}
+
+# Rules that the Lua table cannot express. `ssf2t` uses the position compare
+# from `games/ssf2t/memory_addresses.lua` (P1 base 0xFF844E, P2 base 0xFF884E,
+# `pos_x` at +0x06). It must be explicit because MAME marks `ssf2t` as a clone
+# of `ssf2`, and the two games do not share a player-state layout.
+MANUAL_RULES = {
+    "ssf2t": {
+        "p1": {"p1x": 0xFF8454, "p2x": 0xFF8854, "width": 2, "cmp": "ge"},
+        "p2": {"p1x": 0xFF8454, "p2x": 0xFF8854, "width": 2, "cmp": "lt"},
+        "byteSwap": True,
+    },
+}
+
+# Regional names that share the parent's RAM layout but are not a direct MAME
+# clone chain (the Zero/Alpha titles and the Asian sets).
+ALIASES = {
+    "sfz": "sfa",
+    "sfzh": "sfa",
+    "sfz2al": "sfa2",
+    "sfz2alh": "sfa2",
+    "sfz3": "sfa3",
+    "sfz3j": "sfa3",
 }
 
 
@@ -471,13 +504,20 @@ def rule_addresses(rule):
             yield address
 
 
-def is_readable(game, rule):
+def family_for(game, rule):
+    """Return (ramMask, byteMode) for a rule, or None when the block is unknown."""
     addresses = list(rule_addresses(rule))
     if all(CPS_MIN <= address <= CPS_MAX for address in addresses):
-        return True
+        return (None, "word16")
     if game in NEOGEO_GAMES:
-        return all(NEOGEO_MIN <= address <= NEOGEO_MAX for address in addresses)
-    return False
+        if all(NEOGEO_MIN <= address <= NEOGEO_MAX for address in addresses):
+            return (None, "word16")
+        return None
+    if all(CPS3_MIN <= address <= CPS3_MAX for address in addresses):
+        return (None, "byte3")
+    if all(MIDWAY_WOLF_MIN <= address <= MIDWAY_WOLF_MAX for address in addresses):
+        return (MIDWAY_WOLF_MASK, "word16")
+    return None
 
 
 def build_rule(text, tables, player):
@@ -503,6 +543,11 @@ def main():
 
     games, skipped = {}, []
     for game in GAMES:
+        if game in MANUAL_RULES:
+            games[game] = MANUAL_RULES[game]
+            if args.verify:
+                print(f"{game:12} {MANUAL_RULES[game]}  (manual)")
+            continue
         text = load_source(game)
         if text is None:
             skipped.append((game, "no file"))
@@ -515,12 +560,26 @@ def main():
         if p1 is None or p2 is None:
             skipped.append((game, why1 or why2))
             continue
-        if not (is_readable(game, p1) and is_readable(game, p2)):
+        family = family_for(game, p1)
+        if family is None or family != family_for(game, p2):
             skipped.append((game, "RAM block not readable with the mask rule"))
             continue
-        games[game] = {"p1": p1, "p2": p2, "byteSwap": True}
+        ramMask, byteMode = family
+        entry = {"p1": p1, "p2": p2, "byteSwap": True}
+        if ramMask is not None:
+            entry["ramMask"] = ramMask
+        if byteMode != "word16":
+            entry["byteMode"] = byteMode
+        games[game] = entry
         if args.verify:
-            print(f"{game:12} p1={p1}  p2={p2}")
+            print(f"{game:12} p1={p1}  p2={p2}  mask={ramMask} mode={byteMode}")
+
+    # Add the regional names that are not a direct clone chain.
+    for alias, target in ALIASES.items():
+        if target in games and alias not in games:
+            games[alias] = games[target]
+            if args.verify:
+                print(f"{alias:12} -> {target}  (alias)")
 
     # Keep the hand-maintained console table if the file already exists. The
     # extractor only knows the arcade (FBNeo) addresses.
@@ -535,7 +594,7 @@ def main():
     payload = {
         "schemaVersion": 1,
         "source": "peon2/fbneo-training-mode (FBNeo Lua); RAM layout checked against the FBNeo libretro port",
-        "note": "addr/deref/table/xor/p1x/p2x are 68K CPU addresses of CPS1/CPS2 or NeoGeo games. The runtime masks them with (ramSize - 1), word-aligns the load, and reads the CPU byte from the dword by the address parity. Drivers whose exposed RAM block does not fit the mask rule are omitted.",
+        "note": "addr/deref/table/xor/p1x/p2x are CPU addresses of FBNeo CPS1/CPS2, CPS3, NeoGeo and Midway Wolf Unit games. The runtime masks them with (ramSize - 1) unless the entry sets ramMask, aligns the load, and reads the CPU byte from the dword according to byteMode. Drivers whose exposed RAM block does not fit these rules are omitted.",
         "arcade": dict(sorted(games.items())),
         "console": console,
     }
