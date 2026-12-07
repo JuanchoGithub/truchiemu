@@ -69,6 +69,11 @@ final class AdventureGuideMappingStore {
     }
 
     private func normalize(_ title: String) -> String {
+        Self.normalizedTitleKey(title)
+    }
+
+    /// Title normalization shared with the off-main library filter index.
+    nonisolated static func normalizedTitleKey(_ title: String) -> String {
         let result = title.lowercased()
             .replacingOccurrences(of: "the ", with: "")
             .replacingOccurrences(of: ": ", with: " ")
@@ -77,12 +82,9 @@ final class AdventureGuideMappingStore {
             .replacingOccurrences(of: "(", with: "")
             .replacingOccurrences(of: ")", with: "")
             .replacingOccurrences(of: "-", with: " ")
-        return collapseSpaces(result).trimmingCharacters(in: .whitespaces)
-    }
-
-    private func collapseSpaces(_ s: String) -> String {
         let regex = try! NSRegularExpression(pattern: " +")
-        let range = NSRange(s.startIndex..., in: s)
-        return regex.stringByReplacingMatches(in: s, range: range, withTemplate: " ")
+        let range = NSRange(result.startIndex..., in: result)
+        return regex.stringByReplacingMatches(in: result, range: range, withTemplate: " ")
+            .trimmingCharacters(in: .whitespaces)
     }
 }

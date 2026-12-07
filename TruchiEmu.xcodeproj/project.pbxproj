@@ -857,6 +857,7 @@
 		8A6465EC1B5DD1F8FDB9297D /* PSP.metal in Sources */ = {isa = PBXBuildFile; fileRef = 9C5D64D2262E657B3F007C98 /* PSP.metal */; };
 		8A6E0AB146F590BACFEEF9AD /* input_coreLabels_race.json in Resources */ = {isa = PBXBuildFile; fileRef = D256D164C12D4E02C237597C /* input_coreLabels_race.json */; };
 		8A89692E9243F45EFED94235 /* cbm2@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = FAFB350A3AC95B0CF056FE9C /* cbm2@132w.png */; };
+		8AC5E9BE0015076F95554F5D /* LibraryAvailabilityIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31B867403DD4419633591F4C /* LibraryAvailabilityIndex.swift */; };
 		8AEB9022A6AC780E97D92355 /* input_coreLabels_game_music_emu.json in Resources */ = {isa = PBXBuildFile; fileRef = 303E1FAF3550AD545FFB1426 /* input_coreLabels_game_music_emu.json */; };
 		8AFA68B6A9A7A57AEEC98138 /* fightdata_clayftrte.json in Resources */ = {isa = PBXBuildFile; fileRef = C46408098DD5D61F8651F8CE /* fightdata_clayftrte.json */; };
 		8B30C6965C0378F683FB437C /* input_coreOverrides_mame2010.json in Resources */ = {isa = PBXBuildFile; fileRef = 27B228925202DC495CE8144E /* input_coreOverrides_mame2010.json */; };
@@ -1914,6 +1915,7 @@
 		31496D3D05A64CD62A82B014 /* mgba_libretro_default.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = mgba_libretro_default.json; sourceTree = "<group>"; };
 		3163ABB66BACBA8035AE394E /* fightdata_sfex2.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_sfex2.json; sourceTree = "<group>"; };
 		3187FDD6F1C85081A49EC325 /* WiiIRSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiiIRSettings.swift; sourceTree = "<group>"; };
+		31B867403DD4419633591F4C /* LibraryAvailabilityIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryAvailabilityIndex.swift; sourceTree = "<group>"; };
 		31D8741D997FF36BBFE4899B /* fightdata_samsho5.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_samsho5.json; sourceTree = "<group>"; };
 		321625E5E8578C0DDF915565 /* Nintendo - Nintendo DS.dat */ = {isa = PBXFileReference; path = "Nintendo - Nintendo DS.dat"; sourceTree = "<group>"; };
 		322868EC58C4A5292280FAFC /* GameToolbarPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameToolbarPresentation.swift; sourceTree = "<group>"; };
@@ -3514,6 +3516,7 @@
 				F94B1536361C39252F23DE3C /* HoloPatternStore.swift */,
 				3106E014AE1B506B650D96BA /* HoloSaliencyService.swift */,
 				655A4E06046E79930EEE2443 /* LibraryAutomationCoordinator.swift */,
+				31B867403DD4419633591F4C /* LibraryAvailabilityIndex.swift */,
 				74CFAC41E5B9AA4EA8FB06A2 /* ListPerfAuditRunner.swift */,
 				69D9AA6C0F86F84024721276 /* ManualGameMatchService.swift */,
 				930A7FE7A4D56153499E8A64 /* ROMLibrary.swift */,
@@ -7142,6 +7145,7 @@
 				A88B029EDF9B982AD0A805D9 /* LibraryAnimations.swift in Sources */,
 				3656513EF77EA1509892ECEB /* LibraryAtmosphere.swift in Sources */,
 				E51CDE2C230FBBFE9AA8A980 /* LibraryAutomationCoordinator.swift in Sources */,
+				8AC5E9BE0015076F95554F5D /* LibraryAvailabilityIndex.swift in Sources */,
 				071BE304A3EEFDA17AAFB3D4 /* LibraryBackupService.swift in Sources */,
 				07D9332E2C26192A6C5467FA /* LibraryChip.swift in Sources */,
 				93B7595E2AF4B00993988F86 /* LibraryDeckComponents.swift in Sources */,
