@@ -254,6 +254,13 @@ struct LibraryGridView: View {
     @State private var selectedGenres: Set<String> = []
     @State private var showGenrePicker: Bool = false
     @State private var showOtherFilters: Bool = false
+    // Rows shown in the "Other" popover, frozen while it is open. A macOS
+    // popover repositions its window when the content height changes, which
+    // slides the rows under a still pointer. A constant list keeps every row
+    // exactly where the user clicked it. nil means "not open".
+    @State private var otherFrozenPills: [FilterPill]? = nil
+    @State private var otherFrozenExcludedSorts: Set<LibrarySortOrder> = []
+    @State private var otherFrozenBadgeCount: Int = 0
     @State private var genreClearHovered = false
     @State private var clearChipHovered = false
     @State private var showPillEditor: Bool = false
@@ -2374,6 +2381,19 @@ struct LibraryGridView: View {
         // from the bar entirely (user choice, editable via Edit…).
         let hiddenPills: [FilterPill] = candidates.filter { !visiblePillSet.contains($0) }
 
+        // While the "Other" popover is open its rows are frozen. The popover
+        // window re-centers (and can flip) when its content height changes, so
+        // appending the pill that the main row pushed out would move the list
+        // under the pointer and leave the hover highlight on a neighbour. The
+        // pushed-out pill joins this list on the next open, in its configured
+        // place; meanwhile the row the user clicked stays put and can be
+        // toggled without moving the mouse.
+        let isOtherFrozen = otherFrozenPills != nil
+        let popoverPills: [FilterPill] = otherFrozenPills ?? hiddenPills
+        let popoverExcludedSorts: Set<LibrarySortOrder> = isOtherFrozen
+            ? otherFrozenExcludedSorts
+            : (promotedSorts.contains(.lastAdded) ? [.lastAdded] : [])
+
         let otherActiveFilterCount = hiddenPills.reduce(0) { acc, pill in
             guard case .filter(let opt) = pill else { return acc }
             return acc + (activeFilters.contains(opt.rawValue) ? 1 : 0)
@@ -2386,6 +2406,9 @@ struct LibraryGridView: View {
             && !visiblePillSet.contains(lastAddedPill)
         let otherBadgeCount = otherActiveFilterCount + otherActiveSortCount
             + (otherSortActive ? 1 : 0)
+        // Keep the chip itself stable while its popover is open: a changing
+        // badge would move the popover anchor under the pointer.
+        let shownOtherBadgeCount = isOtherFrozen ? otherFrozenBadgeCount : otherBadgeCount
 
         let commitSort: (LibrarySortOrder, Bool) -> Void = { order, asc in
             if order == .name || !promotedSorts.contains(order) {
@@ -2446,17 +2469,17 @@ struct LibraryGridView: View {
             }
 
             // Other button.
-            otherChip(badgeCount: otherBadgeCount)
+            otherChip(badgeCount: shownOtherBadgeCount)
             .popover(isPresented: $showOtherFilters) {
                 OtherFiltersPopover(
-                    pills: hiddenPills,
+                    pills: popoverPills,
                     activeFilters: $activeFilters,
                     onToggle: { option in
                         toggleFilter(option)
                     },
                     sortOrder: $sortOrder,
                     sortAscending: $sortAscending,
-                    excludedSortOrders: promotedSorts.contains(.lastAdded) ? [.lastAdded] : [],
+                    excludedSortOrders: popoverExcludedSorts,
                     onCommit: commitPromotedSort
                 )
                 .gamepadDismissable { showOtherFilters = false }
@@ -2501,6 +2524,17 @@ struct LibraryGridView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(alignment: .leading) { measurementRow }
         .onPreferenceChange(PillWidthKey.self) { pillWidths = $0 }
+        .onChange(of: showOtherFilters) { _, isOpen in
+            if isOpen {
+                otherFrozenPills = hiddenPills
+                otherFrozenExcludedSorts = promotedSorts.contains(.lastAdded) ? [.lastAdded] : []
+                otherFrozenBadgeCount = otherBadgeCount
+            } else {
+                otherFrozenPills = nil
+                otherFrozenExcludedSorts = []
+                otherFrozenBadgeCount = 0
+            }
+        }
         .sheet(isPresented: $showPillEditor) {
             FilterPillSettingsSheet()
         }
