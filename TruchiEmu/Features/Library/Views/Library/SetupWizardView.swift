@@ -1007,41 +1007,53 @@ extension SetupWizardView {
             }
 
             VStack(alignment: .leading, spacing: 16) {
-                metadataSourceRow(
-                    icon: "antenna.radiowaves.left.and.right",
+                MetadataSourceRowView(
+                    source: .screenScraper,
                     title: loc.localized("metadata.source.screenScraper"),
-                    isOn: $wizard.metadataScreenScraperEnabled
+                    icon: "antenna.radiowaves.left.and.right",
+                    isOn: $wizard.metadataScreenScraperEnabled,
+                    input: MetadataKeyTestInput(screenScraperAccount: wizard.metadataScreenScraperAccount,
+                                               screenScraperPassword: wizard.metadataScreenScraperPassword),
+                    save: { wizard.saveMetadataKeys() }
                 ) {
-                    TextField(loc.localized("metadata.source.screenScraperKey"),
-                              text: $wizard.metadataScreenScraperKey)
+                    TextField(loc.localized("metadata.source.screenScraperAccount"),
+                              text: $wizard.metadataScreenScraperAccount)
                         .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled()
+                    SecureField(loc.localized("metadata.source.screenScraperPassword"),
+                                text: $wizard.metadataScreenScraperPassword)
+                        .textFieldStyle(.roundedBorder)
                 }
 
                 Divider()
 
-                metadataSourceRow(
-                    icon: "gamecontroller",
+                MetadataSourceRowView(
+                    source: .igdb,
                     title: loc.localized("metadata.source.igdb"),
-                    isOn: $wizard.metadataIGDBEnabled
+                    icon: "gamecontroller",
+                    isOn: $wizard.metadataIGDBEnabled,
+                    input: MetadataKeyTestInput(igdbClientID: wizard.metadataIGDBClientID,
+                                               igdbClientSecret: wizard.metadataIGDBClientSecret),
+                    save: { wizard.saveMetadataKeys() }
                 ) {
-                    VStack(spacing: 8) {
-                        TextField(loc.localized("metadata.source.igdbClientID"),
-                                  text: $wizard.metadataIGDBClientID)
-                            .textFieldStyle(.roundedBorder)
-                            .autocorrectionDisabled()
-                        SecureField(loc.localized("metadata.source.igdbClientSecret"),
-                                    text: $wizard.metadataIGDBClientSecret)
-                            .textFieldStyle(.roundedBorder)
-                    }
+                    TextField(loc.localized("metadata.source.igdbClientID"),
+                              text: $wizard.metadataIGDBClientID)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                    SecureField(loc.localized("metadata.source.igdbClientSecret"),
+                                text: $wizard.metadataIGDBClientSecret)
+                        .textFieldStyle(.roundedBorder)
                 }
 
                 Divider()
 
-                metadataSourceRow(
-                    icon: "square.grid.2x2",
+                MetadataSourceRowView(
+                    source: .theGamesDB,
                     title: loc.localized("metadata.source.theGamesDB"),
-                    isOn: $wizard.metadataTheGamesDBEnabled
+                    icon: "square.grid.2x2",
+                    isOn: $wizard.metadataTheGamesDBEnabled,
+                    input: MetadataKeyTestInput(theGamesDBKey: wizard.metadataTheGamesDBKey),
+                    save: { wizard.saveMetadataKeys() }
                 ) {
                     SecureField(loc.localized("metadata.source.theGamesDBKey"),
                                 text: $wizard.metadataTheGamesDBKey)
@@ -1050,10 +1062,13 @@ extension SetupWizardView {
 
                 Divider()
 
-                metadataSourceRow(
-                    icon: "shippingbox",
+                MetadataSourceRowView(
+                    source: .mobyGames,
                     title: loc.localized("metadata.source.mobyGames"),
-                    isOn: $wizard.metadataMobyGamesEnabled
+                    icon: "shippingbox",
+                    isOn: $wizard.metadataMobyGamesEnabled,
+                    input: MetadataKeyTestInput(mobyGamesKey: wizard.metadataMobyGamesKey),
+                    save: { wizard.saveMetadataKeys() }
                 ) {
                     SecureField(loc.localized("metadata.source.mobyGamesKey"),
                                 text: $wizard.metadataMobyGamesKey)
@@ -1062,14 +1077,59 @@ extension SetupWizardView {
 
                 Divider()
 
-                metadataSourceRow(
-                    icon: "globe",
+                MetadataSourceRowView(
+                    source: .wikidata,
                     title: loc.localized("metadata.source.wikidata"),
+                    icon: "globe",
                     isOn: $wizard.metadataWikidataEnabled
                 ) {
                     Text(loc.localized("metadata.source.wikidataNote"))
                         .font(.caption)
                         .foregroundColor(AppColors.textSecondary(colorScheme))
+                }
+
+                Divider()
+
+                MetadataSourceRowView(
+                    source: .retroAchievements,
+                    title: loc.localized("metadata.source.retroAchievements"),
+                    icon: "trophy",
+                    input: MetadataKeyTestInput(retroAchievementsUsername: wizard.achievementsUsername,
+                                               retroAchievementsWebAPIKey: wizard.achievementsWebApiKey)
+                ) {
+                    Text(loc.localized("metadata.source.retroAchievementsNote"))
+                        .font(.caption)
+                        .foregroundColor(AppColors.textSecondary(colorScheme))
+                }
+
+                Divider()
+
+                MetadataSourceRowView(
+                    source: .launchbox,
+                    title: loc.localized("metadata.source.launchbox"),
+                    icon: "archivebox"
+                ) {
+                    EmptyView()
+                }
+
+                Divider()
+
+                MetadataSourceRowView(
+                    source: .libretro,
+                    title: loc.localized("metadata.source.libretro"),
+                    icon: "cylinder.split.1x2"
+                ) {
+                    EmptyView()
+                }
+
+                Divider()
+
+                MetadataSourceRowView(
+                    source: .mame,
+                    title: loc.localized("metadata.source.mame"),
+                    icon: "arcade"
+                ) {
+                    EmptyView()
                 }
             }
             .padding(12)
@@ -1080,32 +1140,6 @@ extension SetupWizardView {
                 .font(.caption)
                 .foregroundColor(AppColors.textSecondary(colorScheme))
         }
-    }
-
-    /// One metadata source. The row has the name of the source, the on/off
-    /// switch, and the key field of the source.
-    private func metadataSourceRow<Content: View>(
-        icon: String,
-        title: String,
-        isOn: Binding<Bool>,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .frame(width: 24)
-                    .foregroundColor(.primary)
-                Text(title)
-                    .fontWeight(.medium)
-                Spacer()
-                Toggle("", isOn: isOn)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .tint(AppColors.brandAccentSecondary)
-            }
-            content()
-        }
-        .padding(.leading, 8)
     }
 }
 

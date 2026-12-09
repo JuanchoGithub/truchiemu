@@ -13,7 +13,8 @@ enum MetadataCredentials {
         static let igdbClientSecret = "metadata_igdb_client_secret"
         static let theGamesDBKey = "metadata_thegamesdb_api_key"
         static let mobyGamesKey = "metadata_mobygames_api_key"
-        static let screenScraperKey = "metadata_screenscraper_api_key"
+        static let screenScraperAccount = "metadata_screenscraper_account"
+        static let screenScraperPassword = "metadata_screenscraper_password"
     }
 
     // MARK: - IGDB
@@ -61,23 +62,39 @@ enum MetadataCredentials {
 
     // MARK: - ScreenScraper
 
-    /// The API key of ScreenScraper. The account name and the password of the
-    /// Box Art service also work.
-    static var screenScraperKey: String {
-        get { AppSettings.getString(Key.screenScraperKey, defaultValue: "") ?? "" }
-        set { AppSettings.setString(Key.screenScraperKey, value: newValue) }
+    /// The name of the ScreenScraper account.
+    ///
+    /// The service has no key for a user. The user gives the name of the
+    /// account and the password.
+    static var screenScraperAccountName: String {
+        get { AppSettings.getString(Key.screenScraperAccount, defaultValue: "") ?? "" }
+        set { AppSettings.setString(Key.screenScraperAccount, value: newValue) }
+    }
+
+    /// The password of the ScreenScraper account.
+    static var screenScraperAccountPassword: String {
+        get { AppSettings.getString(Key.screenScraperPassword, defaultValue: "") ?? "" }
+        set { AppSettings.setString(Key.screenScraperPassword, value: newValue) }
     }
 
     /// True when the user gave the app a ScreenScraper account.
     @MainActor
     static var hasScreenScraperCredentials: Bool {
-        if !screenScraperKey.trimmingCharacters(in: .whitespaces).isEmpty { return true }
-        return screenScraperAccount != nil
+        screenScraperAccount != nil
     }
 
-    /// The account of ScreenScraper. The value comes from the Box Art service.
+    /// The account of ScreenScraper.
+    ///
+    /// The method uses the account of the metadata page. The method falls back
+    /// to the account of the Box Art service.
     @MainActor
     static var screenScraperAccount: (username: String, password: String)? {
+        let name = screenScraperAccountName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty {
+            guard !screenScraperAccountPassword.isEmpty else { return nil }
+            return (name, screenScraperAccountPassword)
+        }
+
         let credentials = BoxArtService.shared.credentials
         guard let credentials,
               !credentials.username.isEmpty,

@@ -147,7 +147,8 @@ final class SetupWizardState: ObservableObject {
     @Published var metadataTheGamesDBEnabled: Bool = false
     @Published var metadataMobyGamesEnabled: Bool = false
     @Published var metadataWikidataEnabled: Bool = false
-    @Published var metadataScreenScraperKey: String = ""
+    @Published var metadataScreenScraperAccount: String = ""
+    @Published var metadataScreenScraperPassword: String = ""
     @Published var metadataIGDBClientID: String = ""
     @Published var metadataIGDBClientSecret: String = ""
     @Published var metadataTheGamesDBKey: String = ""
@@ -242,7 +243,8 @@ final class SetupWizardState: ObservableObject {
         metadataTheGamesDBEnabled = MetadataSourceSettings.isEnabled(.theGamesDB)
         metadataMobyGamesEnabled = MetadataSourceSettings.isEnabled(.mobyGames)
         metadataWikidataEnabled = MetadataSourceSettings.isEnabled(.wikidata)
-        metadataScreenScraperKey = MetadataCredentials.screenScraperKey
+        metadataScreenScraperAccount = MetadataCredentials.screenScraperAccountName
+        metadataScreenScraperPassword = MetadataCredentials.screenScraperAccountPassword
         metadataIGDBClientID = MetadataCredentials.igdbClientID
         metadataIGDBClientSecret = MetadataCredentials.igdbClientSecret
         metadataTheGamesDBKey = MetadataCredentials.theGamesDBKey
@@ -429,17 +431,27 @@ final class SetupWizardState: ObservableObject {
     /// The method writes the keys with `AppSettings`. A source without a key
     /// stays off, so the app never sends a request that the server rejects.
     func saveMetadataSources() {
-        MetadataCredentials.screenScraperKey = metadataScreenScraperKey
-        MetadataCredentials.igdbClientID = metadataIGDBClientID
-        MetadataCredentials.igdbClientSecret = metadataIGDBClientSecret
-        MetadataCredentials.theGamesDBKey = metadataTheGamesDBKey
-        MetadataCredentials.mobyGamesKey = metadataMobyGamesKey
+        saveMetadataKeys()
 
         MetadataSourceSettings.setEnabled(metadataScreenScraperEnabled, for: .screenScraper)
         MetadataSourceSettings.setEnabled(metadataIGDBEnabled, for: .igdb)
         MetadataSourceSettings.setEnabled(metadataTheGamesDBEnabled, for: .theGamesDB)
         MetadataSourceSettings.setEnabled(metadataMobyGamesEnabled, for: .mobyGames)
         MetadataSourceSettings.setEnabled(metadataWikidataEnabled, for: .wikidata)
+    }
+
+    /// Saves the keys of the metadata sources.
+    ///
+    /// The method writes only the keys. The method changes no switch. The
+    /// test of a key uses this method, so the test and the app use the same
+    /// values.
+    func saveMetadataKeys() {
+        MetadataCredentials.screenScraperAccountName = metadataScreenScraperAccount
+        MetadataCredentials.screenScraperAccountPassword = metadataScreenScraperPassword
+        MetadataCredentials.igdbClientID = metadataIGDBClientID
+        MetadataCredentials.igdbClientSecret = metadataIGDBClientSecret
+        MetadataCredentials.theGamesDBKey = metadataTheGamesDBKey
+        MetadataCredentials.mobyGamesKey = metadataMobyGamesKey
     }
 
     // MARK: - List of summary items for completion step

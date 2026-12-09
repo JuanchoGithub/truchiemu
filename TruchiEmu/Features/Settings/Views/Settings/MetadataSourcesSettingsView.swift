@@ -25,7 +25,8 @@ struct MetadataSourcesSettingsView: View {
     @State private var igdbClientSecret = ""
     @State private var theGamesDBKey = ""
     @State private var mobyGamesKey = ""
-    @State private var screenScraperKey = ""
+    @State private var screenScraperAccount = ""
+    @State private var screenScraperPassword = ""
     @State private var onlyMissing = true
     @State private var report = MetadataQualityReport()
 
@@ -118,7 +119,8 @@ struct MetadataSourcesSettingsView: View {
             igdbClientSecret = MetadataCredentials.igdbClientSecret
             theGamesDBKey = MetadataCredentials.theGamesDBKey
             mobyGamesKey = MetadataCredentials.mobyGamesKey
-            screenScraperKey = MetadataCredentials.screenScraperKey
+            screenScraperAccount = MetadataCredentials.screenScraperAccountName
+            screenScraperPassword = MetadataCredentials.screenScraperAccountPassword
             refreshReport()
         }
     }
@@ -126,47 +128,140 @@ struct MetadataSourcesSettingsView: View {
     // MARK: - Sources
 
     private var sourceRows: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            Toggle(loc.localized("metadata.source.screenScraper"), isOn: sourceBinding(.screenScraper))
-            TextField(loc.localized("metadata.source.screenScraperKey"), text: $screenScraperKey)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { MetadataCredentials.screenScraperKey = screenScraperKey }
+        VStack(alignment: .leading, spacing: AppSpacing.xl2) {
+            MetadataSourceRowView(
+                source: .screenScraper,
+                title: loc.localized("metadata.source.screenScraper"),
+                icon: "antenna.radiowaves.left.and.right",
+                isOn: sourceBinding(.screenScraper),
+                input: MetadataKeyTestInput(screenScraperAccount: screenScraperAccount,
+                                           screenScraperPassword: screenScraperPassword),
+                save: { saveKeys() }
+            ) {
+                TextField(loc.localized("metadata.source.screenScraperAccount"), text: $screenScraperAccount)
+                    .textFieldStyle(.roundedBorder)
+                SecureField(loc.localized("metadata.source.screenScraperPassword"), text: $screenScraperPassword)
+                    .textFieldStyle(.roundedBorder)
+            }
 
-            Toggle(loc.localized("metadata.source.igdb"), isOn: sourceBinding(.igdb))
-            TextField(loc.localized("metadata.source.igdbClientID"), text: $igdbClientID)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { MetadataCredentials.igdbClientID = igdbClientID }
-            SecureField(loc.localized("metadata.source.igdbClientSecret"), text: $igdbClientSecret)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { MetadataCredentials.igdbClientSecret = igdbClientSecret }
+            Divider()
 
-            Toggle(loc.localized("metadata.source.theGamesDB"), isOn: sourceBinding(.theGamesDB))
-            SecureField(loc.localized("metadata.source.theGamesDBKey"), text: $theGamesDBKey)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { MetadataCredentials.theGamesDBKey = theGamesDBKey }
+            MetadataSourceRowView(
+                source: .igdb,
+                title: loc.localized("metadata.source.igdb"),
+                icon: "gamecontroller",
+                isOn: sourceBinding(.igdb),
+                input: MetadataKeyTestInput(igdbClientID: igdbClientID,
+                                           igdbClientSecret: igdbClientSecret),
+                save: { saveKeys() }
+            ) {
+                TextField(loc.localized("metadata.source.igdbClientID"), text: $igdbClientID)
+                    .textFieldStyle(.roundedBorder)
+                SecureField(loc.localized("metadata.source.igdbClientSecret"), text: $igdbClientSecret)
+                    .textFieldStyle(.roundedBorder)
+            }
 
-            Toggle(loc.localized("metadata.source.mobyGames"), isOn: sourceBinding(.mobyGames))
-            SecureField(loc.localized("metadata.source.mobyGamesKey"), text: $mobyGamesKey)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { MetadataCredentials.mobyGamesKey = mobyGamesKey }
+            Divider()
 
-            Toggle(loc.localized("metadata.source.wikidata"), isOn: sourceBinding(.wikidata))
-            Text(loc.localized("metadata.source.wikidataNote"))
-                .font(.caption)
-                .foregroundStyle(AppColors.textTertiary(colorScheme))
+            MetadataSourceRowView(
+                source: .theGamesDB,
+                title: loc.localized("metadata.source.theGamesDB"),
+                icon: "square.grid.2x2",
+                isOn: sourceBinding(.theGamesDB),
+                input: MetadataKeyTestInput(theGamesDBKey: theGamesDBKey),
+                save: { saveKeys() }
+            ) {
+                SecureField(loc.localized("metadata.source.theGamesDBKey"), text: $theGamesDBKey)
+                    .textFieldStyle(.roundedBorder)
+            }
+
+            Divider()
+
+            MetadataSourceRowView(
+                source: .mobyGames,
+                title: loc.localized("metadata.source.mobyGames"),
+                icon: "shippingbox",
+                isOn: sourceBinding(.mobyGames),
+                input: MetadataKeyTestInput(mobyGamesKey: mobyGamesKey),
+                save: { saveKeys() }
+            ) {
+                SecureField(loc.localized("metadata.source.mobyGamesKey"), text: $mobyGamesKey)
+                    .textFieldStyle(.roundedBorder)
+            }
+
+            Divider()
+
+            MetadataSourceRowView(
+                source: .wikidata,
+                title: loc.localized("metadata.source.wikidata"),
+                icon: "globe",
+                isOn: sourceBinding(.wikidata)
+            ) {
+                Text(loc.localized("metadata.source.wikidataNote"))
+                    .font(.caption)
+                    .foregroundStyle(AppColors.textTertiary(colorScheme))
+            }
+
+            Divider()
+
+            MetadataSourceRowView(
+                source: .retroAchievements,
+                title: loc.localized("metadata.source.retroAchievements"),
+                icon: "trophy"
+            ) {
+                Text(loc.localized("metadata.source.retroAchievementsNote"))
+                    .font(.caption)
+                    .foregroundStyle(AppColors.textTertiary(colorScheme))
+            }
+
+            Divider()
+
+            MetadataSourceRowView(
+                source: .launchbox,
+                title: loc.localized("metadata.source.launchbox"),
+                icon: "archivebox"
+            ) {
+                EmptyView()
+            }
+
+            Divider()
+
+            MetadataSourceRowView(
+                source: .libretro,
+                title: loc.localized("metadata.source.libretro"),
+                icon: "cylinder.split.1x2"
+            ) {
+                EmptyView()
+            }
+
+            Divider()
+
+            MetadataSourceRowView(
+                source: .mame,
+                title: loc.localized("metadata.source.mame"),
+                icon: "arcade"
+            ) {
+                EmptyView()
+            }
 
             SettingsActionButton(loc.localized("metadata.keys.save")) {
-                MetadataCredentials.igdbClientID = igdbClientID
-                MetadataCredentials.igdbClientSecret = igdbClientSecret
-                MetadataCredentials.theGamesDBKey = theGamesDBKey
-                MetadataCredentials.mobyGamesKey = mobyGamesKey
-                MetadataCredentials.screenScraperKey = screenScraperKey
+                saveKeys()
             }
 
             Text(loc.localized("metadata.keys.note"))
                 .font(.caption)
                 .foregroundStyle(AppColors.textTertiary(colorScheme))
         }
+    }
+
+    /// Writes the keys of the sources into the settings.
+    private func saveKeys() {
+        MetadataCredentials.igdbClientID = igdbClientID
+        MetadataCredentials.igdbClientSecret = igdbClientSecret
+        MetadataCredentials.theGamesDBKey = theGamesDBKey
+        MetadataCredentials.mobyGamesKey = mobyGamesKey
+        MetadataCredentials.screenScraperAccountName = screenScraperAccount
+        MetadataCredentials.screenScraperAccountPassword = screenScraperPassword
     }
 
     private func sourceBinding(_ source: MetadataSourceID) -> Binding<Bool> {

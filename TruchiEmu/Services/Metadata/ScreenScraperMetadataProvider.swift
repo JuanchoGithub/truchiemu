@@ -3,8 +3,9 @@ import Foundation
 /// Reads the metadata of a game from ScreenScraper.
 ///
 /// The service needs a member account. The provider uses the account of the
-/// Box Art service. The provider sends one request per game and waits for the
-/// rate limiter before every request.
+/// metadata page. It falls back to the account of the Box Art service. The
+/// provider sends one request per game and waits for the rate limiter before
+/// every request.
 @MainActor
 final class ScreenScraperMetadataProvider: MetadataProvider {
     static let shared = ScreenScraperMetadataProvider()

@@ -14,29 +14,52 @@ actor IGDBAuth {
     init() {}
 
     /// True when the user gave the app a client ID and a client secret.
-    nonisolated var isConfigured: Bool {
-        MetadataCredentials.hasIGDBCredentials
+    var isConfigured: Bool {
+        get async {
+            await MainActor.run { MetadataCredentials.hasIGDBCredentials }
+        }
     }
 
     /// The access token. The method asks for a new token when the old token
     /// is close to the end of its life.
-    func accessToken() async throws -> String {
-        guard MetadataCredentials.hasIGDBCredentials else {
+    ///
+    /// The method can use other values than the saved ones. The method does
+    /// not keep a token of other values, because the token belongs to the
+    /// client ID of the saved values.
+    func accessToken(clientID: String? = nil,
+                     clientSecret: String? = nil,
+                     forceRefresh: Bool = false) async throws -> String {
+        // The settings live on the main actor. The method reads them there.
+        let saved = await MainActor.run {
+            (MetadataCredentials.igdbClientID, MetadataCredentials.igdbClientSecret)
+        }
+        let id = (clientID ?? saved.0)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let secret = (clientSecret ?? saved.1)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty, !secret.isEmpty else {
             throw IGDBAuthError.noCredentials
         }
-        if let token, tokenExpiry.timeIntervalSinceNow > 300 {
+
+        // Only the saved values may use the cached token.
+        let useCache = clientID == nil && clientSecret == nil
+        if useCache, !forceRefresh, let token, tokenExpiry.timeIntervalSinceNow > 300 {
             return token
         }
 
+        // The service asks for a POST request with the values in the body.
         var components = URLComponents(string: "https://id.twitch.tv/oauth2/token")!
         components.queryItems = [
-            URLQueryItem(name: "client_id", value: MetadataCredentials.igdbClientID),
-            URLQueryItem(name: "client_secret", value: MetadataCredentials.igdbClientSecret),
+            URLQueryItem(name: "client_id", value: id),
+            URLQueryItem(name: "client_secret", value: secret),
             URLQueryItem(name: "grant_type", value: "client_credentials")
         ]
-        guard let url = components.url else { throw IGDBAuthError.noToken }
+        var request = URLRequest(url: components.url!)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = components.percentEncodedQuery?.data(using: .utf8)
 
-        let (data, response) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -45,8 +68,10 @@ actor IGDBAuth {
         else { throw IGDBAuthError.noToken }
 
         let lifetime = (json["expires_in"] as? Double) ?? 3600
-        token = newToken
-        tokenExpiry = Date().addingTimeInterval(lifetime)
+        if useCache {
+            token = newToken
+            tokenExpiry = Date().addingTimeInterval(lifetime)
+        }
         return newToken
     }
 }
