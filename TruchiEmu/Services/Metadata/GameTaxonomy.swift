@@ -34,14 +34,30 @@ enum GameTaxonomy {
     /// The level 2 name of a word from any source.
     ///
     /// A word that the tables do not know keeps its own name.
+    ///
+    /// Some entries of the tables point to a word that the tables also name.
+    /// The method follows the chain until the name does not change. The
+    /// method then always gives the same name for the same word.
     static func tier2(for word: String) -> String {
         let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return trimmed }
-        if let known = GenrePresetTables.detailedMappings[trimmed] { return known }
-        if let known = GenrePresetTables.detailedMappings[trimmed.lowercased()] { return known }
-        if let known = sourceMappings[trimmed] { return known }
-        if let known = sourceMappings[trimmed.lowercased()] { return known }
-        return trimmed
+        var current = trimmed
+        // The limit stops the method when the tables hold a cycle.
+        for _ in 0..<4 {
+            let next = mappedTier2(current)
+            guard next != current else { return current }
+            current = next
+        }
+        return current
+    }
+
+    /// The level 2 name of a word. The method does not follow a chain.
+    private static func mappedTier2(_ word: String) -> String {
+        if let known = GenrePresetTables.detailedMappings[word] { return known }
+        if let known = GenrePresetTables.detailedMappings[word.lowercased()] { return known }
+        if let known = sourceMappings[word] { return known }
+        if let known = sourceMappings[word.lowercased()] { return known }
+        return word
     }
 
     /// The level 1 name of a level 2 name.

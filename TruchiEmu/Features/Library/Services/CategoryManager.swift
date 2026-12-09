@@ -339,7 +339,19 @@ class CategoryManager: ObservableObject {
               let saved = try? decoder.decode([GameCategory].self, from: data) else {
             return
         }
-        categories = saved.sorted { $0.sortOrder < $1.sortOrder }
+        // The shared taxonomy gives every source the same words. A category
+        // that holds the old name of a genre must use the new name. The rule
+        // keeps working for the categories of the earlier builds.
+        var loaded = saved
+        var didMigrate = false
+        for index in loaded.indices {
+            let migrated = loaded[index].smartGenres.map { GameTaxonomy.tier2(for: $0) }
+            guard migrated != loaded[index].smartGenres else { continue }
+            loaded[index].smartGenres = migrated
+            didMigrate = true
+        }
+        categories = loaded.sorted { $0.sortOrder < $1.sortOrder }
+        if didMigrate { saveCategories() }
     }
     
     private func saveCategories() {
