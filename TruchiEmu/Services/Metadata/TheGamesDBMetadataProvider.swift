@@ -1,0 +1,206 @@
+import Foundation
+
+/// Reads the metadata of a game from TheGamesDB.
+///
+/// The service needs an API key. The provider sends one request per game and
+/// waits for the rate limiter before every request. The provider reads the
+/// list of platforms once and keeps it in memory.
+@MainActor
+final class TheGamesDBMetadataProvider: MetadataProvider {
+    static let shared = TheGamesDBMetadataProvider()
+
+    let id = MetadataSourceID.theGamesDB
+
+    var isConfigured: Bool {
+        MetadataCredentials.hasTheGamesDBCredentials
+    }
+
+    private var platformMap: [String: Int] = [:]
+    private var platformMapLoaded = false
+
+    private init() {}
+
+    func fetch(for rom: ROM) async -> MetadataPatch? {
+        guard isConfigured else { return nil }
+        let name = rom.metadata?.title ?? rom.displayName
+        guard !name.isEmpty else { return nil }
+
+        await loadPlatformMapIfNeeded()
+
+        var components = URLComponents(string: "https://api.thegamesdb.net/v1/Games/ByGameName")!
+        var items = [
+            URLQueryItem(name: "apikey", value: MetadataCredentials.theGamesDBKey),
+            URLQueryItem(name: "name", value: name),
+            URLQueryItem(name: "fields", value: "players,publishers,genres,overview,rating,coop,developers")
+        ]
+        if let platform = platformMap[rom.systemID ?? ""] {
+            items.append(URLQueryItem(name: "filter[platform]", value: String(platform)))
+        }
+        components.queryItems = items
+
+        guard let url = components.url else { return nil }
+        guard await MetadataRateLimiter.shared.acquire(id) else { return nil }
+
+        do {
+            let (data, response) = try await URLSession.shared.data(from: url)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 429 || status == 403 {
+                await MetadataRateLimiter.shared.noteFailure(id, status: status)
+                return nil
+            }
+            guard (200..<300).contains(status) else {
+                await MetadataRateLimiter.shared.noteFailure(id, status: status)
+                return nil
+            }
+            await MetadataRateLimiter.shared.noteSuccess(id)
+
+            guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let payload = json["data"] as? [String: Any],
+                  let games = payload["games"] as? [[String: Any]],
+                  let game = games.first
+            else { return nil }
+            return Self.patch(from: game)
+        } catch {
+            await MetadataRateLimiter.shared.noteFailure(id)
+            return nil
+        }
+    }
+
+    // MARK: - Platform list
+
+    /// Reads the list of platforms once. The list gives the number of each
+    /// system.
+    private func loadPlatformMapIfNeeded() async {
+        guard !platformMapLoaded else { return }
+        platformMapLoaded = true
+
+        guard await MetadataRateLimiter.shared.acquire(id) else { return }
+        var components = URLComponents(string: "https://api.thegamesdb.net/v1/Platforms")!
+        components.queryItems = [URLQueryItem(name: "apikey", value: MetadataCredentials.theGamesDBKey)]
+        guard let url = components.url else { return }
+
+        guard let (data, response) = try? await URLSession.shared.data(from: url),
+              let status = (response as? HTTPURLResponse)?.statusCode,
+              (200..<300).contains(status),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let payload = json["data"] as? [String: Any],
+              let platforms = payload["platforms"] as? [String: Any]
+        else {
+            await MetadataRateLimiter.shared.noteFailure(id)
+            return
+        }
+        await MetadataRateLimiter.shared.noteSuccess(id)
+
+        var names: [String: Int] = [:]
+        for (_, item) in platforms {
+            guard let item = item as? [String: Any],
+                  let identifier = item["id"] as? Int,
+                  let name = item["name"] as? String else { continue }
+            names[Self.normalize(name)] = identifier
+        }
+
+        for (systemID, candidates) in Self.platformNames {
+            for candidate in candidates {
+                if let identifier = names[Self.normalize(candidate)] {
+                    platformMap[systemID] = identifier
+                    break
+                }
+            }
+        }
+    }
+
+    /// The names that the service may use for a system.
+    static let platformNames: [String: [String]] = [
+        "nes": ["Nintendo Entertainment System", "Nintendo Entertainment System (NES)"],
+        "snes": ["Super Nintendo Entertainment System", "SNES"],
+        "n64": ["Nintendo 64", "N64"],
+        "gb": ["Nintendo Game Boy", "Game Boy"],
+        "gbc": ["Nintendo Game Boy Color", "Game Boy Color"],
+        "gba": ["Nintendo Game Boy Advance", "Game Boy Advance"],
+        "nds": ["Nintendo DS", "Nintendo DS (NDS)"],
+        "3ds": ["Nintendo 3DS", "Nintendo 3DS (3DS)"],
+        "genesis": ["Sega Genesis", "Sega Mega Drive/Genesis", "Genesis"],
+        "megadrive": ["Sega Genesis", "Sega Mega Drive/Genesis"],
+        "sms": ["Sega Master System", "Master System"],
+        "gamegear": ["Sega Game Gear", "Game Gear"],
+        "saturn": ["Sega Saturn", "Saturn"],
+        "dreamcast": ["Sega Dreamcast", "Dreamcast"],
+        "sega32x": ["Sega 32X", "32X"],
+        "segacd": ["Sega CD", "Mega-CD"],
+        "psx": ["Sony PlayStation", "PlayStation"],
+        "ps2": ["Sony PlayStation 2", "PlayStation 2"],
+        "ps3": ["Sony PlayStation 3", "PlayStation 3"],
+        "psp": ["Sony PlayStation Portable", "PlayStation Portable"],
+        "psvita": ["Sony PlayStation Vita", "PlayStation Vita"],
+        "gc": ["Nintendo GameCube", "GameCube"],
+        "gamecube": ["Nintendo GameCube", "GameCube"],
+        "wii": ["Nintendo Wii", "Wii"],
+        "wiiu": ["Nintendo Wii U", "Wii U"],
+        "switch": ["Nintendo Switch", "Switch"],
+        "xbox": ["Microsoft Xbox", "Xbox"],
+        "xbox360": ["Microsoft Xbox 360", "Xbox 360"],
+        "atari2600": ["Atari 2600", "Atari Video Computer System"],
+        "atari5200": ["Atari 5200"],
+        "atari7800": ["Atari 7800", "Atari 7800 Pro"],
+        "lynx": ["Atari Lynx", "Lynx"],
+        "jaguar": ["Atari Jaguar", "Jaguar"],
+        "mame": ["Arcade", "Arcade"],
+        "fba": ["Arcade", "Arcade"],
+        "neogeo": ["SNK Neo Geo", "Neo Geo"],
+        "ngp": ["SNK Neo Geo Pocket", "Neo Geo Pocket"],
+        "ngpc": ["SNK Neo Geo Pocket Color", "Neo Geo Pocket Color"],
+        "wonderswan": ["Bandai WonderSwan", "WonderSwan"],
+        "wswanc": ["Bandai WonderSwan Color", "WonderSwan Color"],
+        "pce": ["NEC PC Engine", "PC Engine"],
+        "pcfx": ["NEC PC-FX", "PC-FX"],
+        "coleco": ["ColecoVision", "Coleco Vision"]
+    ]
+
+    /// The name of a platform with only letters and numbers.
+    static func normalize(_ name: String) -> String {
+        name.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
+    // MARK: - Mapping
+
+    /// Builds a patch from the game of the service.
+    static func patch(from game: [String: Any]) -> MetadataPatch {
+        var patch = MetadataPatch()
+
+        if let genres = game["genres"] as? [[String: Any]] {
+            let names = genres.compactMap { $0["name"] as? String }.filter { !$0.isEmpty }
+            if !names.isEmpty {
+                patch.genre = names.joined(separator: "; ")
+                if names.count > 1 {
+                    patch.subgenres = names.dropFirst().joined(separator: "; ")
+                }
+            }
+        }
+        if let players = game["players"] as? Int, players > 0 {
+            patch.players = players
+        }
+        if let overview = game["overview"] as? String {
+            patch.description = overview
+        }
+        if let coop = game["coop"] as? String {
+            patch.cooperative = (coop.lowercased() == "yes")
+        } else if let coop = game["coop"] as? Bool {
+            patch.cooperative = coop
+        }
+        if let releaseDate = game["release_date"] as? String, !releaseDate.isEmpty {
+            patch.releaseDate = releaseDate
+            patch.year = String(releaseDate.prefix(4))
+        }
+        if let rating = game["rating"] as? String, !rating.isEmpty {
+            patch.esrb = rating
+        }
+        if let developers = game["developers"] as? [[String: Any]] {
+            patch.developer = developers.compactMap { $0["name"] as? String }.first
+        }
+        if let publishers = game["publishers"] as? [[String: Any]] {
+            patch.publisher = publishers.compactMap { $0["name"] as? String }.first
+        }
+
+        return patch
+    }
+}

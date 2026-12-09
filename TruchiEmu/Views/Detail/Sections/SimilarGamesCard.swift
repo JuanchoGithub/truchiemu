@@ -154,10 +154,13 @@ private extension SimilarGameMatch.Reason {
     var localizationKey: String {
         switch self {
         case .genre: return "similarGames.reason.genre"
+        case .subgenre: return "similarGames.reason.subgenre"
+        case .tags: return "similarGames.reason.tags"
         case .developer: return "similarGames.reason.developer"
         case .series: return "similarGames.reason.series"
         case .publisher: return "similarGames.reason.publisher"
         case .year: return "similarGames.reason.year"
+        case .related: return "similarGames.reason.related"
         }
     }
 }

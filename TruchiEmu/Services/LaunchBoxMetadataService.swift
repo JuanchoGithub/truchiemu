@@ -145,8 +145,11 @@ final class LaunchBoxMetadataService: ObservableObject {
 
     func platformName(forSystemID systemID: String) -> String? {
         if let cached = platformNameCache[systemID] { return cached }
-        guard let map = loadCrossRef() else { return nil }
-        let result = map[systemID]
+        // The cross-reference file holds the name of the platform of every
+        // system. The file comes with the full database. Without the file,
+        // the name comes from the system table. Both names are the same.
+        let result = loadCrossRef()?[systemID]
+            ?? LaunchBoxPlatformMapper.launchBoxPlatformName(for: systemID)
         platformNameCache[systemID] = result
         return result
     }
@@ -168,6 +171,14 @@ final class LaunchBoxMetadataService: ObservableObject {
     private var hasPlatformFiles: Bool {
         let files = try? FileManager.default.contentsOfDirectory(at: platformsDir, includingPropertiesForKeys: nil)
         return files?.contains(where: { $0.pathExtension == "json" }) ?? false
+    }
+
+    /// True when the full database is already on the disk.
+    ///
+    /// The app downloads the full database only when the user asks for it. The
+    /// app reads the data that is already on the disk.
+    var hasLocalDatabase: Bool {
+        zipExists || hasPlatformFiles
     }
 
     // MARK: - Download
@@ -734,18 +745,29 @@ final class LaunchBoxMetadataService: ObservableObject {
         guard let match else { return false }
 
         var updated = rom
-        var meta = updated.metadata ?? ROMMetadata()
 
-        if meta.description?.isEmpty ?? true { meta.description = match.overview }
-        if meta.developer?.isEmpty ?? true { meta.developer = match.developer }
-        if meta.publisher?.isEmpty ?? true { meta.publisher = match.publisher }
-        if meta.genre?.isEmpty ?? true { meta.genre = match.genres }
-        if meta.releaseDate?.isEmpty ?? true { meta.releaseDate = match.releaseDate }
-        if meta.year?.isEmpty ?? true { meta.year = match.releaseYear }
-        if meta.esrbRating?.isEmpty ?? true { meta.esrbRating = match.esrb }
-        if !meta.cooperative { meta.cooperative = match.cooperative ?? false }
-
-        updated.metadata = meta
+        // The merge service keeps the value of the source with the high
+        // priority. It also stores the name of the source beside each value.
+        var patch = MetadataPatch()
+        patch.description = match.overview
+        patch.developer = match.developer
+        patch.publisher = match.publisher
+        patch.genre = match.genres
+        patch.releaseDate = match.releaseDate
+        patch.year = match.releaseYear
+        patch.esrb = match.esrb
+        patch.cooperative = match.cooperative
+        patch.players = match.maxPlayers
+        patch.rating = match.communityRating
+        if patch.year == nil, let releaseDate = match.releaseDate {
+            patch.year = String(releaseDate.prefix(4))
+        }
+        updated = MetadataMergeService.apply(
+            patch,
+            from: MetadataSourceID.launchbox,
+            to: updated,
+            overwrite: false
+        )
 
         var downloadedBoxArt = false
         if downloadBoxArt, !updated.hasBoxArt, let imageRef = boxArtRef(for: match) {

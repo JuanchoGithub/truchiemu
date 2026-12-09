@@ -35,7 +35,7 @@ struct SettingsView: View {
     enum Page: Hashable, Codable, RawRepresentable, Identifiable {
 
         var id: String { rawValue }
-        case general, saves, library, controllers, analogMouse, dosJoystick, boxArt, holo, gameToolbar, cheats, bezels, retroAchievements, genre, logging, moveList, hotkeys, timeMachine, perSystem, streaming, tvMode, help, about, reset, coreManager
+        case general, saves, library, controllers, analogMouse, dosJoystick, boxArt, holo, gameToolbar, cheats, bezels, retroAchievements, genre, logging, moveList, hotkeys, timeMachine, perSystem, streaming, tvMode, help, about, reset, coreManager, metadataSources
 
         var rawValue: String {
             switch self {
@@ -63,6 +63,7 @@ struct SettingsView: View {
             case .about: return "about"
             case .reset: return "reset"
             case .coreManager: return "coreManager"
+            case .metadataSources: return "metadataSources"
             }
         }
 
@@ -92,13 +93,14 @@ struct SettingsView: View {
             case "about": self = .about
             case "reset": self = .reset
             case "coreManager": self = .coreManager
+            case "metadataSources": self = .metadataSources
             default: return nil
             }
         }
 
         var sidebarSection: SidebarSection {
             switch self {
-            case .general, .saves, .boxArt, .holo, .gameToolbar, .bezels, .perSystem, .tvMode, .coreManager:
+            case .general, .saves, .boxArt, .holo, .gameToolbar, .bezels, .perSystem, .tvMode, .coreManager, .metadataSources:
                 return .general
             case .library, .controllers, .analogMouse, .dosJoystick, .hotkeys:
                 return .library
@@ -135,6 +137,7 @@ struct SettingsView: View {
             case .about: return "info.circle"
             case .reset: return "arrow.uturn.backward"
             case .coreManager: return "cpu.fill"
+            case .metadataSources: return "server.rack"
             }
         }
 
@@ -164,6 +167,7 @@ struct SettingsView: View {
             case .about: return LocalizationManager.shared.localized("settings.about")
             case .reset: return LocalizationManager.shared.localized("settings.reset.title")
             case .coreManager: return LocalizationManager.shared.localized("settings.coreManager")
+            case .metadataSources: return LocalizationManager.shared.localized("settings.metadataSources")
             }
         }
 
@@ -217,6 +221,8 @@ struct SettingsView: View {
                 return "reset restore defaults factory clear wipe"
             case .coreManager:
                 return "core cores manager installed update version systems delete all"
+            case .metadataSources:
+                return "metadata sources api keys screenScraper igdb twitch thegamesdb mobygames wikidata retroachievements launchbox enrichment genre series year players rating coverage report"
             }
         }
     }
@@ -236,7 +242,7 @@ struct SettingsView: View {
         .general, .saves, .boxArt, .holo, .gameToolbar, .bezels, .perSystem, .tvMode,
         .library, .controllers, .analogMouse, .dosJoystick, .hotkeys,
         .cheats, .retroAchievements, .moveList, .streaming, .genre, .timeMachine,
-        .logging, .reset, .help, .about, .coreManager
+        .metadataSources, .logging, .reset, .help, .about, .coreManager
     ]
 
     @State private var selectedPage: Page = .general
@@ -976,6 +982,7 @@ struct SettingsView: View {
             case .analogMouse: AnalogMouseSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
             case .dosJoystick: DOSJoystickSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
             case .boxArt: BoxArtSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
+            case .metadataSources: MetadataSourcesSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
             case .holo: HoloSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
             case .gameToolbar: ToolbarSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
             case .cheats:      CheatSettingsView(systemID: effectiveSystemID, searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)

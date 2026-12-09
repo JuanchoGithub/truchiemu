@@ -21,6 +21,20 @@ struct ROMMetadataRecord: Codable, Hashable, Sendable {
     var rating: Double?
     var cooperative: Bool?
     var esrbRating: String?
+    // Release date in ISO format (YYYY-MM-DD) when a source knows the day.
+    var releaseDate: String?
+    // Franchise or series name.
+    var series: String?
+    // Finer genre words under the main genre. The separator is "; ".
+    var subgenres: String?
+    // Game themes, modes, and sports. The separator is "; ".
+    var tags: String?
+    // The ID of the game in IGDB.
+    var igdbGameID: Int?
+    // IDs of related games. The key is the source.
+    var similarGameIDs: [String: [Int]]?
+    // The source of each metadata value.
+    var metadataSources: [String: String]?
     // Matches `ROM.thumbnailLookupSystemID` for Libretro CDN.
     var thumbnailLookupSystemID: String?
     // Whether this ROM has box art.
@@ -59,9 +73,16 @@ struct ROMMetadataRecord: Codable, Hashable, Sendable {
         genre = rom.metadata?.genre
         players = rom.metadata?.players
         description = rom.metadata?.description
-        // rating field removed from ROMMetadata
+        rating = rom.metadata?.rating
         cooperative = rom.metadata?.cooperative
         esrbRating = rom.metadata?.esrbRating
+        releaseDate = rom.metadata?.releaseDate
+        series = rom.metadata?.series
+        subgenres = rom.metadata?.subgenres
+        tags = rom.metadata?.tags
+        igdbGameID = rom.metadata?.igdbGameID
+        similarGameIDs = rom.metadata?.similarGameIDs
+        metadataSources = rom.metadata?.metadataSources
         thumbnailLookupSystemID = rom.thumbnailLookupSystemID
         hasBoxArt = rom.hasBoxArt
         titleScreenPath = nil
@@ -90,9 +111,16 @@ struct ROMMetadataRecord: Codable, Hashable, Sendable {
         if let genre { meta.genre = genre }
         if let players { meta.players = players }
         if let description { meta.description = description }
-        // rating field removed from ROMMetadata
+        if let rating { meta.rating = rating }
         if let cooperative { meta.cooperative = cooperative }
         if let esrbRating { meta.esrbRating = esrbRating }
+        if let releaseDate { meta.releaseDate = releaseDate }
+        if let series { meta.series = series }
+        if let subgenres { meta.subgenres = subgenres }
+        if let tags { meta.tags = tags }
+        if let igdbGameID { meta.igdbGameID = igdbGameID }
+        if let similarGameIDs { meta.similarGameIDs = similarGameIDs }
+        if let metadataSources { meta.metadataSources = metadataSources }
         if let userPlayerOverride { meta.userPlayerOverride = userPlayerOverride }
         if let hltbGameID { meta.hltbGameID = hltbGameID }
         if let hltbMatchedTitle { meta.hltbMatchedTitle = hltbMatchedTitle }
@@ -146,8 +174,24 @@ extension ROMMetadataEntry {
             hltbMainPlusExtrasHours: record.hltbMainPlusExtrasHours,
             hltbCompletionistHours: record.hltbCompletionistHours,
             hltbAllStylesHours: record.hltbAllStylesHours,
-            hltbLastNotFoundAt: record.hltbLastNotFoundAt
+            hltbLastNotFoundAt: record.hltbLastNotFoundAt,
+            releaseDate: record.releaseDate,
+            series: record.series,
+            subgenres: record.subgenres,
+            tags: record.tags,
+            igdbGameID: record.igdbGameID
         )
+        
+        if let ids = record.similarGameIDs,
+           let data = try? JSONEncoder().encode(ids),
+           let str = String(data: data, encoding: .utf8) {
+            entry.similarGameIDsJSON = str
+        }
+        if let sources = record.metadataSources,
+           let data = try? JSONEncoder().encode(sources),
+           let str = String(data: data, encoding: .utf8) {
+            entry.metadataSourcesJSON = str
+        }
         
         if !record.screenshotPaths.isEmpty,
            let data = try? JSONEncoder().encode(record.screenshotPaths),
@@ -183,6 +227,21 @@ extension ROMMetadataEntry {
         record.hltbCompletionistHours = hltbCompletionistHours
         record.hltbAllStylesHours = hltbAllStylesHours
         record.hltbLastNotFoundAt = hltbLastNotFoundAt
+        record.releaseDate = releaseDate
+        record.series = series
+        record.subgenres = subgenres
+        record.tags = tags
+        record.igdbGameID = igdbGameID
+        if let json = similarGameIDsJSON,
+           let data = json.data(using: .utf8),
+           let ids = try? JSONDecoder().decode([String: [Int]].self, from: data) {
+            record.similarGameIDs = ids
+        }
+        if let json = metadataSourcesJSON,
+           let data = json.data(using: .utf8),
+           let sources = try? JSONDecoder().decode([String: String].self, from: data) {
+            record.metadataSources = sources
+        }
         if let json = screenshotPathsJSON,
            let data = json.data(using: .utf8),
            let paths = try? JSONDecoder().decode([String].self, from: data) {
@@ -310,6 +369,21 @@ final class LibraryMetadataStore: ObservableObject {
         entry.rating = record.rating
         entry.cooperative = record.cooperative
         entry.esrbRating = record.esrbRating
+        entry.releaseDate = record.releaseDate
+        entry.series = record.series
+        entry.subgenres = record.subgenres
+        entry.tags = record.tags
+        entry.igdbGameID = record.igdbGameID
+        if let ids = record.similarGameIDs,
+           let data = try? JSONEncoder().encode(ids),
+           let str = String(data: data, encoding: .utf8) {
+            entry.similarGameIDsJSON = str
+        }
+        if let sources = record.metadataSources,
+           let data = try? JSONEncoder().encode(sources),
+           let str = String(data: data, encoding: .utf8) {
+            entry.metadataSourcesJSON = str
+        }
         entry.thumbnailSystemID = record.thumbnailLookupSystemID
         entry.hasBoxArt = record.hasBoxArt
         entry.titleScreenPath = record.titleScreenPath

@@ -21,8 +21,10 @@ final class SetupWizardState: ObservableObject {
         case achievementsSetup = 3
         // Phase 5: Streaming setup (conditional, only if selected)
         case streamingSetup = 4
-        // Phase 6: Completion
-        case completion = 5
+        // Phase 6: Metadata sources (the keys of the game databases)
+        case metadataSources = 5
+        // Phase 7: Completion
+        case completion = 6
         
         var title: String {
             switch self {
@@ -31,6 +33,7 @@ final class SetupWizardState: ObservableObject {
             case .featureCatalog: return "Optional Features"
             case .achievementsSetup: return "Achievements"
             case .streamingSetup: return "Streaming"
+            case .metadataSources: return "Metadata Sources"
             case .completion: return "You're All Set"
             }
         }
@@ -42,6 +45,7 @@ final class SetupWizardState: ObservableObject {
             case .featureCatalog: return "gearshape"
             case .achievementsSetup: return "trophy"
             case .streamingSetup: return "antenna.radiowaves.left.and.right"
+            case .metadataSources: return "server.rack"
             case .completion: return "checkmark.circle.fill"
             }
         }
@@ -53,6 +57,7 @@ final class SetupWizardState: ObservableObject {
             case .featureCatalog: return "wizard.step.featureCatalog"
             case .achievementsSetup: return "wizard.step.achievementsSetup"
             case .streamingSetup: return "wizard.step.streamingSetup"
+            case .metadataSources: return "wizard.step.metadataSources"
             case .completion: return "wizard.step.completion"
             }
         }
@@ -65,6 +70,7 @@ final class SetupWizardState: ObservableObject {
             case .featureCatalog: return true
             case .achievementsSetup: return true
             case .streamingSetup: return true
+            case .metadataSources: return true
             case .completion: return false
             }
         }
@@ -133,6 +139,19 @@ final class SetupWizardState: ObservableObject {
             }
         }
     }
+    
+    // Metadata sources. Each source has an on/off switch. Each source that
+    // needs a key has a key field.
+    @Published var metadataScreenScraperEnabled: Bool = false
+    @Published var metadataIGDBEnabled: Bool = false
+    @Published var metadataTheGamesDBEnabled: Bool = false
+    @Published var metadataMobyGamesEnabled: Bool = false
+    @Published var metadataWikidataEnabled: Bool = false
+    @Published var metadataScreenScraperKey: String = ""
+    @Published var metadataIGDBClientID: String = ""
+    @Published var metadataIGDBClientSecret: String = ""
+    @Published var metadataTheGamesDBKey: String = ""
+    @Published var metadataMobyGamesKey: String = ""
     
     // Scanning state (provided by ROMLibrary)
     @Published var detectedGamesWithBoxArt: [SetupWizardGameInfo] = []
@@ -216,6 +235,18 @@ final class SetupWizardState: ObservableObject {
         
         // Accessibility
         featureAccessibility = InputCaptureManager.shared.hasAccessibilityPermissions
+
+        // Metadata sources
+        metadataScreenScraperEnabled = MetadataSourceSettings.isEnabled(.screenScraper)
+        metadataIGDBEnabled = MetadataSourceSettings.isEnabled(.igdb)
+        metadataTheGamesDBEnabled = MetadataSourceSettings.isEnabled(.theGamesDB)
+        metadataMobyGamesEnabled = MetadataSourceSettings.isEnabled(.mobyGames)
+        metadataWikidataEnabled = MetadataSourceSettings.isEnabled(.wikidata)
+        metadataScreenScraperKey = MetadataCredentials.screenScraperKey
+        metadataIGDBClientID = MetadataCredentials.igdbClientID
+        metadataIGDBClientSecret = MetadataCredentials.igdbClientSecret
+        metadataTheGamesDBKey = MetadataCredentials.theGamesDBKey
+        metadataMobyGamesKey = MetadataCredentials.mobyGamesKey
     }
 
     /// Seed the wizard's folder list with folders already registered in the
@@ -279,7 +310,7 @@ final class SetupWizardState: ObservableObject {
     
     /// All-step index paths for the progress bar.
     private var allSteps: [WizardStep] {
-        [.getStarted, .lookAndFeel, .featureCatalog, .achievementsSetup, .streamingSetup, .completion]
+        [.getStarted, .lookAndFeel, .featureCatalog, .achievementsSetup, .streamingSetup, .metadataSources, .completion]
     }
     
     var totalSteps: Int { visibleSteps.count }
@@ -391,6 +422,26 @@ final class SetupWizardState: ObservableObject {
         InputCaptureManager.shared.hasAccessibilityPermissions
     }
     
+    // MARK: - Metadata Sources
+
+    /// Saves the metadata sources and their keys.
+    ///
+    /// The method writes the keys with `AppSettings`. A source without a key
+    /// stays off, so the app never sends a request that the server rejects.
+    func saveMetadataSources() {
+        MetadataCredentials.screenScraperKey = metadataScreenScraperKey
+        MetadataCredentials.igdbClientID = metadataIGDBClientID
+        MetadataCredentials.igdbClientSecret = metadataIGDBClientSecret
+        MetadataCredentials.theGamesDBKey = metadataTheGamesDBKey
+        MetadataCredentials.mobyGamesKey = metadataMobyGamesKey
+
+        MetadataSourceSettings.setEnabled(metadataScreenScraperEnabled, for: .screenScraper)
+        MetadataSourceSettings.setEnabled(metadataIGDBEnabled, for: .igdb)
+        MetadataSourceSettings.setEnabled(metadataTheGamesDBEnabled, for: .theGamesDB)
+        MetadataSourceSettings.setEnabled(metadataMobyGamesEnabled, for: .mobyGames)
+        MetadataSourceSettings.setEnabled(metadataWikidataEnabled, for: .wikidata)
+    }
+
     // MARK: - List of summary items for completion step
     
     var enabledFeaturesSummary: [String] {

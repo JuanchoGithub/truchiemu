@@ -237,6 +237,47 @@ enum SettingsCatalog {
             ),
 
             SettingsCatalogEntry(
+                page: .metadataSources, sectionID: "sources",
+                sectionTitle: "Metadata Sources",
+                optionTitles: ["ScreenScraper", "IGDB (Twitch)", "TheGamesDB", "MobyGames", "Wikidata"],
+                optionSubSectionIDs: [
+                    "ScreenScraper": "sources",
+                    "IGDB (Twitch)": "sources",
+                    "TheGamesDB": "sources",
+                    "MobyGames": "sources",
+                    "Wikidata": "sources"
+                ],
+                keywords: ["metadata", "sources", "api", "key", "screenscraper", "igdb", "twitch", "thegamesdb", "mobygames", "wikidata", "genre", "series", "tags", "rating", "year"]
+            ),
+            SettingsCatalogEntry(
+                page: .metadataSources, sectionID: "run",
+                sectionTitle: "Read the library",
+                optionTitles: ["Only read the games that miss a value", "Read metadata now", "Stop the run"],
+                optionSubSectionIDs: [
+                    "Only read the games that miss a value": "run",
+                    "Read metadata now": "run",
+                    "Stop the run": "run"
+                ],
+                keywords: ["run", "read", "fetch", "refresh", "enrichment", "update", "library", "progress", "cancel", "stop"]
+            ),
+            SettingsCatalogEntry(
+                page: .metadataSources, sectionID: "quality",
+                sectionTitle: "Library coverage",
+                optionTitles: ["Genre", "Fine genre", "Series", "Tags", "Year", "Players", "Rating", "Age rating"],
+                optionSubSectionIDs: [
+                    "Genre": "quality",
+                    "Fine genre": "quality",
+                    "Series": "quality",
+                    "Tags": "quality",
+                    "Year": "quality",
+                    "Players": "quality",
+                    "Rating": "quality",
+                    "Age rating": "quality"
+                ],
+                keywords: ["quality", "coverage", "report", "genre", "subgenre", "series", "tags", "year", "players", "rating", "esrb", "source"]
+            ),
+
+            SettingsCatalogEntry(
                 page: .holo, sectionID: "masks",
                 sectionTitle: "Holo Masks",
                 keywords: ["holo", "holographic", "foil", "mask", "masks", "folder", "reveal", "finder", "cache", "vision", "layer"]

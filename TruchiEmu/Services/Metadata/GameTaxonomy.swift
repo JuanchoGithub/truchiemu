@@ -1,0 +1,406 @@
+import Foundation
+
+/// One vocabulary for the genre words of every metadata source.
+///
+/// Each source uses its own words. The libretro database says "Skiing". The
+/// RetroAchievements service says "Extreme Sports - Snowboarding". The IGDB
+/// says "Sports" with the theme "Snowboarding". This enum maps the words of
+/// every source to the same two levels, so the library filters, the smart
+/// categories, and the similar-games engine all read the same words.
+///
+/// Level 1 is the broad group, such as "Sports". Level 2 is the fine group,
+/// such as "Extreme Sports" or "Snowboarding".
+enum GameTaxonomy {
+
+    // MARK: - Public API
+
+    /// Splits a raw genre string into words.
+    ///
+    /// The separators are comma, slash, pipe, semicolon, and dash. The dash
+    /// separates the parts of a RetroAchievements genre, such as
+    /// "Extreme Sports - Snowboarding".
+    static func words(from raw: String?) -> [String] {
+        guard let raw, !raw.isEmpty else { return [] }
+        let separators = CharacterSet(charactersIn: ",/|;-")
+        var result: [String] = []
+        for part in raw.components(separatedBy: separators) {
+            let word = part.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !word.isEmpty else { continue }
+            result.append(word)
+        }
+        return result
+    }
+
+    /// The level 2 name of a word from any source.
+    ///
+    /// A word that the tables do not know keeps its own name.
+    static func tier2(for word: String) -> String {
+        let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return trimmed }
+        if let known = GenrePresetTables.detailedMappings[trimmed] { return known }
+        if let known = GenrePresetTables.detailedMappings[trimmed.lowercased()] { return known }
+        if let known = sourceMappings[trimmed] { return known }
+        if let known = sourceMappings[trimmed.lowercased()] { return known }
+        return trimmed
+    }
+
+    /// The level 1 name of a level 2 name.
+    static func tier1(for tier2Name: String) -> String {
+        let trimmed = tier2Name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let known = GenrePresetTables.minimalMappings[trimmed] { return known }
+        if let known = GenrePresetTables.minimalMappings[trimmed.lowercased()] { return known }
+        if let known = tier1ByTier2[trimmed] { return known }
+        if let known = tier1ByTier2[trimmed.lowercased()] { return known }
+        return trimmed
+    }
+
+    /// The genre string that the app stores for a game.
+    ///
+    /// The result holds the level 2 words of the source, joined with "; ".
+    /// The first word is the main genre.
+    static func canonicalGenre(from raw: String?) -> String? {
+        let mapped = uniqueWords(words(from: raw).map { tier2(for: $0) })
+        guard !mapped.isEmpty else { return nil }
+        return mapped.joined(separator: "; ")
+    }
+
+    /// The fine genre words that a source reports under the main genre.
+    ///
+    /// The result holds the level 2 words of the source, joined with "; ".
+    static func canonicalSubgenres(from raw: String?) -> String? {
+        let mapped = uniqueWords(words(from: raw).map { tier2(for: $0) })
+        guard !mapped.isEmpty else { return nil }
+        return mapped.joined(separator: "; ")
+    }
+
+    /// The level 1 name of a raw genre string.
+    ///
+    /// The result holds the broad groups of the source, joined with "; ".
+    static func canonicalTier1(from raw: String?) -> String? {
+        let mapped = uniqueWords(words(from: raw).map { tier1(for: tier2(for: $0)) })
+        guard !mapped.isEmpty else { return nil }
+        return mapped.joined(separator: "; ")
+    }
+
+    /// The fine genre words of a game.
+    ///
+    /// The words come from the stored genre and from the stored subgenres.
+    /// Every source uses the same words, so two games with the same kind of
+    /// game share the same words.
+    ///
+    /// A word that names only a broad group, such as "Sports", holds no fine
+    /// information. The method drops such a word. The word then only counts
+    /// as a broad group.
+    static func fineGenres(from genre: String?, subgenres: String? = nil) -> [String] {
+        var result: [String] = []
+        for raw in [genre, subgenres] {
+            for word in words(from: raw) {
+                let fine = tier2(for: word)
+                guard !result.contains(fine) else { continue }
+                guard tier1(for: fine) != fine else { continue }
+                result.append(fine)
+            }
+        }
+        return result
+    }
+
+    /// The broad genre words of a game.
+    ///
+    /// The words come from every genre word of the game. Two games of the same
+    /// broad group share the words.
+    static func broadGenres(from genre: String?, subgenres: String? = nil) -> [String] {
+        var result: [String] = []
+        for raw in [genre, subgenres] {
+            for word in words(from: raw) {
+                let broad = tier1(for: tier2(for: word))
+                guard !result.contains(broad) else { continue }
+                result.append(broad)
+            }
+        }
+        return result
+    }
+
+    /// The tag string for a game.
+    ///
+    /// The result holds the known tags of the source, joined with "; ". A tag
+    /// that the table does not know is dropped, because an unknown word adds
+    /// noise to the comparison.
+    static func canonicalTags(from raw: String?) -> String? {
+        var result: [String] = []
+        for word in words(from: raw) {
+            let tag = knownTags[word] ?? knownTags[word.lowercased()]
+            guard let tag, !result.contains(tag) else { continue }
+            result.append(tag)
+        }
+        guard !result.isEmpty else { return nil }
+        return result.joined(separator: "; ")
+    }
+
+    /// True when the word is a known tag.
+    static func isKnownTag(_ word: String) -> Bool {
+        knownTags[word] != nil || knownTags[word.lowercased()] != nil
+    }
+
+    // MARK: - Helpers
+
+    private static func uniqueWords(_ words: [String]) -> [String] {
+        var result: [String] = []
+        for word in words where !result.contains(word) {
+            result.append(word)
+        }
+        return result
+    }
+
+    // MARK: - Tables
+
+    /// The words of the sources that the libretro tables do not know.
+    ///
+    /// The key is the word of the source. The value is the level 2 name.
+    static let sourceMappings: [String: String] = [
+        // RetroAchievements
+        "Extreme Sports": "Extreme Sports",
+        "Snowboarding": "Snowboarding",
+        "Skateboarding": "Extreme Sports",
+        "Surfing": "Extreme Sports",
+        "Skiing": "Individual Sports",
+        "Ski": "Individual Sports",
+        "Snowboarding - Extreme Sports": "Extreme Sports",
+        "2D Platforming": "2D Platformer",
+        "2D Fighting": "Fighting",
+        "3D Fighting": "Fighting",
+        "Arena Fighting": "Fighting",
+        "Action Platform": "Action / Platform",
+        "Action Adventure": "Action Adventure",
+        "Arcade Racing": "Racing / Driving",
+        "Arcade": "Arcade / Single Screen",
+        "Beat 'em Up": "Beat 'em Up",
+        "Board Game": "Card & Board",
+        "Card Game": "Card & Board",
+        "First-Person Shooter": "First-Person Shooter",
+        "Gambling": "Party / Minigames",
+        "Horror": "Horror",
+        "Music": "Rhythm / Music",
+        "Puzzle": "Puzzle",
+        "Quiz": "Trivia / Quiz",
+        "Racing": "Racing / Driving",
+        "Role-Playing": "Turn-Based RPG",
+        "Sandbox": "Sandbox",
+        "Shoot 'em Up": "Shoot 'em Up (Shmup)",
+        "Shooter": "First-Person Shooter",
+        "Simulation": "Simulation",
+        "Sports": "Sports",
+        "Strategy": "Strategy",
+        "Trivia": "Trivia / Quiz",
+        "Visual Novel": "Visual Novel",
+        "Educational": "Educational",
+        "Indie": "Indie",
+        "Roguelike": "Roguelike",
+        "Metroidvania": "Metroidvania",
+        "Stealth": "Stealth",
+        "Survival": "Survival",
+        "Open World": "Open World",
+        "Time Management": "Time Management",
+        "Rhythm": "Rhythm / Music",
+        "Tower Defense": "Tower Defense",
+        "Real-time strategy (RTS)": "Real-Time Strategy",
+        "Turn-based strategy": "Turn-Based Strategy",
+        "Role-playing (RPG)": "Turn-Based RPG",
+        "Action role-playing (Action RPG)": "Action RPG",
+        "Tactical role-playing (TRPG)": "Tactical RPG",
+        "Massively multiplayer online (MMO)": "MMO",
+        "Clicker": "Casual",
+        "Idle": "Casual",
+
+        // IGDB genres
+        "Simulator": "Simulation",
+        "Card & Board Game": "Card & Board",
+        "Role-Playing (RPG)": "Turn-Based RPG",
+
+        // IGDB game modes
+        "Single player": "Single Player",
+        "Multiplayer": "Multiplayer",
+        "Split screen": "Split Screen",
+        "Co-operative": "Co-operative",
+        "Massively Multiplayer": "MMO",
+        "Battle Royale": "Battle Royale",
+        "Party": "Party / Minigames",
+
+        // IGDB player perspectives
+        "First-Person": "First-Person Shooter",
+        "Third-Person": "Third-Person",
+        "Side view": "Side View",
+        "Isometric": "Isometric",
+        "Virtual Reality": "Virtual Reality",
+        "Text": "Text",
+
+        // ScreenScraper genres
+        "Sport": "Sports",
+        "Rally": "Racing / Driving",
+        "Basket": "Team Sports",
+        "Driving": "Racing / Driving",
+        "Fighting": "Fighting",
+        "Beat'em up": "Beat 'em Up",
+        "Shoot'em up": "Shoot 'em Up (Shmup)",
+        "RPG": "Turn-Based RPG",
+        "Adventure": "Adventure",
+        "Pinball": "Pinball",
+        "Card game": "Card & Board",
+        "Board game": "Card & Board",
+        "Compilation": "Compilation",
+        "Sport - Ski": "Individual Sports",
+        "Sport - Snowboard": "Snowboarding",
+        "Sport - Surf": "Extreme Sports",
+        "Sport - Skateboard": "Extreme Sports",
+        "Sport - Tennis": "Individual Sports",
+        "Sport - Golf": "Individual Sports",
+        "Sport - Football": "Team Sports",
+        "Sport - Basketball": "Team Sports",
+        "Sport - Horse racing": "Individual Sports",
+        "Sport - Athletics": "Individual Sports",
+        "Sport - Motorsport": "Racing / Driving",
+
+        // ScreenScraper modes
+        "Single Player": "Single Player",
+        "Multi Player": "Multiplayer",
+        "Co-Op": "Co-operative",
+        "Versus": "Multiplayer",
+        "Split screen (2-4)": "Split Screen",
+        "Split screen (2-6)": "Split Screen",
+        "Several players": "Multiplayer",
+
+        // ScreenScraper themes
+        "Fantasy": "Fantasy",
+        "Prehistoric": "Prehistoric",
+
+        // TheGamesDB
+        "Education": "Educational",
+        "Adult": "Adult",
+        "Platform": "2D Platformer",
+        "Action": "Action",
+    ]
+
+    /// The level 1 name of the level 2 names that the new tables add.
+    static let tier1ByTier2: [String: String] = [
+        "Extreme Sports": "Sports",
+        "Snowboarding": "Sports",
+        "Individual Sports": "Sports",
+        "Team Sports": "Sports",
+        "Combat Sports": "Sports",
+        "Racing / Driving": "Sports",
+        "Hunting and Fishing": "Sports",
+        "2D Platformer": "Platformer",
+        "3D Platformer": "Platformer",
+        "Action / Platform": "Action",
+        "Action Adventure": "Adventure",
+        "First-Person Shooter": "Action",
+        "Third-Person": "Action",
+        "Side View": "Platformer",
+        "Isometric": "Strategy",
+        "Virtual Reality": "Action",
+        "Text": "Adventure",
+        "Fantasy": "Adventure",
+        "Prehistoric": "Adventure",
+        "Sandbox": "Casual",
+        "Survival": "Action",
+        "Open World": "Adventure",
+        "Time Management": "Casual",
+        "Metroidvania": "Platformer",
+        "Roguelike": "Action",
+        "Battle Royale": "Action",
+        "Indie": "Others",
+        "Horror": "Adventure",
+        "Single Player": "Others",
+        "Multiplayer": "Others",
+        "Split Screen": "Others",
+        "Co-operative": "Others",
+        "Adult": "Others",
+    ]
+
+    /// The tags that the app keeps. The key is the word of the source. The
+    /// value is the tag of the app.
+    static let knownTags: [String: String] = [
+        // Sports and themes
+        "Snowboarding": "Snowboarding",
+        "Skateboarding": "Skateboarding",
+        "Surfing": "Surfing",
+        "Skiing": "Skiing",
+        "Ski": "Skiing",
+        "Winter Sports": "Winter Sports",
+        "Extreme Sports": "Extreme Sports",
+        "Tennis": "Tennis",
+        "Golf": "Golf",
+        "Baseball": "Baseball",
+        "Basketball": "Basketball",
+        "Football": "Football",
+        "Soccer": "Soccer",
+        "Hockey": "Hockey",
+        "Volleyball": "Volleyball",
+        "Rally": "Rally",
+        "Motorsport": "Motorsport",
+        "Cycling": "Cycling",
+        "Wrestling": "Wrestling",
+        "Boxing": "Boxing",
+        "Martial Arts": "Martial Arts",
+        "Sailing": "Sailing",
+        "Fishing": "Fishing",
+        "Hunting": "Hunting",
+        "Horse Racing": "Horse Racing",
+        "Track & Field": "Track & Field",
+        "Swimming": "Swimming",
+        "Cricket": "Cricket",
+        "Rugby": "Rugby",
+        "Bowling": "Bowling",
+        "Darts": "Darts",
+        "Pool": "Pool",
+        "Skydiving": "Skydiving",
+        "Hang Gliding": "Hang Gliding",
+        "Parachuting": "Parachuting",
+        "BMX": "BMX",
+        "Snowboard": "Snowboarding",
+
+        // Modes and views
+        "Single player": "Single Player",
+        "Single Player": "Single Player",
+        "Multiplayer": "Multiplayer",
+        "Multi Player": "Multiplayer",
+        "Split screen": "Split Screen",
+        "Split Screen": "Split Screen",
+        "Split screen (2-4)": "Split Screen",
+        "Split screen (2-6)": "Split Screen",
+        "Co-operative": "Co-operative",
+        "Co-Op": "Co-operative",
+        "Coop": "Co-operative",
+        "Co-op": "Co-operative",
+        "Versus": "Multiplayer",
+        "Battle Royale": "Battle Royale",
+        "Massively Multiplayer": "Massively Multiplayer",
+        "Massively multiplayer online (MMO)": "Massively Multiplayer",
+        "First-Person": "First-Person",
+        "Third-Person": "Third-Person",
+        "Side view": "Side View",
+        "Isometric": "Isometric",
+        "Virtual Reality": "Virtual Reality",
+        "Text": "Text",
+        "Top-down": "Top-Down",
+
+        // Themes
+        "Fantasy": "Fantasy",
+        "Horror": "Horror",
+        "Prehistoric": "Prehistoric",
+        "Sci-Fi": "Sci-Fi",
+        "Anime": "Anime",
+        "Manga": "Anime",
+        "Cartoon": "Cartoon",
+        "Comic": "Comic",
+        "Mystery": "Mystery",
+        "Crime": "Crime",
+        "War": "War",
+        "Western": "Western",
+        "Pirate": "Pirate",
+        "Ninja": "Ninja",
+        "Robot": "Robot",
+        "Dinosaur": "Dinosaur",
+        "Cuisine": "Cuisine",
+        "Nature": "Nature",
+    ]
+}

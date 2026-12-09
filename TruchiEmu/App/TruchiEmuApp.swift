@@ -886,6 +886,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
 
             ArchiveExtractor.shared.cleanExpiredCache()
 
+            // Install the LaunchBox snapshot that ships inside the app. The
+            // file is small. The app sends no request. The app never downloads
+            // the full database without the user's action.
+            LaunchBoxSnapshotService.shared.installBundledSnapshotIfNeeded()
+
             // Delete app-trash entries older than the 30-day retention window.
             Task { await TrashBinService.shared.purgeExpired() }
         }

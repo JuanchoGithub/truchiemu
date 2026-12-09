@@ -158,6 +158,12 @@ struct RAGameResponse: Codable {
     var Achievements: [String: RAAchievementResponse]?
     var Hashes: [String]?
     @SafeOptionalInt var ParentGameID: Int?
+    // Metadata that the service sends with the game. The values are not in
+    // every answer.
+    var Publisher: String?
+    var Developer: String?
+    var Genre: String?
+    var Released: String?
 }
 
 struct RAAchievementResponse: Codable {

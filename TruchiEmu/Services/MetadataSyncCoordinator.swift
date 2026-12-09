@@ -84,13 +84,11 @@ final class MetadataSyncCoordinator: ObservableObject {
         phase = .downloading
         statusLine = "Checking LaunchBox database..."
 
-        guard await metadataService.downloadIfNeeded(progress: { [weak self] p in
-            Task { @MainActor in
-                self?.progress = p
-                self?.statusLine = "Downloading Metadata.zip: \(Int(p * 100))% (501 MB)"
-            }
-        }) else {
-            statusLine = "LaunchBox database download failed"
+        // The app never downloads the full database without the user's
+        // action. The app reads the data that is already on the disk. The
+        // bundled snapshot holds the metadata of every game.
+        guard metadataService.hasLocalDatabase else {
+            statusLine = "LaunchBox database is not on the disk"
             return
         }
 

@@ -34,6 +34,7 @@ struct SetupWizardView: View {
                         case .featureCatalog: stepFeatureCatalog
                         case .achievementsSetup: stepAchievementsSetup
                         case .streamingSetup: stepStreamingSetup
+                        case .metadataSources: stepMetadataSources
                         case .completion: stepCompletion
                         }
                     }
@@ -160,6 +161,9 @@ SettingsActionButton(loc.localized("wizard.skip")) {
 
         // Holo masks (visual box art preference; always write so the wizard choice takes effect)
         AppSettings.setBool("auto_generate_holo_masks", value: wizard.generateHoloMasks)
+
+        // Metadata sources and their keys
+        wizard.saveMetadataSources()
 
         // Cheats master toggle (download handled separately)
         if wizard.featureCheats {
@@ -988,7 +992,124 @@ extension SetupWizardView {
     }
 }
 
-// MARK: - Step 6: Completion
+// MARK: - Step 6: Metadata Sources
+
+extension SetupWizardView {
+    private var stepMetadataSources: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 8) {
+                Label(loc.localized("wizard.metadataSources.title"), systemImage: "server.rack")
+                    .font(.headline)
+
+                Text("wizard.metadataSources.description")
+                    .foregroundColor(AppColors.textSecondary(colorScheme))
+                    .font(.callout)
+            }
+
+            VStack(alignment: .leading, spacing: 16) {
+                metadataSourceRow(
+                    icon: "antenna.radiowaves.left.and.right",
+                    title: loc.localized("metadata.source.screenScraper"),
+                    isOn: $wizard.metadataScreenScraperEnabled
+                ) {
+                    TextField(loc.localized("metadata.source.screenScraperKey"),
+                              text: $wizard.metadataScreenScraperKey)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                }
+
+                Divider()
+
+                metadataSourceRow(
+                    icon: "gamecontroller",
+                    title: loc.localized("metadata.source.igdb"),
+                    isOn: $wizard.metadataIGDBEnabled
+                ) {
+                    VStack(spacing: 8) {
+                        TextField(loc.localized("metadata.source.igdbClientID"),
+                                  text: $wizard.metadataIGDBClientID)
+                            .textFieldStyle(.roundedBorder)
+                            .autocorrectionDisabled()
+                        SecureField(loc.localized("metadata.source.igdbClientSecret"),
+                                    text: $wizard.metadataIGDBClientSecret)
+                            .textFieldStyle(.roundedBorder)
+                    }
+                }
+
+                Divider()
+
+                metadataSourceRow(
+                    icon: "square.grid.2x2",
+                    title: loc.localized("metadata.source.theGamesDB"),
+                    isOn: $wizard.metadataTheGamesDBEnabled
+                ) {
+                    SecureField(loc.localized("metadata.source.theGamesDBKey"),
+                                text: $wizard.metadataTheGamesDBKey)
+                        .textFieldStyle(.roundedBorder)
+                }
+
+                Divider()
+
+                metadataSourceRow(
+                    icon: "shippingbox",
+                    title: loc.localized("metadata.source.mobyGames"),
+                    isOn: $wizard.metadataMobyGamesEnabled
+                ) {
+                    SecureField(loc.localized("metadata.source.mobyGamesKey"),
+                                text: $wizard.metadataMobyGamesKey)
+                        .textFieldStyle(.roundedBorder)
+                }
+
+                Divider()
+
+                metadataSourceRow(
+                    icon: "globe",
+                    title: loc.localized("metadata.source.wikidata"),
+                    isOn: $wizard.metadataWikidataEnabled
+                ) {
+                    Text(loc.localized("metadata.source.wikidataNote"))
+                        .font(.caption)
+                        .foregroundColor(AppColors.textSecondary(colorScheme))
+                }
+            }
+            .padding(12)
+            .background(AppColors.cardBackgroundSubtle(colorScheme))
+            .cornerRadius(8)
+
+            Text("wizard.metadataSources.note")
+                .font(.caption)
+                .foregroundColor(AppColors.textSecondary(colorScheme))
+        }
+    }
+
+    /// One metadata source. The row has the name of the source, the on/off
+    /// switch, and the key field of the source.
+    private func metadataSourceRow<Content: View>(
+        icon: String,
+        title: String,
+        isOn: Binding<Bool>,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .frame(width: 24)
+                    .foregroundColor(.primary)
+                Text(title)
+                    .fontWeight(.medium)
+                Spacer()
+                Toggle("", isOn: isOn)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .tint(AppColors.brandAccentSecondary)
+            }
+            content()
+        }
+        .padding(.leading, 8)
+    }
+}
+
+// MARK: - Step 7: Completion
 
 extension SetupWizardView {
     private var stepCompletion: some View {

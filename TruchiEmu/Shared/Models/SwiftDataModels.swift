@@ -165,6 +165,20 @@ final class ROMMetadataEntry {
     var rating: Double?
     var cooperative: Bool?
     var esrbRating: String?
+    // Release date in ISO format (YYYY-MM-DD) when a source knows the day.
+    var releaseDate: String?
+    // Franchise or series name.
+    var series: String?
+    // Finer genre words under the main genre. The separator is "; ".
+    var subgenres: String?
+    // Game themes, modes, and sports. The separator is "; ".
+    var tags: String?
+    // The ID of the game in IGDB.
+    var igdbGameID: Int?
+    // IDs of related games, as a JSON object. The key is the source.
+    var similarGameIDsJSON: String?
+    // The source of each metadata value, as a JSON object.
+    var metadataSourcesJSON: String?
     var thumbnailSystemID: String?
     var hasBoxArt: Bool
     var titleScreenPath: String?
@@ -211,7 +225,14 @@ final class ROMMetadataEntry {
         hltbMainPlusExtrasHours: Double? = nil,
         hltbCompletionistHours: Double? = nil,
         hltbAllStylesHours: Double? = nil,
-        hltbLastNotFoundAt: Date? = nil
+        hltbLastNotFoundAt: Date? = nil,
+        releaseDate: String? = nil,
+        series: String? = nil,
+        subgenres: String? = nil,
+        tags: String? = nil,
+        igdbGameID: Int? = nil,
+        similarGameIDsJSON: String? = nil,
+        metadataSourcesJSON: String? = nil
     ) {
         self.pathKey = pathKey
         self.crc32 = crc32
@@ -238,6 +259,13 @@ final class ROMMetadataEntry {
         self.hltbCompletionistHours = hltbCompletionistHours
         self.hltbAllStylesHours = hltbAllStylesHours
         self.hltbLastNotFoundAt = hltbLastNotFoundAt
+        self.releaseDate = releaseDate
+        self.series = series
+        self.subgenres = subgenres
+        self.tags = tags
+        self.igdbGameID = igdbGameID
+        self.similarGameIDsJSON = similarGameIDsJSON
+        self.metadataSourcesJSON = metadataSourcesJSON
     }
 }
 

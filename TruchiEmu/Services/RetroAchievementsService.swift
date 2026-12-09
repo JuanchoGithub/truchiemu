@@ -57,18 +57,22 @@ class RetroAchievementsService: ObservableObject {
     
     private static let apiBaseURL = "https://retroachievements.org/API"
     
-    private static let baseFolder: URL = {
+    nonisolated static let baseFolder: URL = {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let folder = appSupport.appendingPathComponent("TruchiEmu/RetroAchievements", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder
     }()
     
-    private static let gameDataFolder: URL = {
+    nonisolated static let gameDataFolder: URL = {
         let folder = baseFolder.appendingPathComponent("Games", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder
     }()
+
+    /// The folder with the raw game answers of the service. The folder holds
+    /// one file per game. The metadata provider reads the same files.
+    static nonisolated var sharedGameDataFolder: URL { gameDataFolder }
 
     private static let listDataFolder: URL = {
         let folder = baseFolder.appendingPathComponent("Lists", isDirectory: true)
@@ -82,6 +86,10 @@ class RetroAchievementsService: ObservableObject {
     
     // The user's personal Web API Key used to authenticate all REST requests
     private var webApiKey: String = ""
+
+    /// The Web API Key of the user. The metadata provider uses the key to
+    /// read the metadata of a game.
+    var webApiKeyValue: String { webApiKey }
 
     // Token from dorequest.php?r=login2 — required for patch fetch and other dorequest calls.
     // Different from the Web API key (which uses y= param on REST endpoints).

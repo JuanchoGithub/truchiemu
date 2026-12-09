@@ -427,6 +427,36 @@ struct ROMMetadata: Codable, Hashable {
     // ESRB & other ratings
     var esrbRating: String?
     var cooperative: Bool = false
+
+    // Community rating. The value is on a 0...10 scale. The source of the
+    // value is in `metadataSources`.
+    var rating: Double?
+
+    // Franchise or series name. A source gives this value. It is empty when no
+    // source knows the series.
+    var series: String?
+
+    // Finer genre words under the main genre. The value uses "; " as the
+    // separator. Examples: "Snowboarding", "Extreme Sports".
+    var subgenres: String?
+
+    // Game themes, modes, and sports. The value uses "; " as the separator.
+    // Examples: "Snowboarding", "Single Player", "2D Platforming".
+    var tags: String?
+
+    // The ID of the game in IGDB. The value lets the app match the games
+    // that IGDB says are similar.
+    var igdbGameID: Int?
+
+    // IDs of related games from the sources that publish them. The key is the
+    // ID of the source. The value is the list of game IDs of that source.
+    // Example: ["igdb": [1234, 5678], "retroAchievements": [42]].
+    var similarGameIDs: [String: [Int]]?
+
+    // The source of each metadata value. The key is the field name. The value
+    // is the ID of the source that wrote the value. Example:
+    // ["genre": "screenScraper", "year": "retroAchievements"].
+    var metadataSources: [String: String]?
     
     // MAME 2003+ video/display metadata
     // Screen orientation: "vertical" or "horizontal"
