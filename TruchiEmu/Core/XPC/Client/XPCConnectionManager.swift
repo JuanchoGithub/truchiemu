@@ -64,12 +64,12 @@ final class XPCConnectionManager: ObservableObject {
         conn.exportedInterface = NSXPCInterface(with: CoreClientProtocol.self)
         conn.exportedObject = CoreClientDelegate.shared
 
-        conn.interruptionHandler = { [weak self] in
-            self?.handleDisconnect(.interrupted)
+        conn.interruptionHandler = { [weak self, weak conn] in
+            self?.handleDisconnect(.interrupted, from: conn)
         }
 
-        conn.invalidationHandler = { [weak self] in
-            self?.handleDisconnect(.invalidated(error: nil))
+        conn.invalidationHandler = { [weak self, weak conn] in
+            self?.handleDisconnect(.invalidated(error: nil), from: conn)
         }
 
         lock.lock()
@@ -80,8 +80,8 @@ final class XPCConnectionManager: ObservableObject {
         servicePID = 0
 
         let sem = DispatchSemaphore(value: 0)
-        let proxy = conn.remoteObjectProxyWithErrorHandler({ [weak self] error in
-            self?.handleDisconnect(.invalidated(error: error.localizedDescription))
+        let proxy = conn.remoteObjectProxyWithErrorHandler({ [weak self, weak conn] error in
+            self?.handleDisconnect(.invalidated(error: error.localizedDescription), from: conn)
             sem.signal()
         }) as! CoreHostProtocol
 
@@ -114,7 +114,17 @@ final class XPCConnectionManager: ObservableObject {
         return _hostProxy
     }
 
-    private func handleDisconnect(_ state: ConnectionState) {
+    private func handleDisconnect(_ state: ConnectionState, from originatingConnection: NSXPCConnection? = nil) {
+        lock.lock()
+        // A callback from a connection we have already replaced belongs to a
+        // previous session. Acting on it would tear down the new connection
+        // (e.g. after a deliberate service restart), so ignore it.
+        if let originatingConnection, connection !== originatingConnection {
+            lock.unlock()
+            return
+        }
+        lock.unlock()
+
         // Set immediately from this thread (XPC queue) so SafeHostingView can
         // short-circuit layout before the main-thread cleanup runs.
         Self.isShuttingDown = true
@@ -266,6 +276,39 @@ final class XPCConnectionManager: ObservableObject {
         _isConnected = false
         lock.unlock()
         servicePID = 0
+    }
+
+    /// Kill the core host after a core boot hangs (first-frame timeout).
+    ///
+    /// The boot runs on the service's serial `materializeQueue`, so a boot that
+    /// never returns blocks every later launch in that process: the next launch
+    /// maps shared memory, then waits forever behind the stuck boot and times
+    /// out too. Killing the process lets the next `connect()` spawn a fresh
+    /// service with an unblocked queue. Silent on purpose — the game window
+    /// already shows the timeout overlay, so no crash UI is raised.
+    func restartHungService() {
+        stopWatchdog()
+
+        lock.lock()
+        let conn = connection
+        let pid = servicePID > 0 ? servicePID : (conn?.processIdentifier ?? 0)
+        connection = nil
+        _hostProxy = nil
+        _isConnected = false
+        servicePID = 0
+        lock.unlock()
+
+        if pid > 0 {
+            kill(pid, SIGKILL)
+            LoggerService.warning(category: "XPC", "SIGKILL sent to hung CoreHost PID \(pid) after first-frame timeout")
+        } else {
+            LoggerService.warning(category: "XPC", "Could not resolve hung CoreHost PID; invalidating connection")
+        }
+        conn?.invalidate()
+
+        DispatchQueue.main.async { [weak self] in
+            self?.connectionState = .disconnected
+        }
     }
 
     func forceKillServiceForAppExit() {

@@ -1175,6 +1175,10 @@ private func _doLaunch(rom: ROM, coreID: String, slotToLoad: Int? = nil) {
                     } else if let error = errorToDisplay {
                         self.showErrorOverlay(.launchFailed(reason: error.localizedDescription))
                     } else if timedOut {
+                        // The core boot never returned, so the service's serial
+                        // launch queue is now wedged. Kill it so the next launch
+                        // starts a fresh, unblocked CoreHost instance.
+                        XPCConnectionManager.shared.restartHungService()
                         self.showErrorOverlay(.timeout)
                     } else {
                         self.showErrorOverlay(.launchFailed(reason: ""))
