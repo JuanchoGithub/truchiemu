@@ -739,29 +739,69 @@ class ROMLibrary: ObservableObject {
         updateROM(updatedROM, persist: persist)
     }
 
+    /// Updates a game in the library.
+    ///
+    /// The core selection belongs to the user. Other writers (metadata, box
+    /// art, playtime) work from an old copy of the game. They must not remove
+    /// the core selection. Use `setCore` to change the core of a game.
     func updateROM(_ rom: ROM, persist: Bool = true, silent: Bool = false) {
         if let idx = roms.firstIndex(where: { $0.id == rom.id }) {
             var updatedROM = rom
             updatedROM.refreshDerivedFields()
-            
-            let oldBezel = roms[idx].settings.bezelFileName
-            
-            // Only send updates if not silent
-            if !silent {
-                lastChangeDate = Date()
-                objectWillChange.send()
-            }
-            roms[idx] = updatedROM
-            if oldBezel != updatedROM.settings.bezelFileName { bezelUpdateToken += 1 }
-            LibraryMetadataStore.shared.persist(rom: updatedROM)
-            
-            // Only update counts if not silent
-            if !silent { updateCounts() }
-            if persist {
-                LibraryMetadataStore.shared.flushDirtyToSwiftData()
-                updateGamesXML(for: [rom], in: rom.path.deletingLastPathComponent())
-                saveROMsToDatabase(only: [rom.id])
-            }
+            // Keep the core selection of the current entry.
+            updatedROM.useCustomCore = roms[idx].useCustomCore
+            updatedROM.selectedCoreID = roms[idx].selectedCoreID
+            commitROM(updatedROM, persist: persist, silent: silent)
+        }
+    }
+
+    /// Sets the core of a game and saves the change.
+    ///
+    /// - Parameters:
+    ///   - coreID: The core to use. The value is nil when the game follows the
+    ///     default core of the system.
+    ///   - rom: The game to change.
+    ///   - useCustomCore: true when the game uses its own core. false when the
+    ///     game follows the default core of the system.
+    /// - Returns: The updated game. The value is nil when the game is not in
+    ///   the library.
+    @discardableResult
+    func setCore(coreID: String?, for rom: ROM, useCustomCore: Bool) -> ROM? {
+        // The game can come from a window that holds an old copy of the game.
+        // The path still points to the game in the library.
+        guard let idx = roms.firstIndex(where: { $0.id == rom.id })
+                ?? roms.firstIndex(where: { $0.path.path == rom.path.path }) else { return nil }
+        var updated = roms[idx]
+        // Use the ID of the library entry. The copy in the window can have an
+        // old ID after the file moved.
+        updated.id = roms[idx].id
+        updated.useCustomCore = useCustomCore
+        updated.selectedCoreID = useCustomCore ? coreID : nil
+        commitROM(updated)
+        return updated
+    }
+
+    /// Writes a game into the library and saves it.
+    private func commitROM(_ updatedROM: ROM, persist: Bool = true, silent: Bool = false) {
+        guard let idx = roms.firstIndex(where: { $0.id == updatedROM.id }) else { return }
+
+        let oldBezel = roms[idx].settings.bezelFileName
+
+        // Only send updates if not silent
+        if !silent {
+            lastChangeDate = Date()
+            objectWillChange.send()
+        }
+        roms[idx] = updatedROM
+        if oldBezel != updatedROM.settings.bezelFileName { bezelUpdateToken += 1 }
+        LibraryMetadataStore.shared.persist(rom: updatedROM)
+
+        // Only update counts if not silent
+        if !silent { updateCounts() }
+        if persist {
+            LibraryMetadataStore.shared.flushDirtyToSwiftData()
+            updateGamesXML(for: [updatedROM], in: updatedROM.path.deletingLastPathComponent())
+            saveROMsToDatabase(only: [updatedROM.id])
         }
     }
 

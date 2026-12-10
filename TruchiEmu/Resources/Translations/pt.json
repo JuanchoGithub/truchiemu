@@ -1323,6 +1323,8 @@
   "core.onlyThisGameUsesSelectedCore": "Apenas este jogo usará o núcleo selecionado.",
   "core.setSystemDefault": "Definir Padrão do Sistema",
   "core.setForThisGame": "Definir Para Este Jogo",
+  "core.appliedToGame": "Este jogo agora usa {0}.",
+  "core.appliedToSystem": "{0} agora é o núcleo padrão dos jogos de {1}.",
   "core.default.badge": "Padrão",
   "core.default.factoryBadge": "Padrão de fábrica",
   "core.default.title": "Definir Núcleo Padrão",

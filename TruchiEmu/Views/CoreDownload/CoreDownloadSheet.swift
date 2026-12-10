@@ -625,7 +625,7 @@ guard coreManager.isInstalled(coreID: selectedCoreEntry.id) else {
         var updatedROM = rom
         updatedROM.selectedCoreID = cid
         updatedROM.useCustomCore = true
-        library.updateROM(updatedROM)
+        library.setCore(coreID: cid, for: rom, useCustomCore: true)
 
         await gameLauncher.launchGame(
             rom: updatedROM,

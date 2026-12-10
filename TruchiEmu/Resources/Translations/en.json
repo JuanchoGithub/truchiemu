@@ -1325,6 +1325,8 @@
   "core.onlyThisGameUsesSelectedCore": "Only this game will use the selected core.",
   "core.setSystemDefault": "Set System Default",
   "core.setForThisGame": "Set for This Game",
+  "core.appliedToGame": "This game now uses {0}.",
+  "core.appliedToSystem": "{0} is now the default core for {1} games.",
   "core.default.badge": "Default",
   "core.default.factoryBadge": "Factory default",
   "core.default.title": "Set Default Core",

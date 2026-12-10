@@ -1325,6 +1325,8 @@
   "core.onlyThisGameUsesSelectedCore": "選択したコアを使用するのはこのゲームだけです。",
   "core.setSystemDefault": "システム既定に設定",
   "core.setForThisGame": "このゲームに設定",
+  "core.appliedToGame": "このゲームは {0} を使用します。",
+  "core.appliedToSystem": "{0} が {1} ゲームの既定コアになりました。",
   "core.default.badge": "デフォルト",
   "core.default.factoryBadge": "工場出荷時のデフォルト",
   "core.default.title": "デフォルトコアを設定",

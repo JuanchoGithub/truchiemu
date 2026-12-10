@@ -1317,6 +1317,8 @@
   "core.onlyThisGameUsesSelectedCore": "Solo este juego usará el núcleo.",
   "core.setSystemDefault": "Por defecto global",
   "core.setForThisGame": "Solo este juego",
+  "core.appliedToGame": "Este juego ahora usa {0}.",
+  "core.appliedToSystem": "{0} ahora es el núcleo por defecto de los juegos de {1}.",
   "core.default.badge": "Predeterminado",
   "core.default.factoryBadge": "Predeterminado de fábrica",
   "core.default.title": "Definir núcleo predeterminado",

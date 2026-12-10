@@ -466,7 +466,7 @@ struct TVModeCoreDownloadOverlay: View {
         var updatedROM = rom
         updatedROM.selectedCoreID = cid
         updatedROM.useCustomCore = true
-        library.updateROM(updatedROM)
+        library.setCore(coreID: cid, for: rom, useCustomCore: true)
         await GameLauncher.shared.launchGame(
             rom: updatedROM, coreID: cid, slotToLoad: pending.slotToLoad, library: library
         )

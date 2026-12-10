@@ -15,7 +15,18 @@ extension GameDetailView {
                     if installedCores.isEmpty {
                         Text(loc.localized("core.noCoresInstalled")).font(.caption).foregroundColor(AppColors.textMuted(colorScheme))
                     } else {
-                        Picker("Core", selection: $selectedCoreID) {
+                        Picker("Core", selection: Binding(
+                            get: { selectedCoreID },
+                            set: { newValue in
+                                guard let newValue else { return }
+                                selectedCoreID = newValue
+                                // The picker changes the core of this game.
+                                // The system default changes only when the user
+                                // uses the button below.
+                                applyCoreToSystem = false
+                                applyCoreConfiguration()
+                            }
+                        )) {
                             ForEach(installedCores) { core in
                                 Text(core.metadata.displayName).tag(core.id as String?)
                             }
@@ -53,6 +64,29 @@ extension GameDetailView {
                     }
                 }
 
+                // MARK: - Result
+                if coreStatus.isVisible {
+                    if case .result(let message, let tone) = coreStatus.status {
+                        HStack(spacing: AppSpacing.sm) {
+                            Image(systemName: tone.iconName)
+                                .font(.caption)
+                                .foregroundStyle(tone.foregroundColor)
+                            Text(message)
+                                .font(.caption)
+                                .fontWeight(.medium)
+                                .foregroundColor(AppColors.textPrimary(colorScheme))
+                            Spacer()
+                            AppIconButton(icon: "xmark.circle.fill", help: "Dismiss") {
+                                coreStatus.clear()
+                            }
+                        }
+                        .padding(.horizontal, AppSpacing.md)
+                        .padding(.vertical, AppSpacing.sm)
+                        .background(AppColors.cardBackgroundSubtle(colorScheme))
+                        .cornerRadius(AppRadius.sm)
+                    }
+                }
+
                 // MARK: - Actions
                 HStack(spacing: AppSpacing.sm) {
                     SettingsActionButton(loc.localized("gameInfo.coreOptions"), systemImage: "slider.horizontal.3") {
@@ -80,21 +114,52 @@ extension GameDetailView {
                 }
             }
         }
-        .onAppear { applyCoreToSystem = !currentROM.useCustomCore }
+        .onAppear { syncCoreSelection() }
     }
 
+    /// Reads the core of the game into the controls of the section.
+    ///
+    /// The section shows the core that the game uses now. A game without its
+    /// own core follows the default core of the system.
+    func syncCoreSelection() {
+        useCustomCore = currentROM.useCustomCore
+        applyCoreToSystem = !currentROM.useCustomCore
+        selectedCoreID = currentROM.selectedCoreID
+            ?? sysPrefs.preferredCoreID(for: currentROM.systemID ?? "")
+            ?? system?.defaultCoreID
+    }
+
+    /// Saves the selected core.
+    ///
+    /// The picker calls this method when the user picks a core. The picker
+    /// always applies the core to this game. The button calls this method too.
+    /// The button uses the scope that the toggle shows.
     func applyCoreConfiguration() {
         guard let sysID = currentROM.systemID, let coreID = selectedCoreID, !coreID.isEmpty else { return }
+        let coreName = installedCores.first { $0.id == coreID }?.metadata.displayName ?? coreID
         if applyCoreToSystem {
             sysPrefs.setPreferredCoreID(coreID, for: sysID)
-            var updated = currentROM; updated.useCustomCore = false; updated.selectedCoreID = nil
-            library.updateROM(updated)
+            library.setCore(coreID: nil, for: currentROM, useCustomCore: false)
             useCustomCore = false
+            coreStatus.showResult(
+                loc.localized("core.appliedToSystem")
+                    .replacingOccurrences(of: "{0}", with: coreName)
+                    .replacingOccurrences(of: "{1}", with: systemName),
+                tone: .success,
+                autoDismissAfter: 6_000_000_000
+            )
         } else {
-            var updated = currentROM; updated.useCustomCore = true; updated.selectedCoreID = coreID
-            library.updateROM(updated)
+            library.setCore(coreID: coreID, for: currentROM, useCustomCore: true)
             useCustomCore = true
+            coreStatus.showResult(
+                loc.localized("core.appliedToGame").replacingOccurrences(of: "{0}", with: coreName),
+                tone: .success,
+                autoDismissAfter: 6_000_000_000
+            )
         }
+        #if LOG_DEBUG
+        LoggerService.debug(category: "GameDetailView", "Core applied for \(currentROM.displayName): \(coreID), system default: \(applyCoreToSystem)")
+        #endif
     }
 
     var achievementsSection: some View {

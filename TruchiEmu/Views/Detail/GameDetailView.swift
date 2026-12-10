@@ -47,6 +47,7 @@ struct GameDetailView: View {
     @State var useCustomCore: Bool = false
     @State var selectedCoreID: String? = nil
     @State var applyCoreToSystem: Bool = false
+    @StateObject var coreStatus = ManualStatusController()
     @StateObject var manualAction = ManualStatusController()
 
     @State var shaderWindowSettings: ShaderWindowSettings?
@@ -449,8 +450,7 @@ struct GameDetailView: View {
             if achievementsService.isLoggedIn && achievementsService.isEnabled {
                 loadAchievements()
             }
-            useCustomCore = currentROM.useCustomCore
-            selectedCoreID = currentROM.selectedCoreID ?? sysPrefs.preferredCoreID(for: currentROM.systemID ?? "") ?? system?.defaultCoreID
+            syncCoreSelection()
     loadGBColorizationSettings()
     loadAchievementViewMode()
     setupGamepadNavContext()
@@ -474,6 +474,7 @@ struct GameDetailView: View {
         boxArtOperationID = nil
         manualAction.clear()
         fetchBoxArt.clear()
+        coreStatus.clear()
         boxArtUndo = nil
         loadBoxArt()
         loadSlotInfo()
@@ -484,6 +485,7 @@ struct GameDetailView: View {
           loadAchievements()
         }
         loadAchievementViewMode()
+        syncCoreSelection()
       }
   .onChange(of: currentROM.lastPlayed) { _, _ in
             // Refresh slot info when user returns from playing the game
