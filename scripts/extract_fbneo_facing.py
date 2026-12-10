@@ -475,11 +475,39 @@ NEOGEO_GAMES = {
 # from `games/ssf2t/memory_addresses.lua` (P1 base 0xFF844E, P2 base 0xFF884E,
 # `pos_x` at +0x06). It must be explicit because MAME marks `ssf2t` as a clone
 # of `ssf2`, and the two games do not share a player-state layout.
+#
+# The Midway Mortal Kombat games have no facing function in the training-mode
+# Lua. The rule is a position compare through the per-player object pointer:
+#   object byte = (rb32(ptr) >> 3) & 0x1FFFFF
+#   X           = 16-bit word at object + 18
+# P1 faces left when X1 > X2; P2 faces left when X1 <= X2, so the pair
+# stays complementary when the two positions are equal. `byteSwap: false`
+# because the TMS34010 work RAM is byte-addressable in the exposed block.
 MANUAL_RULES = {
     "ssf2t": {
         "p1": {"p1x": 0xFF8454, "p2x": 0xFF8854, "width": 2, "cmp": "ge"},
         "p2": {"p1x": 0xFF8454, "p2x": 0xFF8854, "width": 2, "cmp": "lt"},
         "byteSwap": True,
+    },
+    "mk": {
+        "p1": {"p1ptr": 0xA246, "p2ptr": 0xA2A2, "xoffset": 18, "ptrShift": 3, "cmp": "gt"},
+        "p2": {"p1ptr": 0xA246, "p2ptr": 0xA2A2, "xoffset": 18, "ptrShift": 3, "cmp": "le"},
+        "byteSwap": False,
+        "ramMask": 0x1FFFFF,
+    },
+    "mk2": {
+        "p1": {"p1ptr": 0xC044, "p2ptr": 0xC1BE, "xoffset": 18, "ptrShift": 3, "cmp": "gt"},
+        "p2": {"p1ptr": 0xC044, "p2ptr": 0xC1BE, "xoffset": 18, "ptrShift": 3, "cmp": "le"},
+        "byteSwap": False,
+        "ramMask": 0x1FFFFF,
+    },
+    # Ultimate MK3 (Wolf Unit). The pointer target keeps the low 21 bits; the
+    # exposed "All RAM" block uses `ramMask` 0x3FFFFF for direct addresses.
+    "umk3": {
+        "p1": {"p1ptr": 0xC13A, "p2ptr": 0xC2B0, "xoffset": 18, "ptrShift": 3, "cmp": "gt"},
+        "p2": {"p1ptr": 0xC13A, "p2ptr": 0xC2B0, "xoffset": 18, "ptrShift": 3, "cmp": "le"},
+        "byteSwap": False,
+        "ramMask": 0x3FFFFF,
     },
 }
 
@@ -496,7 +524,7 @@ ALIASES = {
 
 
 def rule_addresses(rule):
-    for key in ("addr", "deref", "charAddr", "p1x", "p2x"):
+    for key in ("addr", "deref", "charAddr", "p1x", "p2x", "p1ptr", "p2ptr"):
         if key in rule:
             yield rule[key]
     for key in ("xor", "table"):
@@ -574,6 +602,13 @@ def main():
         if args.verify:
             print(f"{game:12} p1={p1}  p2={p2}  mask={ramMask} mode={byteMode}")
 
+    # Add the manual rules that have no training-mode file of their own.
+    for game, rule in MANUAL_RULES.items():
+        if game not in games:
+            games[game] = rule
+            if args.verify:
+                print(f"{game:12} {rule}  (manual)")
+
     # Add the regional names that are not a direct clone chain.
     for alias, target in ALIASES.items():
         if target in games and alias not in games:
@@ -594,7 +629,7 @@ def main():
     payload = {
         "schemaVersion": 1,
         "source": "peon2/fbneo-training-mode (FBNeo Lua); RAM layout checked against the FBNeo libretro port",
-        "note": "addr/deref/table/xor/p1x/p2x are CPU addresses of FBNeo CPS1/CPS2, CPS3, NeoGeo and Midway Wolf Unit games. The runtime masks them with (ramSize - 1) unless the entry sets ramMask, aligns the load, and reads the CPU byte from the dword according to byteMode. Drivers whose exposed RAM block does not fit these rules are omitted.",
+        "note": "addr/deref/table/xor/p1x/p2x/p1ptr are CPU addresses of FBNeo CPS1/CPS2, CPS3, NeoGeo and Midway games. The runtime masks them with (ramSize - 1) unless the entry sets ramMask, aligns the load, and reads the CPU byte from the dword according to byteMode. A p1ptr/p2ptr entry reads a TMS34010 object pointer, shifts it right by ptrShift, masks the low 21 bits, and compares the 16-bit word at xoffset. Drivers whose exposed RAM block does not fit these rules are omitted.",
         "arcade": dict(sorted(games.items())),
         "console": console,
     }

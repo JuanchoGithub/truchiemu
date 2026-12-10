@@ -94,8 +94,8 @@ final class FacingPoller: @unchecked Sendable {
         lock.lock()
         guard let rules else { lock.unlock(); return }
         var addresses = Set<UInt32>()
-        addresses.formUnion(rules.p1.addresses(derefTarget: derefTargets[rules.p1.deref ?? 0]))
-        addresses.formUnion(rules.p2.addresses(derefTarget: derefTargets[rules.p2.deref ?? 0]))
+        addresses.formUnion(rules.p1.addresses(derefTargets: derefTargets))
+        addresses.formUnion(rules.p2.addresses(derefTargets: derefTargets))
         lock.unlock()
 
         let memory = FacingMemory.read(Array(addresses),
@@ -112,13 +112,24 @@ final class FacingPoller: @unchecked Sendable {
                 let value = FacingRule.long(raw, byteSwap: byteSwap, byteMode: byteMode)
                 derefTargets[pointer] = value &+ UInt32(bitPattern: rule.delta ?? 0)
             }
+            if let shift = rule.ptrShift {
+                for pointer in [rule.p1ptr, rule.p2ptr].compactMap({ $0 }) {
+                    guard let raw = memory[pointer] else { continue }
+                    // The pointer is a TMS34010 bit address. Shifting it gives a
+                    // byte offset in the 2 MB work RAM; keep the low 21 bits so
+                    // the object address is not offset by the CPU base. The
+                    // game's `ramMask` still applies to the final read address.
+                    let value = FacingRule.long(raw, byteSwap: byteSwap, byteMode: byteMode)
+                    derefTargets[pointer] = (value >> UInt32(max(shift, 0))) & 0x1F_FFFF
+                }
+            }
         }
         let p1 = rules.p1.evaluate(memory,
-                                   derefTarget: derefTargets[rules.p1.deref ?? 0],
+                                   derefTargets: derefTargets,
                                    byteSwap: byteSwap,
                                    byteMode: byteMode) ?? false
         let p2 = rules.p2.evaluate(memory,
-                                   derefTarget: derefTargets[rules.p2.deref ?? 0],
+                                   derefTargets: derefTargets,
                                    byteSwap: byteSwap,
                                    byteMode: byteMode) ?? true
         let changed = p1 != lastP1 || p2 != lastP2

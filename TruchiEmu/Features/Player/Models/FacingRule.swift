@@ -41,17 +41,33 @@ struct FacingRule: Codable, Equatable {
     /// Position test: compare two words.
     var p1x: UInt32?
     var p2x: UInt32?
+    /// Position test through object pointers. Read the dword at `p1ptr`/`p2ptr`,
+    /// shift it right by `ptrShift`, add `xoffset`, then compare the two words.
+    var p1ptr: UInt32?
+    var p2ptr: UInt32?
+    var xoffset: Int32?
+    var ptrShift: Int?
     var width: Int?
     var cmp: String?
 
-    /// Every CPU address this rule needs for one evaluation. `derefTarget` is
-    /// the target resolved on the previous pass; it is nil on the first pass.
-    func addresses(derefTarget: UInt32?) -> [UInt32] {
+    /// Every CPU address this rule needs for one evaluation. `derefTargets`
+    /// holds the targets resolved on the previous pass; it is empty on the
+    /// first pass.
+    func addresses(derefTargets: [UInt32: UInt32]) -> [UInt32] {
+        if let p1ptr, let p2ptr {
+            let offset = UInt32(bitPattern: xoffset ?? 0)
+            var result = [p1ptr, p2ptr]
+            if let a = derefTargets[p1ptr], let b = derefTargets[p2ptr] {
+                result.append(a &+ offset)
+                result.append(b &+ offset)
+            }
+            return result
+        }
         if let xor, xor.count == 2 { return xor }
         if let table, let charAddr { return [charAddr] + table }
         if let p1x, let p2x { return [p1x, p2x] }
         if let deref {
-            return derefTarget.map { [deref, $0] } ?? [deref]
+            return derefTargets[deref].map { [deref, $0] } ?? [deref]
         }
         if let addr { return [addr] }
         return []
@@ -59,8 +75,22 @@ struct FacingRule: Codable, Equatable {
 
     /// Returns true when the player faces left. Returns nil when the value
     /// cannot be read, so the caller can keep its default.
-    func evaluate(_ memory: [UInt32: UInt32], derefTarget: UInt32?, byteSwap: Bool = true,
-                  byteMode: FacingByteMode = .word16) -> Bool? {
+    func evaluate(_ memory: [UInt32: UInt32], derefTargets: [UInt32: UInt32],
+                  byteSwap: Bool = true, byteMode: FacingByteMode = .word16) -> Bool? {
+        if let p1ptr, let p2ptr {
+            guard let t1 = derefTargets[p1ptr], let t2 = derefTargets[p2ptr] else { return nil }
+            let offset = UInt32(bitPattern: xoffset ?? 0)
+            guard let a = memory[t1 &+ offset], let b = memory[t2 &+ offset] else { return nil }
+            let left = word(a, mode: byteMode)
+            let right = word(b, mode: byteMode)
+            switch cmp ?? "gt" {
+            case "gt": return left > right
+            case "lt": return left < right
+            case "le": return left <= right
+            default:   return left >= right
+            }
+        }
+
         if let p1x, let p2x {
             guard let a = memory[p1x], let b = memory[p2x] else { return nil }
             let left = word(a, mode: byteMode)
@@ -89,7 +119,8 @@ struct FacingRule: Codable, Equatable {
             return value & mask == (eq ?? mask)
         }
 
-        let address = deref != nil ? derefTarget : addr
+        let address: UInt32?
+        if let deref { address = derefTargets[deref] } else { address = addr }
         guard let address, let raw = memory[address] else { return nil }
         return test(byte(raw, at: address, swap: byteSwap, mode: byteMode))
     }

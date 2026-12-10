@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "peon2/fbneo-training-mode (FBNeo Lua); RAM layout checked against the FBNeo libretro port",
-  "note": "addr/deref/table/xor/p1x/p2x are CPU addresses of FBNeo CPS1/CPS2, CPS3, NeoGeo and Midway Wolf Unit games. The runtime masks them with (ramSize - 1) unless the entry sets ramMask, aligns the load, and reads the CPU byte from the dword according to byteMode. Drivers whose exposed RAM block does not fit these rules are omitted.",
+  "note": "addr/deref/table/xor/p1x/p2x/p1ptr are CPU addresses of FBNeo CPS1/CPS2, CPS3, NeoGeo and Midway games. The runtime masks them with (ramSize - 1) unless the entry sets ramMask, aligns the load, and reads the CPU byte from the dword according to byteMode. A p1ptr/p2ptr entry reads a TMS34010 object pointer, shifts it right by ptrShift, masks the low 21 bits, and compares the 16-bit word at xoffset. Drivers whose exposed RAM block does not fit these rules are omitted.",
   "arcade": {
     "aof2": {
       "p1": {
@@ -538,6 +538,42 @@
         ]
       },
       "byteSwap": true
+    },
+    "mk": {
+      "p1": {
+        "p1ptr": 41542,
+        "p2ptr": 41634,
+        "xoffset": 18,
+        "ptrShift": 3,
+        "cmp": "gt"
+      },
+      "p2": {
+        "p1ptr": 41542,
+        "p2ptr": 41634,
+        "xoffset": 18,
+        "ptrShift": 3,
+        "cmp": "le"
+      },
+      "byteSwap": false,
+      "ramMask": 2097151
+    },
+    "mk2": {
+      "p1": {
+        "p1ptr": 49220,
+        "p2ptr": 49598,
+        "xoffset": 18,
+        "ptrShift": 3,
+        "cmp": "gt"
+      },
+      "p2": {
+        "p1ptr": 49220,
+        "p2ptr": 49598,
+        "xoffset": 18,
+        "ptrShift": 3,
+        "cmp": "le"
+      },
+      "byteSwap": false,
+      "ramMask": 2097151
     },
     "mshvsf": {
       "p1": {
@@ -1167,18 +1203,20 @@
     },
     "umk3": {
       "p1": {
-        "addr": 16975169,
-        "left": [
-          130
-        ]
+        "p1ptr": 49466,
+        "p2ptr": 49840,
+        "xoffset": 18,
+        "ptrShift": 3,
+        "cmp": "gt"
       },
       "p2": {
-        "addr": 17168897,
-        "left": [
-          144
-        ]
+        "p1ptr": 49466,
+        "p2ptr": 49840,
+        "xoffset": 18,
+        "ptrShift": 3,
+        "cmp": "le"
       },
-      "byteSwap": true,
+      "byteSwap": false,
       "ramMask": 4194303
     },
     "vhunt2": {
