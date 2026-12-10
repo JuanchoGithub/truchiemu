@@ -328,6 +328,7 @@ struct CoreOptionsView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var library: ROMLibrary
     @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var prefs = SystemPreferences.shared
     @ObservedObject var themeManager = ThemeManager.shared
     @State private var showSearchTips = false
 
@@ -439,11 +440,19 @@ struct CoreOptionsView: View {
                 ToolbarItem(placement: .navigation) {
                     Picker(loc.localized("coreOptions.core"), selection: $viewModel.currentCoreID) {
                         ForEach(viewModel.availableCores, id: \.id) { core in
-                            Text(core.name).tag(core.id)
+                            Text(verbatim: corePickerLabel(core)).tag(core.id)
                         }
                     }
                     .pickerStyle(.menu)
                 }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    openCoreManagement()
+                } label: {
+                    Image(systemName: "cpu")
+                }
+                .help(loc.localized("coreOptions.manageCores"))
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -464,6 +473,25 @@ struct CoreOptionsView: View {
             }
         }
         .onAppear { viewModel.loadOptions(for: initialID, library: library) }
+    }
+
+    private func corePickerLabel(_ core: (id: String, name: String)) -> String {
+        guard let systemID = viewModel.systemID,
+              prefs.effectiveCoreID(for: systemID) == core.id else { return core.name }
+        return "\(core.name) • \(loc.localized("core.default.badge"))"
+    }
+
+    /// Opens the Settings page that lists the cores of this system. Without a
+    /// system (game mode) it opens the global Core Manager page.
+    private func openCoreManagement() {
+        if let systemID = viewModel.systemID {
+            AppSettings.set("pending_settings_system_id", value: systemID)
+            AppSettings.set("settings_perSystem_category", value: PerSystemCategory.core.rawValue)
+            AppSettings.set("pending_settings_page", value: SettingsView.Page.perSystem.rawValue)
+        } else {
+            AppSettings.set("pending_settings_page", value: SettingsView.Page.coreManager.rawValue)
+        }
+        NotificationCenter.default.post(name: .openAppSettings, object: nil)
     }
 }
 

@@ -170,7 +170,7 @@ struct ContentView: View {
                              Task { await library.refreshAll() }
                          },
             onSettings: { systemID in
-                let coreID = SystemDatabase.system(forID: systemID)?.defaultCoreID ?? ""
+                let coreID = SystemPreferences.shared.effectiveCoreID(for: systemID) ?? ""
                 openWindow(id: "core-options", value: CoreOptionsContext(coreID: coreID, systemID: systemID, gameFilename: nil))
             },
                           onSystemAction: { system, action, targetID in
@@ -179,10 +179,10 @@ struct ContentView: View {
                                case .refresh:
                                    Task { await library.refreshAll() }
             case .settings:
-                let coreID = SystemDatabase.system(forID: resolvedSystemID)?.defaultCoreID ?? ""
+                let coreID = SystemPreferences.shared.effectiveCoreID(for: resolvedSystemID) ?? ""
                 openWindow(id: "core-options", value: CoreOptionsContext(coreID: coreID, systemID: resolvedSystemID, gameFilename: nil))
             case .selectCore:
-                let coreID = SystemDatabase.system(forID: resolvedSystemID)?.defaultCoreID ?? ""
+                let coreID = SystemPreferences.shared.effectiveCoreID(for: resolvedSystemID) ?? ""
                 openWindow(id: "core-options", value: CoreOptionsContext(coreID: coreID, systemID: resolvedSystemID, gameFilename: nil))
                                case .cheats:
                                     if let target = SystemDatabase.system(forID: resolvedSystemID) {

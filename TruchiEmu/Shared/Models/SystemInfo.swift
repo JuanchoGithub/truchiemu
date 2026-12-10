@@ -779,6 +779,14 @@ class SystemPreferences: ObservableObject {
         AppSettings.get("\(Self.keyPreferredCorePrefix)\(systemID)", type: String.self)
     }
 
+    /// Core that the launch pipeline uses for the system: the user preference
+    /// when it is set, else the factory default from systems.json.
+    func effectiveCoreID(for systemID: String) -> String? {
+        let preferred = preferredCoreID(for: systemID) ?? ""
+        if !preferred.isEmpty { return preferred }
+        return SystemDatabase.system(forID: systemID)?.defaultCoreID
+    }
+
     func setPreferredCoreID(_ coreID: String?, for systemID: String) {
         AppSettings.set("\(Self.keyPreferredCorePrefix)\(systemID)", value: coreID ?? "")
         updateTrigger += 1

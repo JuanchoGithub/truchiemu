@@ -6,11 +6,13 @@ import SwiftUI
 struct CoreManagerView: View {
     @EnvironmentObject var coreManager: CoreManager
     @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var prefs = SystemPreferences.shared
     @ObservedObject private var themeManager = ThemeManager.shared
     @Environment(\.colorScheme) private var colorScheme
 
     @State private var showDeleteConfirmation = false
     @State private var coreToDelete: LibretroCore? = nil
+    @State private var defaultSheetCoreID: String? = nil
 
     var body: some View {
         Group {
@@ -67,6 +69,16 @@ struct CoreManagerView: View {
         } message: {
             if let core = coreToDelete {
                 Text(loc.localized("cores.deleteConfirmation").replacingOccurrences(of: "{0}", with: core.displayName))
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { defaultSheetCoreID != nil },
+            set: { if !$0 { defaultSheetCoreID = nil } }
+        )) {
+            if let coreID = defaultSheetCoreID,
+               let core = coreManager.installedCores.first(where: { $0.id == coreID }) {
+                DefaultCoreAssignmentSheet(core: core)
+                    .gamepadDismissable { defaultSheetCoreID = nil }
             }
         }
     }
@@ -188,7 +200,12 @@ struct CoreManagerView: View {
                 .padding(.vertical, AppSpacing.xl2)
             } else {
                 ForEach(cores) { core in
-                    CoreManagerRowView(core: core, coreManager: coreManager)
+                    CoreManagerRowView(
+                        core: core,
+                        coreManager: coreManager,
+                        defaultSystemNames: defaultSystemNames(for: core),
+                        onChooseSystems: { defaultSheetCoreID = core.id }
+                    )
                     Divider()
                         .padding(.leading, 48)
                 }
@@ -204,6 +221,18 @@ struct CoreManagerView: View {
             || core.id.localizedCaseInsensitiveContains(searchText)
             || core.systemIDs.contains { SystemDatabase.system(forID: $0)?.name.localizedCaseInsensitiveContains(searchText) == true }
         }
+    }
+
+    /// Display names of the systems that use this core as their effective default.
+    private func defaultSystemNames(for core: LibretroCore) -> [String] {
+        var names: [String] = []
+        for system in SystemDatabase.systemsForDisplay {
+            let internalIDs = SystemDatabase.allInternalIDs(forDisplayID: system.id)
+            if internalIDs.contains(where: { prefs.effectiveCoreID(for: $0) == core.id }) {
+                names.append(system.name)
+            }
+        }
+        return names
     }
 
     // MARK: - Empty State
@@ -284,6 +313,8 @@ struct CoreManagerView: View {
 struct CoreManagerRowView: View {
     let core: LibretroCore
     @ObservedObject var coreManager: CoreManager
+    let defaultSystemNames: [String]
+    let onChooseSystems: () -> Void
     @ObservedObject private var loc = LocalizationManager.shared
     @Environment(\.colorScheme) private var colorScheme
 
@@ -346,6 +377,14 @@ struct CoreManagerRowView: View {
                     .font(.caption2)
                     .foregroundColor(AppColors.textTertiary(colorScheme))
                     .lineLimit(1)
+
+                if !defaultSystemNames.isEmpty {
+                    Text(verbatim: loc.localized("core.default.defaultFor")
+                        .replacingOccurrences(of: "{0}", with: defaultSystemNames.joined(separator: ", ")))
+                    .font(.caption2)
+                    .foregroundColor(AppColors.brandAccent)
+                    .lineLimit(1)
+                }
             }
 
             Spacer()
@@ -405,6 +444,13 @@ struct CoreManagerRowView: View {
                 }
             }
 
+            Button(action: onChooseSystems) {
+                Image(systemName: defaultSystemNames.isEmpty ? "star" : "star.fill")
+            }
+            .buttonStyle(.plain)
+            .foregroundColor(defaultSystemNames.isEmpty ? AppColors.textSecondary(colorScheme) : AppColors.brandAccent)
+            .help(loc.localized("core.default.setForSystems"))
+
             Button(role: .destructive) {
                 coreToDelete = core
                 showDeleteConfirmation = true
@@ -437,5 +483,10 @@ struct CoreManagerRowView: View {
         .frame(minHeight: 56)
         .padding(.vertical, AppSpacing.sm)
         .contentShape(Rectangle())
+        .contextMenu {
+            Button(action: onChooseSystems) {
+                Label(loc.localized("core.default.setForSystems"), systemImage: "star")
+            }
+        }
     }
 }

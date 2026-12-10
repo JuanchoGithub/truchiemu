@@ -335,10 +335,12 @@ struct SystemCoresCardView: View {
     let system: SystemInfo
     @ObservedObject var coreManager: CoreManager
     @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var prefs = SystemPreferences.shared
     @ObservedObject var themeManager = ThemeManager.shared
     @Environment(\.colorScheme) private var colorScheme
     @State private var expandedCoreID: String? = nil
     @State private var showOptionsFor: String? = nil
+    @State private var defaultSheetCoreID: String? = nil
     @State private var showImporter = false
     @State private var importError: String? = nil
 
@@ -352,6 +354,24 @@ struct SystemCoresCardView: View {
     var installedCoresForSystem: [LibretroCore] {
         coreManager.installedCores.filter { core in
             core.systemIDs.contains(system.id) || system.defaultCoreID == core.id
+        }
+    }
+
+    /// Internal system IDs that this page writes when it changes the default.
+    /// A merged page (GB/GBC, MAME/FBNeo) writes every ID that the core supports.
+    private func defaultTargets(for core: LibretroCore) -> [String] {
+        let ids = SystemDatabase.allInternalIDs(forDisplayID: system.id)
+            .filter { core.systemIDs.contains($0) }
+        return ids.isEmpty ? [system.id] : ids
+    }
+
+    private func isDefaultCore(_ core: LibretroCore) -> Bool {
+        defaultTargets(for: core).allSatisfy { prefs.effectiveCoreID(for: $0) == core.id }
+    }
+
+    private func makeDefaultCore(_ core: LibretroCore) {
+        for id in defaultTargets(for: core) {
+            prefs.setPreferredCoreID(core.id, for: id)
         }
     }
 
@@ -393,6 +413,7 @@ struct SystemCoresCardView: View {
                                     InstalledCoreRowView(
                                         core: core,
                                         isExpanded: expandedCoreID == core.id,
+                                        isDefault: isDefaultCore(core),
                                         onToggle: {
                                             withAnimation {
                                                 if expandedCoreID == core.id {
@@ -401,6 +422,12 @@ struct SystemCoresCardView: View {
                                                     expandedCoreID = core.id
                                                 }
                                             }
+                                        },
+                                        onSetDefault: {
+                                            makeDefaultCore(core)
+                                        },
+                                        onChooseSystems: {
+                                            defaultSheetCoreID = core.id
                                         },
                                         onShowOptions: {
                                             showOptionsFor = core.id
@@ -483,6 +510,16 @@ struct SystemCoresCardView: View {
                     .gamepadDismissable { showOptionsFor = nil }
             }
         }
+        .sheet(isPresented: Binding(
+            get: { defaultSheetCoreID != nil },
+            set: { if !$0 { defaultSheetCoreID = nil } }
+        )) {
+            if let coreID = defaultSheetCoreID,
+               let core = coreManager.installedCores.first(where: { $0.id == coreID }) {
+                DefaultCoreAssignmentSheet(core: core)
+                    .gamepadDismissable { defaultSheetCoreID = nil }
+            }
+        }
     }
 
     // MARK: - Card Helper
@@ -525,7 +562,10 @@ struct SystemCoresCardView: View {
 struct InstalledCoreRowView: View {
     let core: LibretroCore
     let isExpanded: Bool
+    let isDefault: Bool
     let onToggle: () -> Void
+    let onSetDefault: () -> Void
+    let onChooseSystems: () -> Void
     let onShowOptions: () -> Void
     let onDelete: () -> Void
     let coreManager: CoreManager
@@ -555,6 +595,15 @@ struct InstalledCoreRowView: View {
                                     .padding(.vertical, 1)
                                     .background(AppColors.cardBackground(colorScheme))
                                     .cornerRadius(AppRadius.xs)
+                            }
+                            if isDefault {
+                                Text(loc.localized("core.default.badge"))
+                                    .font(.caption2)
+                                    .padding(.horizontal, AppSpacing.xs)
+                                    .padding(.vertical, 1)
+                                    .background(AppColors.brandAccent.opacity(0.15))
+                                    .cornerRadius(AppRadius.xs)
+                                    .foregroundColor(AppColors.brandAccent)
                             }
                         }
                         Text(core.id)
@@ -605,6 +654,14 @@ struct InstalledCoreRowView: View {
                             .foregroundColor(AppColors.success(colorScheme))
                         }
                     }
+
+                    Button(action: onSetDefault) {
+                        Image(systemName: isDefault ? "star.fill" : "star")
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundColor(isDefault ? AppColors.brandAccent : AppColors.textSecondary(colorScheme))
+                    .help(isDefault ? loc.localized("core.default.alreadyDefault") : loc.localized("core.default.setForSystem"))
+                    .disabled(isDefault)
 
                     Button(action: onShowOptions) {
                         Image(systemName: "slider.vertical.3")
@@ -688,6 +745,16 @@ struct InstalledCoreRowView: View {
                         .foregroundColor(AppColors.textSecondary(colorScheme))
                 }
                 .padding(.vertical, AppSpacing.md)
+            }
+        }
+        .contextMenu {
+            Button(action: onSetDefault) {
+                Label(loc.localized("core.default.setForSystem"), systemImage: "star")
+            }
+            .disabled(isDefault)
+
+            Button(action: onChooseSystems) {
+                Label(loc.localized("core.default.setForSystems"), systemImage: "checklist")
             }
         }
     }

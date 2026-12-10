@@ -734,6 +734,7 @@
 		75B05BEB1AFB67FBF7E645F4 /* input_coreOverrides_game_music_emu.json in Resources */ = {isa = PBXBuildFile; fileRef = E3FC2CA1E6DEAD08C661DFD0 /* input_coreOverrides_game_music_emu.json */; };
 		75B2FCD4943D338B46F05917 /* input_coreLabels_dosbox_pure.json in Resources */ = {isa = PBXBuildFile; fileRef = 5FEFA1AD01158133E754B589 /* input_coreLabels_dosbox_pure.json */; };
 		75B4B48217E691148224321B /* GameCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C0D8487DF2A9BB2EAB70BAB /* GameCardView.swift */; };
+		75C73BC9289DC6F7E1483780 /* DefaultCoreAssignmentSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCB55DB10EBD57E1B0748910 /* DefaultCoreAssignmentSheet.swift */; };
 		75CC40CC64679FAE1486AEF2 /* arcade_button_mappings.json in Resources */ = {isa = PBXBuildFile; fileRef = 46789EEF6D67F1A3F1C20E60 /* arcade_button_mappings.json */; };
 		75D56F3C6BDE9EFB15A28DE4 /* fightdata_ffreveng.json in Resources */ = {isa = PBXBuildFile; fileRef = FFF57A3335D570884323C87E /* fightdata_ffreveng.json */; };
 		75E3CF813AE02F4754347DD0 /* jaguar@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 2BDB95BDCE4DA02C23ECE151 /* jaguar@132w.png */; };
@@ -2852,6 +2853,7 @@
 		BBC39C2D92C6F79A18376201 /* input_systemLabels_msx.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_msx.json; sourceTree = "<group>"; };
 		BC653A1E8D344F80FC0D4FF9 /* chip8@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "chip8@132w.png"; sourceTree = "<group>"; };
 		BC96C0674E8987A0C0C19503 /* cruzes@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "cruzes@132w.png"; sourceTree = "<group>"; };
+		BCB55DB10EBD57E1B0748910 /* DefaultCoreAssignmentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultCoreAssignmentSheet.swift; sourceTree = "<group>"; };
 		BCF5F2A331B01D152BE6194C /* PPSSPAssetService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PPSSPAssetService.swift; sourceTree = "<group>"; };
 		BD1730AB73DF60803E567643 /* input_systemLabels_ngp.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_ngp.json; sourceTree = "<group>"; };
 		BD174FF77D62039E40A3E642 /* fightdata_dankuga.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_dankuga.json; sourceTree = "<group>"; };
@@ -5388,6 +5390,7 @@
 				0FDDC20056BC9494DAE2CE6E /* CoreManagerView.swift */,
 				8CFD1DFC1E63A628D89B5DF7 /* CoreOptionsView.swift */,
 				50F0C395AC7AC42E3144C256 /* CoreSettingsViewGroup.swift */,
+				BCB55DB10EBD57E1B0748910 /* DefaultCoreAssignmentSheet.swift */,
 				7BA27E493562B273F8D1C121 /* DOSJoystickSettingsView.swift */,
 				17ACE1CD476919F03307CB20 /* ExtractedROMCacheSettingsView.swift */,
 				84CF94E42B2B1161FDE2DB55 /* GamepadNavSettingsView.swift */,
@@ -7145,6 +7148,7 @@
 				DAFE857499FFE1F3765B1593 /* DOSJoystickSettingsView.swift in Sources */,
 				53610C7E863EC39935522D46 /* DOSRunner.swift in Sources */,
 				37A38A7221A8F16FA2774CD5 /* DeckComponents.swift in Sources */,
+				75C73BC9289DC6F7E1483780 /* DefaultCoreAssignmentSheet.swift in Sources */,
 				093A0D5881AA5FCDDD7AEDFF /* DesignSystem.swift in Sources */,
 				487D415E3A60D766E5C55314 /* DetailBoxArtComponents.swift in Sources */,
 				D821090AC9516C5D7E308A28 /* DetailHeroStatDeck.swift in Sources */,
