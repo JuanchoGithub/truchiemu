@@ -19,14 +19,25 @@ final class LaunchBoxMetadataProvider: MetadataProvider {
     private init() {}
 
     func fetch(for rom: ROM) async -> MetadataPatch? {
-        guard isConfigured else { return nil }
-        guard let systemID = rom.systemID else { return nil }
+        guard isConfigured else {
+            MetadataLog.info(id, "The metadata database is not on the disk. The source is off.")
+            return nil
+        }
+        guard let systemID = rom.systemID else {
+            MetadataLog.debug(id, "The game '\(rom.displayName)' has no system.")
+            return nil
+        }
         let gameName = rom.metadata?.title ?? rom.displayName
-        guard !gameName.isEmpty else { return nil }
+        guard !gameName.isEmpty else {
+            MetadataLog.info(id, "The game has no name. The source reads no game.")
+            return nil
+        }
 
         if let patch = snapshotPatch(gameName: gameName, systemID: systemID) {
+            MetadataLog.debug(id, "The snapshot holds '\(gameName)'.")
             return patch
         }
+        MetadataLog.debug(id, "The snapshot has no '\(gameName)'. Read the platform lists.")
         return platformPatch(gameName: gameName, systemID: systemID)
     }
 

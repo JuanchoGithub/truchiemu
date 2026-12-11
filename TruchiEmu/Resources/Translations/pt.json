@@ -3245,7 +3245,7 @@
   "metadata.keyTest.failed": "O teste falhou.",
   "metadata.keyTest.igdbToken": "A aplicação não conseguiu obter um token de acesso. Verifique o Client ID e o Client Secret.",
   "metadata.keyTest.screenScraperAccount": "O nome da conta ou a palavra-passe não estão corretos.",
-  "metadata.keyTest.screenScraperDeveloper": "A conta funciona. A aplicação ainda não tem acesso de programador. Peça a ScreenScraper o acesso de programador.",
+  "metadata.keyTest.screenScraperDeveloper": "A aplicação ainda não tem acesso de programador à ScreenScraper. Peça à ScreenScraper as credenciais de programador da aplicação.",
   "metadata.keyTest.launchBoxReady": "A base de dados de metadados está pronta. Tem {count} jogos.",
   "metadata.keyTest.launchBoxMissing": "A base de dados de metadados não está no disco. Reinicie a aplicação para a instalar.",
   "metadata.keyTest.libretroReady": "A aplicação tem {count} ficheiros de metadados.",

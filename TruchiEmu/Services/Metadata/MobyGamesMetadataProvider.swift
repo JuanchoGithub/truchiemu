@@ -17,9 +17,15 @@ final class MobyGamesMetadataProvider: MetadataProvider {
     private init() {}
 
     func fetch(for rom: ROM) async -> MetadataPatch? {
-        guard isConfigured else { return nil }
+        guard isConfigured else {
+            MetadataLog.info(id, "The app has no API key. The source is off.")
+            return nil
+        }
         let name = rom.metadata?.title ?? rom.displayName
-        guard !name.isEmpty else { return nil }
+        guard !name.isEmpty else {
+            MetadataLog.info(id, "The game has no name. The source sends no request.")
+            return nil
+        }
 
         var components = URLComponents(string: "https://api.mobygames.com/v1/games")!
         var items = [
@@ -31,18 +37,29 @@ final class MobyGamesMetadataProvider: MetadataProvider {
         }
         components.queryItems = items
 
-        guard let url = components.url else { return nil }
-        guard await MetadataRateLimiter.shared.acquire(id) else { return nil }
+        guard let url = components.url else {
+            MetadataLog.info(id, "The app could not build the request URL.")
+            return nil
+        }
+        guard await MetadataRateLimiter.shared.acquire(id) else {
+            MetadataLog.info(id, "The daily allowance is gone. The source sends no request today.")
+            return nil
+        }
 
+        MetadataLog.info(id, "GET \(MetadataLog.url(url)) for '\(name)'")
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let body = MetadataLog.body(data)
+            MetadataLog.debug(id, "Answer \(status): \(body)")
             if status == 429 || status == 401 || status == 403 {
                 await MetadataRateLimiter.shared.noteFailure(id, status: status)
+                MetadataLog.info(id, "Answer \(status): \(body)")
                 return nil
             }
             guard (200..<300).contains(status) else {
                 await MetadataRateLimiter.shared.noteFailure(id, status: status)
+                MetadataLog.info(id, "The server rejected the request with \(status): \(body)")
                 return nil
             }
             await MetadataRateLimiter.shared.noteSuccess(id)
@@ -50,10 +67,14 @@ final class MobyGamesMetadataProvider: MetadataProvider {
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let games = json["games"] as? [[String: Any]],
                   let game = games.first
-            else { return nil }
+            else {
+                MetadataLog.info(id, "The answer has no game for '\(name)'. Body: \(body)")
+                return nil
+            }
             return Self.patch(from: game)
         } catch {
             await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The request failed: \(error.localizedDescription)")
             return nil
         }
     }

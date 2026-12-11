@@ -3247,7 +3247,7 @@
   "metadata.keyTest.failed": "The test failed.",
   "metadata.keyTest.igdbToken": "The app could not get an access token. Check the Client ID and the Client Secret.",
   "metadata.keyTest.screenScraperAccount": "The account name or the password is wrong.",
-  "metadata.keyTest.screenScraperDeveloper": "The account works. The app has no developer access yet. Ask ScreenScraper for developer access.",
+  "metadata.keyTest.screenScraperDeveloper": "The app has no developer access to ScreenScraper yet. Ask ScreenScraper for the developer credentials of the app.",
   "metadata.keyTest.launchBoxReady": "The metadata database is ready. It holds {count} games.",
   "metadata.keyTest.launchBoxMissing": "The metadata database is not on the disk. Restart the app to install it.",
   "metadata.keyTest.libretroReady": "The app holds {count} metadata files.",

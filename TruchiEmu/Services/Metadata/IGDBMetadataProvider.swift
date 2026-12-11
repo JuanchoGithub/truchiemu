@@ -18,9 +18,15 @@ final class IGDBMetadataProvider: MetadataProvider {
     private init() {}
 
     func fetch(for rom: ROM) async -> MetadataPatch? {
-        guard isConfigured else { return nil }
+        guard isConfigured else {
+            MetadataLog.info(id, "The app has no Client ID or Client Secret. The source is off.")
+            return nil
+        }
         let name = rom.metadata?.title ?? rom.displayName
-        guard !name.isEmpty else { return nil }
+        guard !name.isEmpty else {
+            MetadataLog.info(id, "The game has no name. The source sends no request.")
+            return nil
+        }
         guard let game = await search(name: name, systemID: rom.systemID) else { return nil }
         return Self.patch(from: game)
     }
@@ -30,7 +36,10 @@ final class IGDBMetadataProvider: MetadataProvider {
     /// Searches the game by name. The method takes the result of the system
     /// when the service sends one.
     private func search(name: String, systemID: String?) async -> IGDBGame? {
-        guard await MetadataRateLimiter.shared.acquire(id) else { return nil }
+        guard await MetadataRateLimiter.shared.acquire(id) else {
+            MetadataLog.info(id, "The daily allowance is gone. The source sends no request today.")
+            return nil
+        }
 
         var query = """
         search "\(name.replacingOccurrences(of: "\"", with: ""))";
@@ -43,6 +52,7 @@ final class IGDBMetadataProvider: MetadataProvider {
 
         guard let token = try? await IGDBAuth.shared.accessToken() else {
             await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The app could not get a Twitch token.")
             return nil
         }
 
@@ -53,25 +63,36 @@ final class IGDBMetadataProvider: MetadataProvider {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.httpBody = query.data(using: .utf8)
 
+        MetadataLog.info(id, "POST https://api.igdb.com/v4/games for '\(name)'")
+        MetadataLog.debug(id, "Query: \(query)")
+
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let body = MetadataLog.body(data)
+            MetadataLog.debug(id, "Answer \(status): \(body)")
             if status == 429 {
                 await MetadataRateLimiter.shared.noteFailure(id, status: 429)
+                MetadataLog.info(id, "Answer 429: \(body). The run stops for today.")
                 return nil
             }
             guard (200..<300).contains(status) else {
                 await MetadataRateLimiter.shared.noteFailure(id, status: status)
+                MetadataLog.info(id, "The server rejected the request with \(status): \(body)")
                 return nil
             }
             await MetadataRateLimiter.shared.noteSuccess(id)
 
             guard let games = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
                   !games.isEmpty
-            else { return nil }
+            else {
+                MetadataLog.info(id, "The answer has no game for '\(name)'. Body: \(body)")
+                return nil
+            }
             return IGDBGame(json: games[0])
         } catch {
             await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The request failed: \(error.localizedDescription)")
             return nil
         }
     }

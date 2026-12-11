@@ -59,17 +59,21 @@ enum MetadataKeyTester {
     /// that the user gave.
     static func test(_ source: MetadataSourceID,
                      input: MetadataKeyTestInput = MetadataKeyTestInput()) async -> MetadataKeyTestResult {
+        MetadataLog.info(source, "The user started the test.")
+        let result: MetadataKeyTestResult
         switch source {
-        case .screenScraper: return await testScreenScraper(input)
-        case .igdb: return await testIGDB(input)
-        case .theGamesDB: return await testTheGamesDB(input)
-        case .mobyGames: return await testMobyGames(input)
-        case .wikidata: return await testWikidata()
-        case .retroAchievements: return await testRetroAchievements(input)
-        case .launchbox: return testLaunchBox()
-        case .libretro: return testLibretro()
-        case .mame: return await testMAME()
+        case .screenScraper: result = await testScreenScraper(input)
+        case .igdb: result = await testIGDB(input)
+        case .theGamesDB: result = await testTheGamesDB(input)
+        case .mobyGames: result = await testMobyGames(input)
+        case .wikidata: result = await testWikidata()
+        case .retroAchievements: result = await testRetroAchievements(input)
+        case .launchbox: result = testLaunchBox()
+        case .libretro: result = testLibretro()
+        case .mame: result = await testMAME()
         }
+        MetadataLog.info(source, "The test finished: \(result.isSuccess ? "success" : "failure") - \(result.message)")
+        return result
     }
 
     // MARK: - ScreenScraper
@@ -80,6 +84,25 @@ enum MetadataKeyTester {
     /// account and the password. The service checks the account with the
     /// endpoint `ssuserInfos.php`.
     private static func testScreenScraper(_ input: MetadataKeyTestInput) async -> MetadataKeyTestResult {
+        // The server rejects every request while the app has no developer
+        // access. The test checks the developer credentials first, so the
+        // message tells the user the real problem.
+        guard let developerURL = ScreenScraperAPI.url(endpoint: "ssinfraInfos.php") else {
+            return .failure(text("metadata.keyTest.failed"))
+        }
+        MetadataLog.info(.screenScraper, "Check the developer credentials of the app.")
+        switch await send(.screenScraper, URLRequest(url: developerURL)) {
+        case .dailyCapReached:
+            return .failure(text("metadata.keyTest.dailyCap"))
+        case .networkError:
+            return .failure(text("metadata.keyTest.networkError"))
+        case .answered(let status, let body):
+            guard (200..<300).contains(status), ScreenScraperAPI.isJSON(body) else {
+                MetadataLog.info(.screenScraper, "The app has no developer access (\(status)): \(body)")
+                return .failure(text("metadata.keyTest.screenScraperDeveloper"))
+            }
+        }
+
         let typedName = (input.screenScraperAccount ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let typedPassword = input.screenScraperPassword ?? ""
@@ -101,50 +124,24 @@ enum MetadataKeyTester {
             return .failure(text("metadata.keyTest.missingAccount"))
         }
 
-        var components = URLComponents(string: "https://api.screenscraper.fr/api2/ssuserInfos.php")!
-        components.queryItems = [
-            URLQueryItem(name: "devid", value: "truchiemu"),
-            URLQueryItem(name: "devpassword", value: "truchiemu_dev"),
-            URLQueryItem(name: "softname", value: "TruchiEmu"),
-            URLQueryItem(name: "ssid", value: name),
-            URLQueryItem(name: "sspassword", value: password),
-            URLQueryItem(name: "output", value: "json")
-        ]
-        guard let url = components.url else {
+        let accountURL = ScreenScraperAPI.url(
+            endpoint: "ssuserInfos.php",
+            query: ScreenScraperAPI.userItems(username: name, password: password)
+        )
+        guard let accountURL else {
             return .failure(text("metadata.keyTest.failed"))
         }
 
-        switch await send(.screenScraper, URLRequest(url: url)) {
+        MetadataLog.info(.screenScraper, "Check the account '\(name)'.")
+        switch await send(.screenScraper, URLRequest(url: accountURL)) {
         case .dailyCapReached:
             return .failure(text("metadata.keyTest.dailyCap"))
         case .networkError:
             return .failure(text("metadata.keyTest.networkError"))
-        case .answered(let status, _):
-            guard (200..<300).contains(status) else {
+        case .answered(let status, let body):
+            guard (200..<300).contains(status), ScreenScraperAPI.isJSON(body) else {
+                MetadataLog.info(.screenScraper, "The account check failed with \(status): \(body)")
                 return .failure(text("metadata.keyTest.screenScraperAccount"))
-            }
-        }
-
-        // The account works. The app also needs the developer access of
-        // ScreenScraper. The endpoint `ssinfraInfos.php` checks it.
-        var infra = URLComponents(string: "https://api.screenscraper.fr/api2/ssinfraInfos.php")!
-        infra.queryItems = [
-            URLQueryItem(name: "devid", value: "truchiemu"),
-            URLQueryItem(name: "devpassword", value: "truchiemu_dev"),
-            URLQueryItem(name: "softname", value: "TruchiEmu"),
-            URLQueryItem(name: "output", value: "json")
-        ]
-        guard let infraURL = infra.url else {
-            return .failure(text("metadata.keyTest.failed"))
-        }
-        switch await send(.screenScraper, URLRequest(url: infraURL)) {
-        case .dailyCapReached:
-            return .failure(text("metadata.keyTest.dailyCap"))
-        case .networkError:
-            return .failure(text("metadata.keyTest.networkError"))
-        case .answered(let status, _):
-            guard (200..<300).contains(status) else {
-                return .failure(text("metadata.keyTest.screenScraperDeveloper"))
             }
         }
         return .success(text("metadata.keyTest.success"))
@@ -163,6 +160,7 @@ enum MetadataKeyTester {
         let clientSecret = (input.igdbClientSecret ?? MetadataCredentials.igdbClientSecret)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clientID.isEmpty, !clientSecret.isEmpty else {
+            MetadataLog.info(.igdb, "The user gave no Client ID or no Client Secret.")
             return .failure(text("metadata.keyTest.missingKey"))
         }
 
@@ -172,6 +170,7 @@ enum MetadataKeyTester {
                                                          clientSecret: clientSecret,
                                                          forceRefresh: true)
         } catch {
+            MetadataLog.info(.igdb, "The token request failed: \(error.localizedDescription)")
             return .failure(text("metadata.keyTest.igdbToken"))
         }
 
@@ -202,6 +201,7 @@ enum MetadataKeyTester {
         let key = (input.theGamesDBKey ?? MetadataCredentials.theGamesDBKey)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else {
+            MetadataLog.info(.theGamesDB, "The user gave no API key.")
             return .failure(text("metadata.keyTest.missingKey"))
         }
 
@@ -231,6 +231,7 @@ enum MetadataKeyTester {
         let key = (input.mobyGamesKey ?? MetadataCredentials.mobyGamesKey)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else {
+            MetadataLog.info(.mobyGames, "The user gave no API key.")
             return .failure(text("metadata.keyTest.missingKey"))
         }
 
@@ -302,6 +303,7 @@ enum MetadataKeyTester {
             ? RetroAchievementsService.shared.webApiKeyValue
             : typedKey
         guard !user.isEmpty, !key.isEmpty else {
+            MetadataLog.info(.retroAchievements, "The user gave no user name or no Web API key.")
             return .failure(text("metadata.keyTest.missingKey"))
         }
 
@@ -333,9 +335,11 @@ enum MetadataKeyTester {
     /// Tests the metadata database of LaunchBox. The database is on the disk.
     private static func testLaunchBox() -> MetadataKeyTestResult {
         guard LaunchBoxSnapshotService.shared.isAvailable else {
+            MetadataLog.info(.launchbox, "The metadata database is not on the disk.")
             return .failure(text("metadata.keyTest.launchBoxMissing"))
         }
         let count = LaunchBoxSnapshotService.shared.gameCount
+        MetadataLog.info(.launchbox, "The metadata database holds \(count) games.")
         return .success(text("metadata.keyTest.launchBoxReady")
             .replacingOccurrences(of: "{count}", with: "\(count)"))
     }
@@ -348,6 +352,7 @@ enum MetadataKeyTester {
         let folder = appSupport.appendingPathComponent("TruchiEmu/Metadat", isDirectory: true)
         let manager = FileManager.default
         guard let walker = manager.enumerator(at: folder, includingPropertiesForKeys: nil) else {
+            MetadataLog.info(.libretro, "The metadata folder is missing: \(folder.path)")
             return .failure(text("metadata.keyTest.libretroMissing"))
         }
         // The files are in one folder for each type of value.
@@ -356,8 +361,10 @@ enum MetadataKeyTester {
             count += 1
         }
         guard count > 0 else {
+            MetadataLog.info(.libretro, "The metadata folder holds no .dat file: \(folder.path)")
             return .failure(text("metadata.keyTest.libretroMissing"))
         }
+        MetadataLog.info(.libretro, "The metadata folder holds \(count) .dat files.")
         return .success(text("metadata.keyTest.libretroReady")
             .replacingOccurrences(of: "{count}", with: "\(count)"))
     }
@@ -369,8 +376,10 @@ enum MetadataKeyTester {
         await MAMEUnifiedService.shared.ensureLoaded()
         let count = MAMEUnifiedService.shared.database?.metadata.totalEntries ?? 0
         guard count > 0 else {
+            MetadataLog.info(.mame, "The list of the games is empty or missing.")
             return .failure(text("metadata.keyTest.mameMissing"))
         }
+        MetadataLog.info(.mame, "The list of the games holds \(count) games.")
         return .success(text("metadata.keyTest.mameReady")
             .replacingOccurrences(of: "{count}", with: "\(count)"))
     }
@@ -378,22 +387,37 @@ enum MetadataKeyTester {
     // MARK: - Request
 
     /// Sends one request and waits for the rate limiter of the source.
+    ///
+    /// The method writes the request and the answer into the log file. The
+    /// log shows the name of a secret parameter, but never its value.
     private static func send(_ source: MetadataSourceID, _ request: URLRequest) async -> Answer {
         guard await MetadataRateLimiter.shared.acquire(source) else {
+            MetadataLog.info(source, "The daily allowance is gone. The test sends no request today.")
             return .dailyCapReached
         }
+
+        if let url = request.url {
+            MetadataLog.info(source, "\(request.httpMethod ?? "GET") \(MetadataLog.url(url))")
+        }
+        if let body = request.httpBody {
+            MetadataLog.debug(source, "Body: \(MetadataLog.body(body))")
+        }
+
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let body = MetadataLog.body(data)
             if (200..<300).contains(status) {
                 await MetadataRateLimiter.shared.noteSuccess(source)
+                MetadataLog.info(source, "Answer \(status): \(body)")
             } else {
                 await MetadataRateLimiter.shared.noteFailure(source, status: status)
+                MetadataLog.info(source, "Answer \(status): \(body)")
             }
-            let body = String(data: data, encoding: .utf8) ?? ""
-            return .answered(status: status, body: body)
+            return .answered(status: status, body: String(decoding: data, as: UTF8.self))
         } catch {
             await MetadataRateLimiter.shared.noteFailure(source)
+            MetadataLog.info(source, "The request failed: \(error.localizedDescription)")
             return .networkError
         }
     }

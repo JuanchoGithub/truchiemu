@@ -19,6 +19,8 @@ swiftc -O -o "$BUILD_DIR/check" \
     "$ROOT/scripts/key_test_check/main.swift" \
     "$ROOT/scripts/key_test_check/shim.swift" \
     "$ROOT/TruchiEmu/Services/Metadata/MetadataKeyTester.swift" \
+    "$ROOT/TruchiEmu/Services/Metadata/MetadataLog.swift" \
+    "$ROOT/TruchiEmu/Services/Metadata/ScreenScraperAPI.swift" \
     "$ROOT/TruchiEmu/Services/Metadata/MetadataSourceHelp.swift" \
     "$ROOT/TruchiEmu/Services/Metadata/MetadataSourceID.swift" \
     "$ROOT/TruchiEmu/Services/Metadata/MetadataCredentials.swift" \

@@ -479,24 +479,15 @@ class BoxArtService: ObservableObject {
 
         // 2. ScreenScraper (if credentials configured)
         if let creds = credentials {
-            let ssSystemID = screenScraperSystemID(for: rom.systemID ?? "")
-            let query = (preferredTitle ?? rom.displayName).addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-            var urlStr = "https://www.screenscraper.fr/api2/jeuRecherche.php"
-            urlStr += "?devid=truchiemu&devpassword=truchiemu_dev"
-            urlStr += "&ssid=\(creds.username)&sspassword=***"
-            urlStr += "&softname=TruchiEmu&output=json"
-            urlStr += "&systemeid=\(ssSystemID)&romnom=\(query)"
-
-            if let url = URL(string: urlStr),
-               let (data, _) = try? await URLSession.shared.data(from: url),
-               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let response = json["response"] as? [String: Any],
-               let jeu = response["jeu"] as? [String: Any],
-               let medias = jeu["medias"] as? [[String: Any]] {
-                let box = medias.first(where: { ($0["type"] as? String) == "box-2D" })
-                if let urlString = box?["url"] as? String, let artURL = URL(string: urlString) {
-                    return await downloadAndCache(artURL: artURL, for: rom, forceReplace: forceReplace)
-                }
+            let title = preferredTitle ?? rom.displayName
+            if let art = await fetchScreenScraperBoxArt(
+                for: rom,
+                title: title,
+                username: creds.username,
+                password: creds.password,
+                forceReplace: forceReplace
+            ) {
+                return art
             }
             guard !Task.isCancelled else { return nil }
         }
@@ -514,6 +505,65 @@ class BoxArtService: ObservableObject {
         }
 
         return nil
+    }
+
+    /// Reads the 2D box art of a game from ScreenScraper.
+    ///
+    /// The method writes the request and the answer into the log file. The
+    /// password never enters the log. A rejected request returns nil, so the
+    /// caller can try the next source.
+    private func fetchScreenScraperBoxArt(
+        for rom: ROM,
+        title: String,
+        username: String,
+        password: String,
+        forceReplace: Bool
+    ) async -> URL? {
+        let systemID = ScreenScraperAPI.systemID(for: rom.systemID ?? "")
+        var items = ScreenScraperAPI.userItems(username: username, password: password)
+        items.append(URLQueryItem(name: "systemeid", value: String(systemID)))
+        items.append(URLQueryItem(name: "romnom", value: title))
+
+        guard let url = ScreenScraperAPI.url(endpoint: "jeuRecherche.php", query: items) else {
+            LoggerService.info(category: "BoxArt", "ScreenScraper request URL is invalid for '\(title)'.")
+            return nil
+        }
+
+        LoggerService.info(category: "BoxArt", "ScreenScraper search for '\(title)' on system \(systemID)")
+        #if LOG_DEBUG
+        LoggerService.debug(category: "BoxArt", "ScreenScraper GET \(MetadataLog.url(url))")
+        #endif
+
+        do {
+            let (data, response) = try await URLSession.shared.data(from: url)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let body = MetadataLog.body(data)
+            guard (200..<300).contains(status) else {
+                LoggerService.info(category: "BoxArt", "ScreenScraper answer \(status) for '\(title)': \(body)")
+                return nil
+            }
+            if let error = ScreenScraperAPI.errorText(in: data) {
+                LoggerService.info(category: "BoxArt", "ScreenScraper sent an error answer for '\(title)': \(error)")
+                return nil
+            }
+            guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let response = json["response"] as? [String: Any],
+                  let jeu = response["jeu"] as? [String: Any],
+                  let medias = jeu["medias"] as? [[String: Any]] else {
+                LoggerService.info(category: "BoxArt", "ScreenScraper answer has no game for '\(title)': \(body)")
+                return nil
+            }
+
+            let box = medias.first(where: { ($0["type"] as? String) == "box-2D" })
+            guard let urlString = box?["url"] as? String, let artURL = URL(string: urlString) else {
+                LoggerService.info(category: "BoxArt", "ScreenScraper has no 2D box art for '\(title)'.")
+                return nil
+            }
+            return await downloadAndCache(artURL: artURL, for: rom, forceReplace: forceReplace)
+        } catch {
+            LoggerService.info(category: "BoxArt", "ScreenScraper request failed for '\(title)': \(error.localizedDescription)")
+            return nil
+        }
     }
 
     func downloadAndCache(artURL: URL, for rom: ROM, session: URLSession? = nil, forceReplace: Bool = false) async -> URL? {
@@ -1283,16 +1333,6 @@ class BoxArtService: ObservableObject {
         HoloSaliencyService.shared.resetMasks(romID: romID.uuidString)
     }
 
-    private func screenScraperSystemID(for id: String) -> Int {
-        let map: [String: Int] = [
-            "nes": 3, "snes": 4, "n64": 14, "gba": 12, "gb": 9, "gbc": 10, "nds": 15,
-            "genesis": 1, "sms": 2, "gamegear": 21, "saturn": 22, "dreamcast": 23,
-            "psx": 57, "ps2": 58, "psp": 61, "mame": 75, "fba": 75,
-            "atari2600": 26, "atari5200": 66, "atari7800": 41, "lynx": 28,
-            "ngp": 25, "pce": 31, "pcfx": 72
-        ]
-        return map[id] ?? 0
-    }
 }
 
 struct BoxArtCandidate: Identifiable {

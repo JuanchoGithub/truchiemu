@@ -31,6 +31,13 @@ final class LocalizationManager {
 
 // MARK: - Services
 
+final class LoggerService {
+    static func info(_ message: String) { print("LOG \(message)") }
+    static func info(category: String, _ message: String) { print("LOG [\(category)] \(message)") }
+    static func debug(_ message: String) { print("DBG \(message)") }
+    static func debug(category: String, _ message: String) { print("DBG [\(category)] \(message)") }
+}
+
 final class BoxArtService {
     static let shared = BoxArtService()
 

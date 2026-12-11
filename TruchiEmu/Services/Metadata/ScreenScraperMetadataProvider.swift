@@ -19,9 +19,17 @@ final class ScreenScraperMetadataProvider: MetadataProvider {
     private init() {}
 
     func fetch(for rom: ROM) async -> MetadataPatch? {
-        guard isConfigured else { return nil }
-        guard let info = await fetchGameInfo(for: rom) else { return nil }
-        return Self.patch(from: info)
+        guard isConfigured else {
+            MetadataLog.info(id, "ScreenScraper has no account. The source is off.")
+            return nil
+        }
+        guard let info = await fetchGameInfo(for: rom) else {
+            MetadataLog.info(id, "No game found for '\(rom.displayName)'.")
+            return nil
+        }
+        let patch = Self.patch(from: info)
+        MetadataLog.info(id, "Game '\(rom.displayName)': \(Self.describe(patch))")
+        return patch
     }
 
     // MARK: - Request
@@ -31,74 +39,106 @@ final class ScreenScraperMetadataProvider: MetadataProvider {
     /// The method first tries the CRC of the file. It then tries the name of
     /// the game.
     func fetchGameInfo(for rom: ROM) async -> ScreenScraperGameInfo? {
-        let systemID = Self.systemID(for: rom.systemID ?? "")
-        guard systemID > 0 else { return nil }
+        let systemID = ScreenScraperAPI.systemID(for: rom.systemID ?? "")
+        guard systemID > 0 else {
+            MetadataLog.info(id, "No ScreenScraper system number for '\(rom.systemID ?? "")'.")
+            return nil
+        }
 
         if let crc = rom.crc32, !crc.isEmpty {
+            MetadataLog.debug(id, "Try the CRC \(crc) on system \(systemID).")
             if let info = await request(systemID: systemID, query: [("crc", crc)]) {
                 return info
             }
         }
 
         let name = rom.metadata?.title ?? rom.displayName
-        guard !name.isEmpty else { return nil }
+        guard !name.isEmpty else {
+            MetadataLog.info(id, "The game has no name. The source sends no request.")
+            return nil
+        }
+        MetadataLog.debug(id, "Try the name '\(name)' on system \(systemID).")
         return await request(systemID: systemID, query: [("romnom", name)])
     }
 
     /// Sends one request to the service and reads the game.
     private func request(systemID: Int, query: [(String, String)]) async -> ScreenScraperGameInfo? {
-        guard await MetadataRateLimiter.shared.acquire(id) else { return nil }
+        guard await MetadataRateLimiter.shared.acquire(id) else {
+            MetadataLog.info(id, "The daily allowance is gone. The source sends no request today.")
+            return nil
+        }
 
-        var components = URLComponents(string: "https://api.screenscraper.fr/api2/jeuInfos.php")!
-        var items = [
-            URLQueryItem(name: "devid", value: "truchiemu"),
-            URLQueryItem(name: "devpassword", value: "truchiemu_dev"),
-            URLQueryItem(name: "softname", value: "TruchiEmu"),
-            URLQueryItem(name: "output", value: "json"),
-            URLQueryItem(name: "systemeid", value: String(systemID))
-        ]
+        var items = [URLQueryItem(name: "systemeid", value: String(systemID))]
         if let account = MetadataCredentials.screenScraperAccount {
-            items.append(URLQueryItem(name: "ssid", value: account.username))
-            items.append(URLQueryItem(name: "sspassword", value: account.password))
+            items.append(contentsOf: ScreenScraperAPI.userItems(
+                username: account.username,
+                password: account.password
+            ))
+        } else {
+            MetadataLog.info(id, "The app has no ScreenScraper account. The request is anonymous.")
         }
         for (name, value) in query {
             items.append(URLQueryItem(name: name, value: value))
         }
-        components.queryItems = items
 
-        guard let url = components.url else {
+        guard let url = ScreenScraperAPI.url(endpoint: "jeuInfos.php", query: items) else {
             await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The app could not build the request URL.")
             return nil
         }
 
+        MetadataLog.info(id, "GET \(MetadataLog.url(url))")
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let body = MetadataLog.body(data)
+            MetadataLog.debug(id, "Answer \(status): \(body)")
 
             // The service sends 429 when too many threads run at the same time.
             // It sends 430 and 431 when the daily allowance is gone.
             if status == 429 || status == 430 || status == 431 {
                 await MetadataRateLimiter.shared.noteFailure(id, status: status)
-                #if LOG_DEBUG
-                LoggerService.debug(category: "MetadataSS", "ScreenScraper answer \(status). The run stops for today.")
-                #endif
+                MetadataLog.info(id, "Answer \(status): \(body). The run stops for today.")
                 return nil
             }
             guard (200..<300).contains(status) else {
                 await MetadataRateLimiter.shared.noteFailure(id, status: status)
+                MetadataLog.info(id, "The server rejected the request with \(status): \(body)")
                 return nil
             }
             await MetadataRateLimiter.shared.noteSuccess(id)
 
+            if let error = ScreenScraperAPI.errorText(in: data) {
+                MetadataLog.info(id, "ScreenScraper sent an error answer instead of JSON: \(error)")
+                return nil
+            }
+
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let response = json["response"] as? [String: Any],
-                  let jeu = response["jeu"] as? [String: Any]
-            else { return nil }
+                  let answer = json["response"] as? [String: Any],
+                  let jeu = answer["jeu"] as? [String: Any]
+            else {
+                MetadataLog.info(id, "The answer has no game. Body: \(body)")
+                return nil
+            }
             return ScreenScraperGameInfo(json: jeu)
         } catch {
             await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The request failed: \(error.localizedDescription)")
             return nil
         }
+    }
+
+    /// The values of a patch as a short text for the log.
+    static func describe(_ patch: MetadataPatch) -> String {
+        var parts: [String] = []
+        if let genre = patch.genre { parts.append("genre=\(genre)") }
+        if let series = patch.series { parts.append("series=\(series)") }
+        if let developer = patch.developer { parts.append("developer=\(developer)") }
+        if let publisher = patch.publisher { parts.append("publisher=\(publisher)") }
+        if let year = patch.year { parts.append("year=\(year)") }
+        if let players = patch.players { parts.append("players=\(players)") }
+        if let rating = patch.rating { parts.append("rating=\(rating)") }
+        return parts.isEmpty ? "no values" : parts.joined(separator: ", ")
     }
 
     // MARK: - Mapping
@@ -151,19 +191,6 @@ final class ScreenScraperMetadataProvider: MetadataProvider {
         return patch
     }
 
-    // MARK: - System ID
-
-    /// The number that the service uses for a system.
-    static func systemID(for id: String) -> Int {
-        let map: [String: Int] = [
-            "nes": 3, "snes": 4, "n64": 14, "gba": 12, "gb": 9, "gbc": 10, "nds": 15,
-            "genesis": 1, "sms": 2, "gamegear": 21, "saturn": 22, "dreamcast": 23,
-            "psx": 57, "ps2": 58, "psp": 61, "mame": 75, "fba": 75,
-            "atari2600": 26, "atari5200": 66, "atari7800": 41, "lynx": 28,
-            "ngp": 25, "pce": 31, "pcfx": 72
-        ]
-        return map[id] ?? 0
-    }
 }
 
 // MARK: - The game of ScreenScraper

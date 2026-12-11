@@ -144,6 +144,7 @@
 		13909F17DF2385136F4273B8 /* IconPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A1BBAF236A7482126D4923 /* IconPickerView.swift */; };
 		139E6CE7D65DF9FFFF5FDA2C /* LaunchBoxSnapshotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10A58951433ADC810CDAC9F9 /* LaunchBoxSnapshotService.swift */; };
 		139F5308F944EC66EAB548BE /* MetalCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7617E35BCF8ABD715F148725 /* MetalCoordinator.swift */; };
+		13C0675DCC325EFA9D57390B /* ScreenScraperAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 208EA03742A469D728499365 /* ScreenScraperAPI.swift */; };
 		13DB33EDA51711079ED63488 /* fightdata_vhunt2.json in Resources */ = {isa = PBXBuildFile; fileRef = 65C067FA21A2CFE61996BB6F /* fightdata_vhunt2.json */; };
 		13EDEFD54630F2123137AC24 /* 32x.ico in Resources */ = {isa = PBXBuildFile; fileRef = 837E3FF081F5F881D9DC6957 /* 32x.ico */; };
 		13FD60D485399D437AD283D5 /* LaunchBoxMetadataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EB954899F92CE8016C887B3 /* LaunchBoxMetadataService.swift */; };
@@ -583,6 +584,7 @@
 		5F149EFCC5EF0E3C892FD337 /* fightdata_brival.json in Resources */ = {isa = PBXBuildFile; fileRef = 1CE0CC361E169063762EADE1 /* fightdata_brival.json */; };
 		5F7BD6F668547A430DC96BCE /* gba.ico in Resources */ = {isa = PBXBuildFile; fileRef = 68F707CDD47CCEEBDA203171 /* gba.ico */; };
 		5F808861B0004418E910FC04 /* input_coreLabels_fuse.json in Resources */ = {isa = PBXBuildFile; fileRef = 75B02063F79562975402CD72 /* input_coreLabels_fuse.json */; };
+		5FB44216BEA68C6F3FB3A8E5 /* MetadataLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F06562BE26520510EF0603 /* MetadataLog.swift */; };
 		5FBA86E7F3835ACE68673A1C /* en.json in Resources */ = {isa = PBXBuildFile; fileRef = 2618E56A6DB94B2ED6E6C68F /* en.json */; };
 		60693F589F90C2D9CA80CE8B /* RAAchievementCacheEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE7DB9A2FC3A04212D72F049 /* RAAchievementCacheEntry.swift */; };
 		60B058E2BC8CBCE38184C618 /* PGM.png in Resources */ = {isa = PBXBuildFile; fileRef = FF8544B99E1A29C52878E218 /* PGM.png */; };
@@ -1836,6 +1838,7 @@
 		207CA3D1269209D39D868D9B /* LibrarySettingsViewGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySettingsViewGroup.swift; sourceTree = "<group>"; };
 		20824D4A90771B8B0CAF96FB /* fightdata_wh2j.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_wh2j.json; sourceTree = "<group>"; };
 		2086F701B570A5B41B53C540 /* input_coreOverrides_doukutsu-rs.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "input_coreOverrides_doukutsu-rs.json"; sourceTree = "<group>"; };
+		208EA03742A469D728499365 /* ScreenScraperAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenScraperAPI.swift; sourceTree = "<group>"; };
 		20B274974EC3017DD61EE9B4 /* input_coreLabels_mupen64plus.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_mupen64plus.json; sourceTree = "<group>"; };
 		20CB4EE2A4BDA71FE3BC0CA0 /* input_systemLabels_atari5200.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_atari5200.json; sourceTree = "<group>"; };
 		20E3F1E2894944E8BAF2B432 /* Nintendo - Nintendo 64.dat */ = {isa = PBXFileReference; path = "Nintendo - Nintendo 64.dat"; sourceTree = "<group>"; };
@@ -1998,6 +2001,7 @@
 		37A42CBC6B0B672D3C2230C9 /* SwitchContentIdentifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitchContentIdentifier.swift; sourceTree = "<group>"; };
 		37C4859B682A869506B406B2 /* SavedStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedStates.swift; sourceTree = "<group>"; };
 		37C93683DE17C73F5933064B /* holo_illusion2.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = holo_illusion2.png; sourceTree = "<group>"; };
+		37F06562BE26520510EF0603 /* MetadataLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetadataLog.swift; sourceTree = "<group>"; };
 		37F64CD80D08294FF2294060 /* daphne@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "daphne@132w.png"; sourceTree = "<group>"; };
 		3808F4606AB93A4AE90A030F /* LibretroBridgeImpl.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LibretroBridgeImpl.h; sourceTree = "<group>"; };
 		380B3A9A0CDC45FD5FE88630 /* Sega - Dreamcast.dat */ = {isa = PBXFileReference; path = "Sega - Dreamcast.dat"; sourceTree = "<group>"; };
@@ -5447,6 +5451,7 @@
 				C5E3DE856DCBBF0A9010E7A7 /* MetadataCredentials.swift */,
 				B4568D52CD1FDF360FBF9B8F /* MetadataEnrichmentService.swift */,
 				047AEC8F310B55BB31ECD209 /* MetadataKeyTester.swift */,
+				37F06562BE26520510EF0603 /* MetadataLog.swift */,
 				4879E7510419BAEBEF0123B1 /* MetadataMergeService.swift */,
 				52734CFB6226C416253A5E34 /* MetadataPatch.swift */,
 				AE65815C5CE053A5C179AF1F /* MetadataProvider.swift */,
@@ -5458,6 +5463,7 @@
 				3938B04DCBFAE9032C8CE5BE /* MetadataSourceSettings.swift */,
 				031D65BA05BC9BAD72B71740 /* MobyGamesMetadataProvider.swift */,
 				EC3B849460341A33EE636868 /* RetroAchievementsMetadataProvider.swift */,
+				208EA03742A469D728499365 /* ScreenScraperAPI.swift */,
 				8C19F5614412178B6EE2C9A3 /* ScreenScraperMetadataProvider.swift */,
 				1B4820677CEE9EFF96929965 /* TheGamesDBMetadataProvider.swift */,
 				EE4801B24DA8CEFB915119C1 /* WikidataMetadataProvider.swift */,
@@ -7329,6 +7335,7 @@
 				2C8EF4001D3B6FABD0CDF842 /* MetadataEnrichmentService.swift in Sources */,
 				E9C49B9F7E3CB0E4F12FD86F /* MetadataKeyHelpView.swift in Sources */,
 				6F54E034A026317789212E40 /* MetadataKeyTester.swift in Sources */,
+				5FB44216BEA68C6F3FB3A8E5 /* MetadataLog.swift in Sources */,
 				C642FE541F42A072A637E52F /* MetadataMergeService.swift in Sources */,
 				A50E1DDABD86E709A98EDAC9 /* MetadataPatch.swift in Sources */,
 				A35FA2FBBDBDCF4EC8460228 /* MetadataProvider.swift in Sources */,
@@ -7442,6 +7449,7 @@
 				543B34C593F66B5B4A04DE1A /* ScaleSmooth.metal in Sources */,
 				55E584113B19DCBC4058608E /* ScreenCatalog.swift in Sources */,
 				A29907414C30FFD91369DE66 /* ScreenDescriptor.swift in Sources */,
+				13C0675DCC325EFA9D57390B /* ScreenScraperAPI.swift in Sources */,
 				2475E42007FB9D0A3E0CE497 /* ScreenScraperMetadataProvider.swift in Sources */,
 				917EB16799865634EA575E50 /* ScreenshotOverlayViews.swift in Sources */,
 				C5EB2C5F6D1AFCDE534689FB /* ScreenshotService.swift in Sources */,

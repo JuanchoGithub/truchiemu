@@ -30,16 +30,28 @@ final class RetroAchievementsMetadataProvider: MetadataProvider {
     private init() {}
 
     func fetch(for rom: ROM) async -> MetadataPatch? {
-        guard let gameID = rom.raGameId, gameID > 0 else { return nil }
+        guard let gameID = rom.raGameId, gameID > 0 else {
+            MetadataLog.debug(id, "The game '\(rom.displayName)' has no RetroAchievements number.")
+            return nil
+        }
 
         // The disk holds the raw answer of an earlier run. Use it first.
         if let response = loadCachedResponse(gameID: gameID) {
             let patch = Self.patch(from: response)
-            if !patch.isEmpty { return patch }
+            if !patch.isEmpty {
+                MetadataLog.debug(id, "The disk holds the game \(gameID). The source sends no request.")
+                return patch
+            }
         }
 
-        guard isConfigured else { return nil }
-        guard await MetadataRateLimiter.shared.acquire(id) else { return nil }
+        guard isConfigured else {
+            MetadataLog.info(id, "The user is not logged in and the disk holds no game \(gameID).")
+            return nil
+        }
+        guard await MetadataRateLimiter.shared.acquire(id) else {
+            MetadataLog.info(id, "The daily allowance is gone. The source sends no request today.")
+            return nil
+        }
 
         var components = URLComponents(string: "https://retroachievements.org/API/API_GetGameInfoAndUserProgress.php")!
         components.queryItems = [
@@ -54,14 +66,19 @@ final class RetroAchievementsMetadataProvider: MetadataProvider {
             return nil
         }
 
+        MetadataLog.info(id, "GET the game \(gameID) from RetroAchievements.")
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
-            if let http = response as? HTTPURLResponse, http.statusCode == 429 {
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            MetadataLog.debug(id, "Answer \(status): \(MetadataLog.body(data))")
+            if status == 429 {
                 await MetadataRateLimiter.shared.noteFailure(id, status: 429)
+                MetadataLog.info(id, "Answer 429. The run stops for today.")
                 return nil
             }
             guard httpOK(response) else {
                 await MetadataRateLimiter.shared.noteFailure(id, status: (response as? HTTPURLResponse)?.statusCode)
+                MetadataLog.info(id, "The server rejected the request with \(status): \(MetadataLog.body(data))")
                 return nil
             }
             await MetadataRateLimiter.shared.noteSuccess(id)
@@ -75,6 +92,7 @@ final class RetroAchievementsMetadataProvider: MetadataProvider {
             return Self.patch(from: decoded)
         } catch {
             await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The request failed: \(error.localizedDescription)")
             return nil
         }
     }

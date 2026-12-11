@@ -14,10 +14,16 @@ final class LibretroMetadataProvider: MetadataProvider {
     private init() {}
 
     func fetch(for rom: ROM) async -> MetadataPatch? {
-        guard let systemID = rom.systemID, let crc = rom.crc32, !crc.isEmpty else { return nil }
+        guard let systemID = rom.systemID, let crc = rom.crc32, !crc.isEmpty else {
+            MetadataLog.debug(id, "The game '\(rom.displayName)' has no system or no CRC. The source reads no game.")
+            return nil
+        }
         await LibretroMetadataLibrary.shared.ensureLoaded(for: systemID)
         guard let supplement = await LibretroMetadataLibrary.shared.lookup(crc: crc, systemID: systemID)
-        else { return nil }
+        else {
+            MetadataLog.debug(id, "The database has no CRC \(crc) for the system \(systemID).")
+            return nil
+        }
 
         var patch = MetadataPatch()
         patch.genre = supplement.genre

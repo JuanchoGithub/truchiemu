@@ -3247,7 +3247,7 @@
   "metadata.keyTest.failed": "テストは失敗しました。",
   "metadata.keyTest.igdbToken": "アプリはアクセストークンを取得できませんでした。Client ID と Client Secret を確認してください。",
   "metadata.keyTest.screenScraperAccount": "アカウント名かパスワードが違います。",
-  "metadata.keyTest.screenScraperDeveloper": "アカウントは正しく動きます。アプリには開発者の権限がまだありません。ScreenScraper に開発者の権限を申請してください。",
+  "metadata.keyTest.screenScraperDeveloper": "アプリにはまだ ScreenScraper の開発者権限がありません。ScreenScraper にアプリの開発者認証情報を申請してください。",
   "metadata.keyTest.launchBoxReady": "メタデータのデータベースは準備できました。{count} 個のゲームがあります。",
   "metadata.keyTest.launchBoxMissing": "メタデータのデータベースがディスクにありません。アプリを再起動して設置してください。",
   "metadata.keyTest.libretroReady": "アプリには {count} 個のメタデータファイルがあります。",

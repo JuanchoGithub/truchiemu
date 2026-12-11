@@ -18,12 +18,18 @@ final class WikidataMetadataProvider: MetadataProvider {
 
     func fetch(for rom: ROM) async -> MetadataPatch? {
         let name = rom.metadata?.title ?? rom.displayName
-        guard !name.isEmpty else { return nil }
+        guard !name.isEmpty else {
+            MetadataLog.info(id, "The game has no name. The source sends no request.")
+            return nil
+        }
         guard let entityID = await search(name: name) else { return nil }
         guard let entity = await readEntity(entityID: entityID) else { return nil }
 
         // The item must be a video game. The item Q7889 is the video game.
-        guard entity.isVideoGame else { return nil }
+        guard entity.isVideoGame else {
+            MetadataLog.info(id, "The item \(entityID) of '\(name)' is not a video game.")
+            return nil
+        }
 
         // The names of the items that the game names.
         var referenced = entity.referencedIDs
@@ -59,7 +65,10 @@ final class WikidataMetadataProvider: MetadataProvider {
 
     /// Finds the item of the game.
     private func search(name: String) async -> String? {
-        guard await MetadataRateLimiter.shared.acquire(id) else { return nil }
+        guard await MetadataRateLimiter.shared.acquire(id) else {
+            MetadataLog.info(id, "The daily allowance is gone. The source sends no request today.")
+            return nil
+        }
         var components = URLComponents(string: "https://www.wikidata.org/w/api.php")!
         components.queryItems = [
             URLQueryItem(name: "action", value: "wbsearchentities"),
@@ -72,18 +81,25 @@ final class WikidataMetadataProvider: MetadataProvider {
         ]
         guard let url = components.url else {
             await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The app could not build the request URL.")
             return nil
         }
 
-        guard let (data, response) = try? await URLSession.shared.data(for: Self.request(url)),
-              let status = (response as? HTTPURLResponse)?.statusCode,
-              (200..<300).contains(status),
+        MetadataLog.debug(id, "Search the item of '\(name)'.")
+        guard let (data, response) = try? await URLSession.shared.data(for: Self.request(url)) else {
+            await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The search request failed.")
+            return nil
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let results = json["search"] as? [[String: Any]],
               let first = results.first,
               let identifier = first["id"] as? String
         else {
             await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The search returned no item (\(status)): \(MetadataLog.body(data))")
             return nil
         }
         await MetadataRateLimiter.shared.noteSuccess(id)
@@ -99,14 +115,20 @@ final class WikidataMetadataProvider: MetadataProvider {
             return nil
         }
 
-        guard let (data, response) = try? await URLSession.shared.data(for: Self.request(url)),
-              let status = (response as? HTTPURLResponse)?.statusCode,
-              (200..<300).contains(status),
+        MetadataLog.debug(id, "Read the item \(entityID).")
+        guard let (data, response) = try? await URLSession.shared.data(for: Self.request(url)) else {
+            await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The item request failed for \(entityID).")
+            return nil
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let entities = json["entities"] as? [String: Any],
               let entity = entities[entityID] as? [String: Any]
         else {
             await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The item \(entityID) is not available (\(status)): \(MetadataLog.body(data))")
             return nil
         }
         await MetadataRateLimiter.shared.noteSuccess(id)
@@ -133,13 +155,19 @@ final class WikidataMetadataProvider: MetadataProvider {
             return [:]
         }
 
-        guard let (data, response) = try? await URLSession.shared.data(for: Self.request(url)),
-              let status = (response as? HTTPURLResponse)?.statusCode,
-              (200..<300).contains(status),
+        MetadataLog.debug(id, "Read the names of \(unique.count) items.")
+        guard let (data, response) = try? await URLSession.shared.data(for: Self.request(url)) else {
+            await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The names request failed.")
+            return [:]
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let entities = json["entities"] as? [String: Any]
         else {
             await MetadataRateLimiter.shared.noteFailure(id)
+            MetadataLog.info(id, "The names are not available (\(status)): \(MetadataLog.body(data))")
             return [:]
         }
         await MetadataRateLimiter.shared.noteSuccess(id)

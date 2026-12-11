@@ -59,6 +59,7 @@ final class MetadataEnrichmentService: ObservableObject {
         guard !isRunning else { return 0 }
         let providers = Self.providers(for: sources).filter { $0.isConfigured }
         guard !providers.isEmpty else {
+            LoggerService.info(category: "Metadata", "The run has no ready source. The run sends no request.")
             status = text("metadata.enrichment.noSources")
             return 0
         }
@@ -71,6 +72,8 @@ final class MetadataEnrichmentService: ObservableObject {
         status = text("metadata.enrichment.starting")
 
         let games = library.roms.filter { !$0.isHidden && !$0.isBios && $0.category == "game" }
+        LoggerService.info(category: "Metadata",
+            "The run starts: \(games.count) games, sources \(providers.map { $0.id.rawValue }.joined(separator: ", ")), only missing: \(onlyMissing).")
         let total = max(games.count, 1)
         var changed = 0
         var changedIDs: [UUID] = []
@@ -136,6 +139,8 @@ final class MetadataEnrichmentService: ObservableObject {
         progress = 1
         isRunning = false
         lastRunDate = Date()
+        LoggerService.info(category: "Metadata",
+            "The run ends: \(changed) of \(games.count) games changed, stopped: \(cancelRequested), sources without allowance: \(exhausted.map { $0.rawValue }.joined(separator: ", ")).")
         if cancelRequested {
             status = text("metadata.enrichment.cancelled")
         } else if !exhausted.isEmpty {
