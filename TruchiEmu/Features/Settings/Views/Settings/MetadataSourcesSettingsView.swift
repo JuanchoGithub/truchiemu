@@ -28,6 +28,9 @@ struct MetadataSourcesSettingsView: View {
     @State private var screenScraperAccount = ""
     @State private var screenScraperPassword = ""
     @State private var onlyMissing = true
+    /// Changes when the user turns a source on or off. The value makes the
+    /// page draw the hint about a new run.
+    @State private var sourceRevision = 0
     @State private var report = MetadataQualityReport()
 
     init(searchText: Binding<String> = .constant(""),
@@ -267,7 +270,10 @@ struct MetadataSourcesSettingsView: View {
     private func sourceBinding(_ source: MetadataSourceID) -> Binding<Bool> {
         Binding(
             get: { MetadataSourceSettings.isEnabled(source) },
-            set: { MetadataSourceSettings.setEnabled($0, for: source) }
+            set: { enabled in
+                MetadataSourceSettings.setEnabled(enabled, for: source)
+                sourceRevision += 1
+            }
         )
     }
 
@@ -331,6 +337,16 @@ struct MetadataSourcesSettingsView: View {
     private var runSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             Toggle(loc.localized("metadata.run.onlyMissing"), isOn: $onlyMissing)
+
+            if MetadataSourceSettings.hasUnrunSourceChanges {
+                Label(loc.localized("metadata.run.sourcesChanged"), systemImage: "arrow.clockwise.circle")
+                    .font(.caption)
+                    .foregroundStyle(AppColors.brandAccent)
+            }
+
+            Text(loc.localized("metadata.run.sourceOrder"))
+                .font(.caption)
+                .foregroundStyle(AppColors.textTertiary(colorScheme))
 
             if enrichment.isRunning {
                 HStack(spacing: AppSpacing.sm) {

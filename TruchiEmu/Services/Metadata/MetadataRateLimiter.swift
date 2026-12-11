@@ -23,6 +23,18 @@ actor MetadataRateLimiter {
 
     private var states: [MetadataSourceID: SourceState] = [:]
 
+    /// The reason that the source stopped for the day.
+    enum StopReason {
+        /// The source refused the credentials.
+        case credentials
+        /// The daily allowance of the source is gone.
+        case allowance
+    }
+
+    /// The reason of each source that stopped. A source stops after a `401`,
+    /// `403`, or `430` answer.
+    private var stopReasons: [MetadataSourceID: StopReason] = [:]
+
     init() {}
 
     // MARK: - Public API
@@ -99,12 +111,15 @@ actor MetadataRateLimiter {
             #if LOG_DEBUG
             LoggerService.debug(category: "MetadataRate", "\(status ?? 0) from \(source.rawValue): wait \(Int(state.backoffSeconds))s")
             #endif
-        case 430:
-            // The daily allowance of the service is gone. The app sends no
-            // more requests to the service today.
+        case 430, 401, 403:
+            // The daily allowance of the service is gone, or the service
+            // refused the credentials. The app sends no more requests to the
+            // service today. A wrong key must not send one request for each
+            // game of the library.
             state.requestsToday = MetadataRateLimits.limit(for: source).dailyCap
+            stopReasons[source] = status == 430 ? .allowance : .credentials
             #if LOG_DEBUG
-            LoggerService.debug(category: "MetadataRate", "Daily allowance gone for \(source.rawValue)")
+            LoggerService.debug(category: "MetadataRate", "\(status ?? 0) from \(source.rawValue): the source stops for today")
             #endif
         default:
             break
@@ -127,6 +142,12 @@ actor MetadataRateLimiter {
         return (states[source]?.requestsToday ?? 0) >= limit.dailyCap
     }
 
+    /// The reason that the source stopped, when it stopped.
+    func stopReason(_ source: MetadataSourceID) async -> StopReason? {
+        await rollDayIfNeeded(source)
+        return stopReasons[source]
+    }
+
     // MARK: - Daily counter
 
     private func rollDayIfNeeded(_ source: MetadataSourceID) async {
@@ -136,6 +157,7 @@ actor MetadataRateLimiter {
             state.counterDay = today
             state.requestsToday = await storedCount(source)
             states[source] = state
+            stopReasons[source] = nil
         }
     }
 

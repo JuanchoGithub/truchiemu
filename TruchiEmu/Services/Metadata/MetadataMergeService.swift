@@ -26,25 +26,60 @@ enum MetadataMergeService {
         static let similarGameIDs = "similarGameIDs"
     }
 
-    /// The names of all the fields that the service tracks.
-    static let allFields: [String] = [
-        Field.genre, Field.subgenres, Field.series, Field.tags,
-        Field.developer, Field.publisher, Field.year, Field.releaseDate,
-        Field.players, Field.rating, Field.esrb, Field.cooperative,
-        Field.description, Field.similarGameIDs
-    ]
+    /// The fields that a source can fill.
+    ///
+    /// The run asks a source only about these fields. A field that the source
+    /// never fills must not keep the source in the run for every game. The
+    /// list must match the fields that the provider writes.
+    static func fields(of source: MetadataSourceID) -> [String] {
+        switch source {
+        case .screenScraper:
+            return [Field.genre, Field.subgenres, Field.series, Field.tags,
+                    Field.developer, Field.publisher, Field.year, Field.releaseDate,
+                    Field.players, Field.rating, Field.esrb, Field.description]
+        case .igdb:
+            return [Field.genre, Field.subgenres, Field.series, Field.tags,
+                    Field.developer, Field.publisher, Field.year, Field.releaseDate,
+                    Field.rating, Field.description, Field.similarGameIDs]
+        case .theGamesDB:
+            return [Field.genre, Field.subgenres, Field.developer, Field.publisher,
+                    Field.year, Field.releaseDate, Field.players, Field.esrb,
+                    Field.cooperative, Field.description]
+        case .mobyGames:
+            return [Field.genre, Field.subgenres, Field.series, Field.year,
+                    Field.releaseDate, Field.players, Field.rating, Field.description]
+        case .retroAchievements:
+            return [Field.genre, Field.subgenres, Field.developer, Field.publisher,
+                    Field.year, Field.releaseDate]
+        case .wikidata:
+            return [Field.genre, Field.subgenres, Field.series, Field.developer,
+                    Field.publisher, Field.year, Field.releaseDate]
+        case .launchbox:
+            return [Field.genre, Field.developer, Field.publisher, Field.year,
+                    Field.releaseDate, Field.players, Field.rating, Field.esrb,
+                    Field.cooperative, Field.description]
+        case .libretro:
+            return [Field.genre, Field.developer, Field.publisher, Field.players,
+                    Field.year, Field.releaseDate]
+        case .mame:
+            return [Field.genre]
+        }
+    }
 
     /// True when the source can still add a value to the game.
     ///
-    /// The method returns false when every field of the game already holds a
-    /// value of a source with the same or a higher priority. The caller then
-    /// sends no request to the source.
+    /// The method returns false when every field that the source can fill
+    /// already holds a value of a source with the same or a higher priority.
+    /// The caller then sends no request to the source.
     static func canAdd(_ source: MetadataSourceID, to rom: ROM) -> Bool {
         let meta = rom.metadata ?? ROMMetadata()
         let sources = meta.metadataSources ?? [:]
-        for field in allFields {
-            let current = sources[field].flatMap { MetadataSourceID(rawValue: $0) }
-            guard let current else { return true }
+        for field in fields(of: source) {
+            guard let current = sources[field].flatMap({ MetadataSourceID(rawValue: $0) }) else {
+                // The field has no record. A value with no record comes from
+                // an older build. The source may improve it.
+                return true
+            }
             if source.priority > current.priority { return true }
         }
         return false

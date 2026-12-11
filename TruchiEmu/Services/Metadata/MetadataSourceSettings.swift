@@ -50,6 +50,34 @@ enum MetadataSourceSettings {
         MetadataSourceID.allCases.filter { isEnabled($0) }
     }
 
+    // MARK: - The sources of the last run
+
+    /// The key of the source set of the last finished run.
+    private static let lastRunKey = "metadata_sources_last_run"
+
+    /// A stable text value for a set of sources. The order of the list does
+    /// not change the value.
+    static func signature(of sources: [MetadataSourceID]) -> String {
+        sources.map(\.rawValue).sorted().joined(separator: ",")
+    }
+
+    /// Saves the sources of a finished run.
+    @MainActor
+    static func noteRunCompleted(_ sources: [MetadataSourceID]) {
+        AppSettings.setString(lastRunKey, value: signature(of: sources))
+    }
+
+    /// True when the user changed the sources after the last run.
+    ///
+    /// The settings page shows a hint with this value. A source that the user
+    /// turned on sends its values only in a new run. The method also returns
+    /// true when the app has no record of a run yet.
+    @MainActor
+    static var hasUnrunSourceChanges: Bool {
+        guard let last = AppSettings.getString(lastRunKey, defaultValue: nil) else { return true }
+        return last != signature(of: enabledSources)
+    }
+
     /// The state that the user set. The method returns nil when the user did
     /// not set the state yet.
     private static func storedState(for source: MetadataSourceID) -> Bool? {

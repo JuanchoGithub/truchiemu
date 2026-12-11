@@ -57,7 +57,13 @@ final class MetadataEnrichmentService: ObservableObject {
         onlyMissing: Bool = true
     ) async -> Int {
         guard !isRunning else { return 0 }
-        let providers = Self.providers(for: sources).filter { $0.isConfigured }
+        // The best source answers first. The report of a value names the
+        // source that wrote it. A source with a lower priority then cannot add
+        // a value, so the run sends no request to it. The rule keeps the
+        // number of requests low and gets the values of the new sources first.
+        let providers = Self.providers(for: sources)
+            .filter { $0.isConfigured }
+            .sorted { $0.id.priority > $1.id.priority }
         guard !providers.isEmpty else {
             LoggerService.info(category: "Metadata", "The run has no ready source. The run sends no request.")
             status = text("metadata.enrichment.noSources")
@@ -73,18 +79,23 @@ final class MetadataEnrichmentService: ObservableObject {
 
         let games = library.roms.filter { !$0.isHidden && !$0.isBios && $0.category == "game" }
         LoggerService.info(category: "Metadata",
-            "The run starts: \(games.count) games, sources \(providers.map { $0.id.rawValue }.joined(separator: ", ")), only missing: \(onlyMissing).")
+            "The run starts: \(games.count) games, sources in request order \(providers.map { $0.id.rawValue }.joined(separator: ", ")), only missing: \(onlyMissing).")
         let total = max(games.count, 1)
         var changed = 0
+        var paused = false
         var changedIDs: [UUID] = []
         // The sources that used their daily allowance. The run sends no
         // request to them again.
         var exhausted: Set<MetadataSourceID> = []
+        // The sources that refused the credentials. The run sends no request
+        // to them again.
+        var rejected: Set<MetadataSourceID> = []
 
         for rom in games {
             if cancelRequested { break }
             if RunningGamesTracker.shared.isGameRunning {
                 status = text("metadata.enrichment.paused")
+                paused = true
                 break
             }
 
@@ -102,6 +113,9 @@ final class MetadataEnrichmentService: ObservableObject {
                 guard let patch = await provider.fetch(for: updated) else {
                     if await MetadataRateLimiter.shared.dailyCapReached(provider.id) {
                         exhausted.insert(provider.id)
+                        if await MetadataRateLimiter.shared.stopReason(provider.id) == .credentials {
+                            rejected.insert(provider.id)
+                        }
                     }
                     continue
                 }
@@ -139,10 +153,21 @@ final class MetadataEnrichmentService: ObservableObject {
         progress = 1
         isRunning = false
         lastRunDate = Date()
+        // A run that the user stopped, or that a game stopped, does not hold
+        // the values of every game. The hint stays, so the user can start the
+        // run again.
+        if !cancelRequested && !paused {
+            MetadataSourceSettings.noteRunCompleted(sources)
+        }
         LoggerService.info(category: "Metadata",
-            "The run ends: \(changed) of \(games.count) games changed, stopped: \(cancelRequested), sources without allowance: \(exhausted.map { $0.rawValue }.joined(separator: ", ")).")
+            "The run ends: \(changed) of \(games.count) games changed, stopped: \(cancelRequested), paused: \(paused), sources without allowance: \(exhausted.map { $0.rawValue }.joined(separator: ", ")), sources that refused the key: \(rejected.map { $0.rawValue }.joined(separator: ", ")).")
         if cancelRequested {
             status = text("metadata.enrichment.cancelled")
+        } else if !rejected.isEmpty {
+            status = text("metadata.enrichment.rejectedKey")
+                .replacingOccurrences(of: "{count}", with: "\(changed)")
+                .replacingOccurrences(of: "{sources}",
+                    with: rejected.map(\.displayName).sorted().joined(separator: ", "))
         } else if !exhausted.isEmpty {
             status = text("metadata.enrichment.dailyCap")
                 .replacingOccurrences(of: "{count}", with: "\(changed)")
