@@ -541,7 +541,7 @@ struct RetroAchievementsSettingsView: View {
         Task {
             do {
                 LoggerService.info(category: "RetroAchievements", "[Settings] Refreshing console list...")
-                try await raService.fetchAndCacheConsoleList()
+                try await raService.fetchAndCacheConsoleList(forceRefresh: true)
                 LoggerService.info(category: "RetroAchievements", "[Settings] Console refresh complete.")
             } catch {
                 let message = loc.localized("retroAchievements.failedToRefresh", error.localizedDescription)
@@ -566,7 +566,7 @@ struct RetroAchievementsSettingsView: View {
         Task {
             do {
                 LoggerService.info(category: "RetroAchievements", "[Settings] Refreshing all game lists (this may take a while)...")
-                try await raService.fetchAndCacheAllGames()
+                try await raService.fetchAndCacheAllGames(forceRefresh: true)
                 LoggerService.info(category: "RetroAchievements", "[Settings] Game list refresh complete.")
             } catch {
                 let message = loc.localized("retroAchievements.failedToRefresh", error.localizedDescription)

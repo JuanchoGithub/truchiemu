@@ -31,6 +31,8 @@ class RetroAchievementsService: ObservableObject {
     
     @Published var username: String?
     
+    /// The achievement detail cache uses short intervals because points and
+    /// achievement data can change while the user is playing.
     private func shouldFetch(cachedAt: Date?, isUserInitiated: Bool) -> Bool {
         guard let cachedAt = cachedAt else { return true }
 
@@ -41,6 +43,16 @@ class RetroAchievementsService: ObservableObject {
         let threshold = isUserInitiated ? oneHour : twentyFourHours
         return Date().timeIntervalSince(cachedAt) >= threshold
     }
+
+    /// The console and game list catalog changes slowly. Refresh it every
+    /// three weeks instead of downloading it on every startup.
+    private static let catalogRefreshInterval: TimeInterval = 21 * 24 * 60 * 60
+
+    private func shouldRefreshCatalog(cachedAt: Date?) -> Bool {
+        guard let cachedAt = cachedAt else { return true }
+        return Date().timeIntervalSince(cachedAt) >= Self.catalogRefreshInterval
+    }
+
     @Published var currentGame: RAGameInfo?
     @Published var userInfo: RAUserInfo?
     @Published var hardcoreMode = true
@@ -356,7 +368,7 @@ class RetroAchievementsService: ObservableObject {
         let fileURL = baseFolder.appendingPathComponent("consoles.json")
         if !forceRefresh, FileManager.default.fileExists(atPath: fileURL.path) {
             let attributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path)
-            if let modDate = attributes?[.modificationDate] as? Date, !shouldFetch(cachedAt: modDate, isUserInitiated: false) {
+            if let modDate = attributes?[.modificationDate] as? Date, !shouldRefreshCatalog(cachedAt: modDate) {
                 LoggerService.info(category: "RetroAchievements", "Console list is still fresh, skipping fetch.")
                 
                 let dbConsoles = (try? context.fetch(FetchDescriptor<RAConsole>())) ?? []
@@ -455,7 +467,7 @@ class RetroAchievementsService: ObservableObject {
         let userRAConsoleIDs = Set(userSystemIDs.map { mapSystemIDToRAConsoleID($0) })
         
         let filteredConsoles = consoles.filter { userRAConsoleIDs.contains($0.id) }
-        LoggerService.info(category: "RetroAchievements", "Refreshing game lists for \(filteredConsoles.count) systems present in library (out of \(consoles.count) total RA consoles).")
+        LoggerService.info(category: "RetroAchievements", "Checking game lists for \(filteredConsoles.count) systems present in library (out of \(consoles.count) total RA consoles).")
 
         let coordinator = RAGameCacheCoordinator.shared
         let totalConsoles = filteredConsoles.count
@@ -470,7 +482,7 @@ class RetroAchievementsService: ObservableObject {
             // Freshness check for individual console list
             if !forceRefresh, FileManager.default.fileExists(atPath: fileURL.path) {
                 let attributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path)
-                if let modDate = attributes?[.modificationDate] as? Date, !shouldFetch(cachedAt: modDate, isUserInitiated: false) {
+                if let modDate = attributes?[.modificationDate] as? Date, !shouldRefreshCatalog(cachedAt: modDate) {
                     #if LOG_DEBUG
                     LoggerService.debug(category: "RetroAchievements", "Skipping fetch for \(console.name), local list is fresh.")
                     #endif
@@ -563,7 +575,7 @@ class RetroAchievementsService: ObservableObject {
             hashIndex = nil
         }
 
-        LoggerService.info(category: "RetroAchievements", "Finished fetching games for all consoles.")
+        LoggerService.info(category: "RetroAchievements", "Finished checking game lists for all consoles.")
         coordinator.finish()
     }
 
