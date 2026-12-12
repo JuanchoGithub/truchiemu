@@ -903,7 +903,10 @@ shutdown:
   BOOL isDOSBox = g_coreCapabilities.isDOSBox;
   BOOL isDreamcast = g_coreCapabilities.isFlycast;
   BOOL is3DS = g_coreCapabilities.is3DS;
-  BOOL isN64 = g_coreCapabilities.isMupen64;
+  // ParaLLEl N64 reads back bottom-up frames from its OpenGL RDP plugin
+  // (verified with GLideN64: bottom_left_origin=1), so it needs the same row
+  // reversal as Mupen64. Its software RDP paths never reach this function.
+  BOOL isN64 = g_coreCapabilities.isMupen64 || g_coreCapabilities.isParallelN64;
 
   if (isPSP || 
       isPS2_play || 
