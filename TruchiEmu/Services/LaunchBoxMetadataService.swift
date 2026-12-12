@@ -142,6 +142,7 @@ final class LaunchBoxMetadataService: ObservableObject {
     // MARK: - Platform Name Resolution
 
     private var platformNameCache: [String: String] = [:]
+    private var crossRefCache: [String: String]?
 
     func platformName(forSystemID systemID: String) -> String? {
         if let cached = platformNameCache[systemID] { return cached }
@@ -154,11 +155,45 @@ final class LaunchBoxMetadataService: ObservableObject {
         return result
     }
 
+    /// The system that uses a LaunchBox platform.
+    ///
+    /// Some platforms are shared by many systems, for example "Arcade". The
+    /// method returns the system whose name is the name of the platform. The
+    /// method returns the MAME system for the platform "Arcade".
+    func systemID(forPlatform platformName: String) -> String? {
+        let ids = systemIDs(forPlatform: platformName)
+        guard !ids.isEmpty else { return nil }
+
+        let key = LaunchBoxSnapshotMatcher.normalize(platformName)
+        if let exact = ids.first(where: { id in
+            guard let system = SystemDatabase.system(forID: id) else { return false }
+            return LaunchBoxSnapshotMatcher.normalize(system.name) == key
+        }) {
+            return exact
+        }
+        if key == "arcade", ids.contains("mame") { return "mame" }
+        if let display = ids.first(where: { SystemDatabase.system(forID: $0)?.displayInUI == true }) {
+            return display
+        }
+        return ids.first
+    }
+
+    /// The systems that use a LaunchBox platform.
+    func systemIDs(forPlatform platformName: String) -> [String] {
+        guard let crossRef = loadCrossRef() else { return [] }
+        return crossRef
+            .filter { $0.value == platformName }
+            .keys
+            .sorted()
+    }
+
     private func loadCrossRef() -> [String: String]? {
+        if let crossRefCache { return crossRefCache }
         guard FileManager.default.fileExists(atPath: crossRefFile.path),
               let data = try? Data(contentsOf: crossRefFile),
               let map = try? JSONDecoder().decode([String: String].self, from: data)
         else { return nil }
+        crossRefCache = map
         return map
     }
 
@@ -682,6 +717,17 @@ final class LaunchBoxMetadataService: ObservableObject {
         URL(string: "https://images.launchbox-app.com/\(imageRef.fileName)")!
     }
 
+    /// The box art URL of a game in a LaunchBox platform.
+    ///
+    /// The method looks for the game in the platform list. The list of the
+    /// system of the game gives the box art.
+    func boxArtURL(for gameName: String, platformName: String, systemID: String? = nil) -> URL? {
+        guard let match = bestMatch(for: gameName, platformName: platformName, systemID: systemID),
+              let imageRef = boxArtRef(for: match)
+        else { return nil }
+        return Self.cdnURL(for: imageRef)
+    }
+
     private var nameIndexCache: [String: [String: LaunchBoxGame]] = [:]
     private var tokenIndexCache: [String: [String: [LaunchBoxGame]]] = [:]
 
@@ -723,19 +769,36 @@ final class LaunchBoxMetadataService: ObservableObject {
         return index
     }
 
-    func fetchAndApplyMetadata(for rom: ROM, library: ROMLibrary, downloadBoxArt: Bool = true, persistImmediately: Bool = true) async -> Bool {
+    /// The metadata of a game and the box art.
+    ///
+    /// The method looks in the LaunchBox list of the system of the ROM. The
+    /// method looks in the list of `platformOverride` when the value is not
+    /// nil. A game of another system uses the list of that system.
+    func fetchAndApplyMetadata(
+        for rom: ROM,
+        library: ROMLibrary,
+        downloadBoxArt: Bool = true,
+        persistImmediately: Bool = true,
+        platformOverride: String? = nil
+    ) async -> Bool {
         let gameName = cleanGameTitle(rom.metadata?.title ?? rom.displayName)
-        guard let systemID = rom.systemID,
-              let platformName = platformName(forSystemID: systemID)
-        else { return false }
+        let platform: String
+        if let platformOverride {
+            platform = platformOverride
+        } else {
+            guard let systemID = rom.systemID,
+                  let name = platformName(forSystemID: systemID)
+            else { return false }
+            platform = name
+        }
 
-        let index = nameIndex(for: platformName)
+        let index = nameIndex(for: platform)
         let normalizedQuery = normalizeForMatching(gameName)
         #if LOG_DEBUG
         let start = Date()
         #endif
         let exactHit = index[normalizedQuery]
-        let match = exactHit ?? bestMatch(for: gameName, platformName: platformName, systemID: systemID)
+        let match = exactHit ?? bestMatch(for: gameName, platformName: platform, systemID: rom.systemID)
         #if LOG_DEBUG
         let elapsed = Date().timeIntervalSince(start)
         if elapsed > 0.05 {

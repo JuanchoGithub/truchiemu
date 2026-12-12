@@ -24,6 +24,9 @@ final class LaunchBoxSnapshotService: ObservableObject {
     private var index: [String: [LaunchBoxSnapshotEntry]] = [:]
     private var isLoaded = false
 
+    /// The games of the snapshot with their search names.
+    private var searchableEntries: [(name: String, entry: LaunchBoxSnapshotEntry)]?
+
     private init() {}
 
     // MARK: - Full database
@@ -87,6 +90,14 @@ final class LaunchBoxSnapshotService: ObservableObject {
         Bundle.main.url(forResource: "launchbox-metadata", withExtension: "zlib")
     }
 
+    /// The file of the snapshot that the app reads. The app uses the file on
+    /// the disk. It uses the file of the app when the file on the disk is not
+    /// there.
+    private var snapshotFileURL: URL {
+        if FileManager.default.fileExists(atPath: snapshotURL.path) { return snapshotURL }
+        return bundledURL ?? snapshotURL
+    }
+
     // MARK: - Install
 
     /// Installs the snapshot of the app on the disk. The method does nothing
@@ -139,33 +150,65 @@ final class LaunchBoxSnapshotService: ObservableObject {
         LaunchBoxSnapshotMatcher.entry(for: name, platform: platform, in: loadIndex())
     }
 
+    /// The games of the snapshot that match a query. The search looks in all
+    /// platforms. The method reads the file off the main thread the first
+    /// time. The method also searches off the main thread.
+    func games(matching query: String, limit: Int) async -> [LaunchBoxSnapshotEntry] {
+        let tokens = LaunchBoxSnapshotMatcher.searchTokens(query)
+        guard !tokens.isEmpty else { return [] }
+
+        if searchableEntries == nil {
+            let url = snapshotFileURL
+            let entries = await Task.detached(priority: .userInitiated) {
+                Self.readEntries(at: url)
+            }.value
+            searchableEntries = entries.map { (LaunchBoxSnapshotMatcher.normalize($0.name), $0) }
+        }
+
+        guard let searchableEntries else { return [] }
+        return await Task.detached(priority: .userInitiated) {
+            var results: [LaunchBoxSnapshotEntry] = []
+            for (name, entry) in searchableEntries {
+                guard tokens.allSatisfy({ GameMatchCandidate.containsWord(name, startingWith: $0) }) else { continue }
+                results.append(entry)
+                if results.count >= limit { break }
+            }
+            return results
+        }.value
+    }
+
     /// Reads the file and builds the index. The method reads the file only
     /// once.
     private func loadIndex() -> [String: [LaunchBoxSnapshotEntry]] {
         if isLoaded { return index }
         isLoaded = true
 
-        guard let data = try? Data(contentsOf: snapshotURL) else { return [:] }
-        guard let raw = Self.decompress(data) else { return [:] }
-        guard let payload = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
-              let rows = payload["games"] as? [[Any?]]
-        else { return [:] }
-
         var result: [String: [LaunchBoxSnapshotEntry]] = [:]
-        for row in rows {
-            let entry = LaunchBoxSnapshotEntry(row: row)
-            guard !entry.name.isEmpty else { continue }
+        for entry in Self.readEntries(at: snapshotFileURL) {
             result[entry.normalizedPlatform, default: []].append(entry)
         }
         index = result
-        return index
+        return result
     }
 
-    /// The size of the data after the compression.
-    ///
-    /// The method reads a zlib stream.
-    private static func decompress(_ data: Data) -> Data? {
-        CompressedData.inflate(data)
+    /// Reads the snapshot file and builds the list of games. The method works
+    /// outside the main actor, so the app can read the file on a background
+    /// thread.
+    nonisolated static func readEntries(at url: URL) -> [LaunchBoxSnapshotEntry] {
+        guard let data = try? Data(contentsOf: url) else { return [] }
+        guard let raw = CompressedData.inflate(data) else { return [] }
+        guard let payload = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
+              let rows = payload["games"] as? [[Any?]]
+        else { return [] }
+
+        var result: [LaunchBoxSnapshotEntry] = []
+        result.reserveCapacity(rows.count)
+        for row in rows {
+            let entry = LaunchBoxSnapshotEntry(row: row)
+            guard !entry.name.isEmpty else { continue }
+            result.append(entry)
+        }
+        return result
     }
 
     // MARK: - Helpers

@@ -3,6 +3,9 @@ import SwiftUI
 /// Lets the user select the game of a ROM by hand. The list holds the games
 /// of the system of the ROM. The system DAT comes first. The LaunchBox list
 /// comes second.
+///
+/// The user can also search in all systems. Such a game keeps the system of
+/// the ROM. Only the metadata and the source data come from the other system.
 struct ManualGameMatchSheet: View {
     @EnvironmentObject var library: ROMLibrary
     @Environment(\.dismiss) private var dismiss
@@ -15,9 +18,13 @@ struct ManualGameMatchSheet: View {
 
     @State private var query: String = ""
     @State private var allCandidates: [GameMatchCandidate] = []
+    @State private var crossSystemCandidates: [GameMatchCandidate] = []
     @State private var results: [GameMatchCandidate] = []
     @State private var selected: GameMatchCandidate?
     @State private var isLoading: Bool = true
+    @State private var isSearchingAllSystems: Bool = false
+    @State private var searchAllSystems: Bool = false
+    @State private var crossSearchID: Int = 0
     @State private var isApplying: Bool = false
     @State private var loadFailed: Bool = false
     @State private var fetchBoxArt: Bool
@@ -108,6 +115,19 @@ struct ManualGameMatchSheet: View {
                 }
                 .buttonStyle(.plain)
             }
+            if isSearchingAllSystems {
+                ProgressView().controlSize(.small)
+            }
+            Divider()
+                .frame(height: 16)
+                .overlay(AppColors.divider(colorScheme))
+            Toggle(isOn: $searchAllSystems) {
+                Text(loc.localized("gameInfo.matchAllSystems"))
+                    .font(.caption)
+                    .foregroundColor(AppColors.textSecondary(colorScheme))
+            }
+            .toggleStyle(.checkbox)
+            .fixedSize()
         }
         .padding(.horizontal, AppSpacing.lg)
         .padding(.vertical, AppSpacing.sm)
@@ -116,6 +136,17 @@ struct ManualGameMatchSheet: View {
         .padding(.vertical, AppSpacing.md)
         .onChange(of: query) { _, _ in
             applyFilter()
+            if searchAllSystems {
+                Task { await runCrossSystemSearch() }
+            }
+        }
+        .onChange(of: searchAllSystems) { _, isOn in
+            if isOn {
+                Task { await runCrossSystemSearch() }
+            } else {
+                crossSystemCandidates = []
+                applyFilter()
+            }
         }
     }
 
@@ -133,10 +164,19 @@ struct ManualGameMatchSheet: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if loadFailed {
             emptyState(icon: "exclamationmark.triangle", message: loc.localized("gameInfo.matchLoadFailed"))
-        } else if allCandidates.isEmpty {
-            emptyState(icon: "list.bullet.rectangle", message: loc.localized("gameInfo.matchNoCandidates"))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if results.isEmpty {
-            emptyState(icon: "magnifyingglass", message: loc.localized("gameInfo.matchNoResults"))
+            VStack(spacing: AppSpacing.lg) {
+                if allCandidates.isEmpty {
+                    emptyState(icon: "list.bullet.rectangle", message: loc.localized("gameInfo.matchNoCandidates"))
+                } else {
+                    emptyState(icon: "magnifyingglass", message: loc.localized("gameInfo.matchNoResults"))
+                }
+                if canSearchAllSystems {
+                    allSystemsButton
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -161,7 +201,34 @@ struct ManualGameMatchSheet: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// The button that starts the search in all systems. The button is only
+    /// there when the system of the ROM has no result.
+    private var allSystemsButton: some View {
+        VStack(spacing: AppSpacing.sm) {
+            Button {
+                searchAllSystems = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "globe")
+                    Text(loc.localized("gameInfo.matchSearchAllSystems"))
+                }
+                .font(.callout)
+                .foregroundColor(AppColors.brandAccent)
+            }
+            .buttonStyle(.plain)
+            Text(loc.localized("gameInfo.matchSearchAllSystemsHelp"))
+                .font(.caption)
+                .foregroundColor(AppColors.textTertiary(colorScheme))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+        }
+    }
+
+    private var canSearchAllSystems: Bool {
+        !searchAllSystems && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func candidateRow(_ candidate: GameMatchCandidate) -> some View {
@@ -183,6 +250,7 @@ struct ManualGameMatchSheet: View {
                     }
                 }
                 Spacer(minLength: AppSpacing.md)
+                systemTag(candidate)
                 sourceTag(candidate.source)
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
@@ -195,6 +263,24 @@ struct ManualGameMatchSheet: View {
             .background(isSelected ? AppColors.accentBackground(colorScheme) : Color.clear)
         }
         .buttonStyle(.plain)
+    }
+
+    /// The name of the system where the game was found. The tag is only there
+    /// when the game comes from another system.
+    @ViewBuilder
+    private func systemTag(_ candidate: GameMatchCandidate) -> some View {
+        if isCrossSystem(candidate), !candidate.sourceSystemName.isEmpty {
+            Text(verbatim: candidate.sourceSystemName)
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(0.5)
+                .foregroundColor(AppColors.brandAccent)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(AppColors.accentBackground(colorScheme))
+                )
+        }
     }
 
     private func sourceTag(_ source: GameMatchCandidate.Source) -> some View {
@@ -287,8 +373,42 @@ struct ManualGameMatchSheet: View {
         isLoading = false
     }
 
+    /// Searches in all systems. The search uses the query of the search field.
+    private func runCrossSystemSearch() async {
+        let searchQuery = query
+        guard !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            crossSystemCandidates = []
+            applyFilter()
+            return
+        }
+
+        crossSearchID += 1
+        let searchID = crossSearchID
+        isSearchingAllSystems = true
+        let found = await ManualGameMatchService.shared.crossSystemCandidates(matching: searchQuery)
+        guard searchID == crossSearchID else { return }
+        crossSystemCandidates = found
+        isSearchingAllSystems = false
+        applyFilter()
+    }
+
     private func applyFilter() {
-        results = ManualGameMatchService.filter(allCandidates, query: query)
+        var filtered = ManualGameMatchService.filter(allCandidates, query: query)
+        if searchAllSystems {
+            // The system of the ROM comes first. A game of another system is
+            // only there when the system of the ROM does not have the name.
+            let currentNames = Set(filtered.map { $0.searchKey })
+            let cross = ManualGameMatchService.filter(crossSystemCandidates, query: query)
+                .filter { !currentNames.contains($0.searchKey) }
+            filtered.append(contentsOf: cross)
+        }
+        results = filtered
+    }
+
+    /// True when the game comes from another system than the ROM.
+    private func isCrossSystem(_ candidate: GameMatchCandidate) -> Bool {
+        guard let sourceSystemID = candidate.sourceSystemID else { return true }
+        return sourceSystemID != rom.systemID
     }
 
     private func applyMatch() {
@@ -302,16 +422,18 @@ struct ManualGameMatchSheet: View {
             // A DAT entry often has only the game name. Fill the missing
             // values from the local LaunchBox database so the selected game
             // has the genre and the other signals used by similar games.
+            // A game of another system uses the list of that system.
             if await LaunchBoxMetadataService.shared.fetchAndApplyMetadata(
                 for: updated,
                 library: library,
-                downloadBoxArt: false
+                downloadBoxArt: false,
+                platformOverride: candidate.launchBoxPlatformName
             ) {
                 updated = library.rom(withID: updated.id) ?? updated
             }
 
             if fetchBoxArt {
-                if let artURL = candidate.boxArtURL {
+                if let artURL = await boxArtURL(for: candidate) {
                     BoxArtService.shared.invalidateResolvedBoxArtCache(for: updated.id)
                     if await BoxArtService.shared.downloadAndCache(
                         artURL: artURL,
@@ -322,11 +444,12 @@ struct ManualGameMatchSheet: View {
                         library.updateROM(updated)
                         BoxArtService.shared.signalBoxArtUpdated(for: updated.id)
                     }
-                } else if await BoxArtService.shared.fetchBoxArt(
-                    for: updated,
-                    preferredTitle: candidate.name,
-                    forceReplace: current.hasBoxArt
-                ) != nil {
+                } else if !isCrossSystem(candidate),
+                          await BoxArtService.shared.fetchBoxArt(
+                            for: updated,
+                            preferredTitle: candidate.name,
+                            forceReplace: current.hasBoxArt
+                          ) != nil {
                     updated.hasBoxArt = true
                     library.updateROM(updated)
                     BoxArtService.shared.signalBoxArtUpdated(for: updated.id)
@@ -340,5 +463,18 @@ struct ManualGameMatchSheet: View {
             )
             dismiss()
         }
+    }
+
+    /// The box art of the selected game. A game of another system uses the
+    /// art of the system where the game was found.
+    private func boxArtURL(for candidate: GameMatchCandidate) async -> URL? {
+        if let artURL = candidate.boxArtURL { return artURL }
+        guard isCrossSystem(candidate),
+              let platformName = candidate.launchBoxPlatformName else { return nil }
+        return await LaunchBoxMetadataService.shared.boxArtURL(
+            for: candidate.name,
+            platformName: platformName,
+            systemID: candidate.sourceSystemID
+        )
     }
 }

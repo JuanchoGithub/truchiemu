@@ -15,6 +15,14 @@ enum LaunchBoxSnapshotMatcher {
             .joined(separator: " ")
     }
 
+    /// The words of a search query.
+    static func searchTokens(_ raw: String) -> [String] {
+        normalize(raw)
+            .split(separator: " ")
+            .map(String.init)
+            .filter { !$0.isEmpty }
+    }
+
     /// The name of a game without the region tag and without the number of
     /// the disk.
     static func stripTags(_ raw: String) -> String {
