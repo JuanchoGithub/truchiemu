@@ -299,6 +299,17 @@ struct ManualGameMatchSheet: View {
             let current = library.rom(withID: rom.id) ?? rom
             var updated = library.applyManualMatch(candidate, to: current)
 
+            // A DAT entry often has only the game name. Fill the missing
+            // values from the local LaunchBox database so the selected game
+            // has the genre and the other signals used by similar games.
+            if await LaunchBoxMetadataService.shared.fetchAndApplyMetadata(
+                for: updated,
+                library: library,
+                downloadBoxArt: false
+            ) {
+                updated = library.rom(withID: updated.id) ?? updated
+            }
+
             if fetchBoxArt {
                 if let artURL = candidate.boxArtURL {
                     BoxArtService.shared.invalidateResolvedBoxArtCache(for: updated.id)
