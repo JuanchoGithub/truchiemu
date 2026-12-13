@@ -16,18 +16,43 @@ enum GameTaxonomy {
 
     /// Splits a raw genre string into words.
     ///
-    /// The separators are comma, slash, pipe, semicolon, and dash. The dash
-    /// separates the parts of a RetroAchievements genre, such as
-    /// "Extreme Sports - Snowboarding".
+    /// The separators are comma, slash, pipe, semicolon, and parenthesis.
+    ///
+    /// A dash separates two words only when a space stands next to it. The
+    /// RetroAchievements service writes "Extreme Sports - Snowboarding", and
+    /// that string holds two words. A dash without a space is part of the
+    /// word: "First-Person Shooter", "Turn-Based RPG", and "Collect-a-thon"
+    /// each hold one word. A split at every dash turns those names into
+    /// fragments such as "First" and "Person Shooter".
     static func words(from raw: String?) -> [String] {
         guard let raw, !raw.isEmpty else { return [] }
-        let separators = CharacterSet(charactersIn: ",/|;-")
         var result: [String] = []
-        for part in raw.components(separatedBy: separators) {
+        var part = ""
+        let chars = Array(raw)
+
+        func flush() {
             let word = part.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !word.isEmpty else { continue }
-            result.append(word)
+            if !word.isEmpty { result.append(word) }
+            part = ""
         }
+
+        for (index, char) in chars.enumerated() {
+            if char == "," || char == "/" || char == "|" || char == ";" ||
+                char == "(" || char == ")" {
+                flush()
+                continue
+            }
+            if char == "-" || char == "–" || char == "—" {
+                let spaceBefore = index > 0 && chars[index - 1].isWhitespace
+                let spaceAfter = index + 1 < chars.count && chars[index + 1].isWhitespace
+                if spaceBefore || spaceAfter {
+                    flush()
+                    continue
+                }
+            }
+            part.append(char)
+        }
+        flush()
         return result
     }
 

@@ -141,6 +141,15 @@ extension GameDetailView {
                                 label: loc.localized("gameInfo.genre"),
                                 value: GenreManager.shared.effectiveDisplayName(for: genre)))
         }
+        if let subgenres = meta?.subgenres, !subgenres.isEmpty {
+            rows.append(SpecRow(id: "subgenres", icon: "tag",
+                                label: loc.localized("gameInfo.subgenres"),
+                                value: subgenres.replacingOccurrences(of: "; ", with: " / ")))
+        }
+        if let series = meta?.series, !series.isEmpty {
+            rows.append(SpecRow(id: "series", icon: "books.vertical.fill",
+                                label: loc.localized("gameInfo.series"), value: series))
+        }
         if let players = meta?.players, players > 0 {
             rows.append(SpecRow(id: "players", icon: "person.2.fill",
                                 label: loc.localized("gameInfo.players"), value: "\(players)"))

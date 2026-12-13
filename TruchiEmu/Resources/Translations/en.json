@@ -1158,6 +1158,8 @@
   "gameInfo.publisher": "Publisher",
   "gameInfo.year": "Year",
   "gameInfo.genre": "Genre",
+  "gameInfo.subgenres": "Subgenres",
+  "gameInfo.series": "Series",
   "gameInfo.esrb": "ESRB",
   "gameInfo.system": "System",
   "gameInfo.gameBoy": "Game Boy",

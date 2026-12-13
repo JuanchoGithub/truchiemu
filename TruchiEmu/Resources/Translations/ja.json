@@ -1158,6 +1158,8 @@
   "gameInfo.publisher": "発売元",
   "gameInfo.year": "発売年",
   "gameInfo.genre": "ジャンル",
+  "gameInfo.subgenres": "サブジャンル",
+  "gameInfo.series": "シリーズ",
   "gameInfo.esrb": "ESRB",
   "gameInfo.system": "システム",
   "gameInfo.gameBoy": "ゲームボーイ",

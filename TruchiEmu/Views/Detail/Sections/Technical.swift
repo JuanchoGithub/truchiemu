@@ -157,6 +157,13 @@ extension GameDetailView {
             if meta.genre != nil {
                 MetadataRow(label: loc.localized("gameInfo.genre"), value: GenreManager.shared.effectiveDisplayName(for: meta.genre))
             }
+            if let subgenres = meta.subgenres, !subgenres.isEmpty {
+                MetadataRow(label: loc.localized("gameInfo.subgenres"),
+                            value: subgenres.replacingOccurrences(of: "; ", with: " / "))
+            }
+            if let series = meta.series, !series.isEmpty {
+                MetadataRow(label: loc.localized("gameInfo.series"), value: series)
+            }
             playersRow
             if let esrb = meta.esrbRating {
                 HStack {
