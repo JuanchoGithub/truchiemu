@@ -48,8 +48,8 @@ final class TheGamesDBMetadataProvider: MetadataProvider {
             MetadataLog.info(id, "The app could not build the request URL.")
             return nil
         }
-        guard await MetadataRateLimiter.shared.acquire(id) else {
-            MetadataLog.info(id, "The daily allowance is gone. The source sends no request today.")
+        guard case .ok = await MetadataRateLimiter.shared.acquire(id) else {
+            MetadataLog.info(id, "The source sends no request. The allowance is gone, the source is blocked, or the run is stopped.")
             return nil
         }
 
@@ -60,6 +60,21 @@ final class TheGamesDBMetadataProvider: MetadataProvider {
             let body = MetadataLog.body(data)
             MetadataLog.debug(id, "Answer \(status): \(body)")
             if status == 429 || status == 403 {
+                // A `429` answer can mean that the monthly allowance is gone.
+                // A short wait cannot help in that case: the service sends
+                // `remaining_monthly_allowance: 0` and the time when the
+                // allowance comes back. The app stops the source until then,
+                // so it does not send one rejected request for each game.
+                if status == 429, let until = Self.allowanceReturnDate(data) {
+                    let days = max(1, Int(until.timeIntervalSinceNow / 86_400))
+                    await MetadataRateLimiter.shared.block(
+                        id,
+                        reason: .allowance,
+                        until: until,
+                        detail: "The monthly allowance is gone. It comes back in \(days) days, on \(until.formatted(date: .abbreviated, time: .shortened)).")
+                    MetadataLog.info(id, "Answer 429: the monthly allowance is gone. The app sends no more requests to the source.")
+                    return nil
+                }
                 await MetadataRateLimiter.shared.noteFailure(id, status: status)
                 MetadataLog.info(id, "Answer \(status): \(body)")
                 return nil
@@ -95,7 +110,7 @@ final class TheGamesDBMetadataProvider: MetadataProvider {
         guard !platformMapLoaded else { return }
         platformMapLoaded = true
 
-        guard await MetadataRateLimiter.shared.acquire(id) else { return }
+        guard case .ok = await MetadataRateLimiter.shared.acquire(id) else { return }
         var components = URLComponents(string: "https://api.thegamesdb.net/v1/Platforms")!
         components.queryItems = [URLQueryItem(name: "apikey", value: MetadataCredentials.theGamesDBKey)]
         guard let url = components.url else { return }
@@ -107,6 +122,16 @@ final class TheGamesDBMetadataProvider: MetadataProvider {
             return
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 429, let until = Self.allowanceReturnDate(data) {
+            let days = max(1, Int(until.timeIntervalSinceNow / 86_400))
+            await MetadataRateLimiter.shared.block(
+                id,
+                reason: .allowance,
+                until: until,
+                detail: "The monthly allowance is gone. It comes back in \(days) days, on \(until.formatted(date: .abbreviated, time: .shortened)).")
+            MetadataLog.info(id, "Answer 429: the monthly allowance is gone. The app sends no more requests to the source.")
+            return
+        }
         guard (200..<300).contains(status),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let payload = json["data"] as? [String: Any],
@@ -135,6 +160,31 @@ final class TheGamesDBMetadataProvider: MetadataProvider {
                 }
             }
         }
+    }
+
+    /// The time when the monthly allowance of the service comes back.
+    ///
+    /// The service sends the number of seconds in the answer of a `429`. The
+    /// value is nil when the answer does not say that the allowance is gone,
+    /// so the caller only waits a short time.
+    static func allowanceReturnDate(_ data: Data) -> Date? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return nil
+        }
+        if let remaining = json["remaining_monthly_allowance"] as? Int, remaining > 0 {
+            return nil
+        }
+        let seconds: Double?
+        if let value = json["allowance_refresh_timer"] as? Double {
+            seconds = value
+        } else if let value = json["allowance_refresh_timer"] as? Int {
+            seconds = Double(value)
+        } else {
+            seconds = nil
+        }
+        guard let seconds, seconds > 60 else { return nil }
+        // The longest block that the app records is 45 days.
+        return Date().addingTimeInterval(min(seconds, 45 * 86_400))
     }
 
     /// The names that the service may use for a system.

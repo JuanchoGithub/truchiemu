@@ -65,8 +65,8 @@ final class WikidataMetadataProvider: MetadataProvider {
 
     /// Finds the item of the game.
     private func search(name: String) async -> String? {
-        guard await MetadataRateLimiter.shared.acquire(id) else {
-            MetadataLog.info(id, "The daily allowance is gone. The source sends no request today.")
+        guard case .ok = await MetadataRateLimiter.shared.acquire(id) else {
+            MetadataLog.info(id, "The source sends no request. The allowance is gone, the source is blocked, or the run is stopped.")
             return nil
         }
         var components = URLComponents(string: "https://www.wikidata.org/w/api.php")!
@@ -108,7 +108,7 @@ final class WikidataMetadataProvider: MetadataProvider {
 
     /// Reads the item of the game.
     private func readEntity(entityID: String) async -> WikidataEntity? {
-        guard await MetadataRateLimiter.shared.acquire(id) else { return nil }
+        guard case .ok = await MetadataRateLimiter.shared.acquire(id) else { return nil }
         let urlString = "https://www.wikidata.org/wiki/Special:EntityData/\(entityID).json"
         guard let url = URL(string: urlString) else {
             await MetadataRateLimiter.shared.noteFailure(id)
@@ -140,7 +140,7 @@ final class WikidataMetadataProvider: MetadataProvider {
     private func readLabels(for ids: [String]) async -> [String: String] {
         let unique = Array(Set(ids)).filter { !$0.isEmpty }
         guard !unique.isEmpty else { return [:] }
-        guard await MetadataRateLimiter.shared.acquire(id) else { return [:] }
+        guard case .ok = await MetadataRateLimiter.shared.acquire(id) else { return [:] }
 
         var components = URLComponents(string: "https://www.wikidata.org/w/api.php")!
         components.queryItems = [

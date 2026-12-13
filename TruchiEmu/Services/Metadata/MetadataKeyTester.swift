@@ -391,8 +391,8 @@ enum MetadataKeyTester {
     /// The method writes the request and the answer into the log file. The
     /// log shows the name of a secret parameter, but never its value.
     private static func send(_ source: MetadataSourceID, _ request: URLRequest) async -> Answer {
-        guard await MetadataRateLimiter.shared.acquire(source) else {
-            MetadataLog.info(source, "The daily allowance is gone. The test sends no request today.")
+        guard case .ok = await MetadataRateLimiter.shared.acquire(source) else {
+            MetadataLog.info(source, "The test sends no request. The allowance is gone, the source is blocked, or a run is stopped.")
             return .dailyCapReached
         }
 

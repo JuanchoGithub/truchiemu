@@ -36,8 +36,8 @@ final class IGDBMetadataProvider: MetadataProvider {
     /// Searches the game by name. The method takes the result of the system
     /// when the service sends one.
     private func search(name: String, systemID: String?) async -> IGDBGame? {
-        guard await MetadataRateLimiter.shared.acquire(id) else {
-            MetadataLog.info(id, "The daily allowance is gone. The source sends no request today.")
+        guard case .ok = await MetadataRateLimiter.shared.acquire(id) else {
+            MetadataLog.info(id, "The source sends no request. The allowance is gone, the source is blocked, or the run is stopped.")
             return nil
         }
 

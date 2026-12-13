@@ -63,8 +63,8 @@ final class ScreenScraperMetadataProvider: MetadataProvider {
 
     /// Sends one request to the service and reads the game.
     private func request(systemID: Int, query: [(String, String)]) async -> ScreenScraperGameInfo? {
-        guard await MetadataRateLimiter.shared.acquire(id) else {
-            MetadataLog.info(id, "The daily allowance is gone. The source sends no request today.")
+        guard case .ok = await MetadataRateLimiter.shared.acquire(id) else {
+            MetadataLog.info(id, "The source sends no request. The allowance is gone, the source is blocked, or the run is stopped.")
             return nil
         }
 

@@ -48,8 +48,8 @@ final class RetroAchievementsMetadataProvider: MetadataProvider {
             MetadataLog.info(id, "The user is not logged in and the disk holds no game \(gameID).")
             return nil
         }
-        guard await MetadataRateLimiter.shared.acquire(id) else {
-            MetadataLog.info(id, "The daily allowance is gone. The source sends no request today.")
+        guard case .ok = await MetadataRateLimiter.shared.acquire(id) else {
+            MetadataLog.info(id, "The source sends no request. The allowance is gone, the source is blocked, or the run is stopped.")
             return nil
         }
 

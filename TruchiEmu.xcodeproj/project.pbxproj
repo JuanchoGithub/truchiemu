@@ -1145,6 +1145,7 @@
 		B2322506F68F6E94D30D8EA9 /* ROMScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181CF812FAA2BD9DF45042BF /* ROMScanner.swift */; };
 		B25E681A0B47E92B3569D2F9 /* PadButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C06F45BB649BBE85B38D441 /* PadButton.swift */; };
 		B28BAC855B3AE12F271C2CE4 /* TIC.png in Resources */ = {isa = PBXBuildFile; fileRef = 24020D18A3CFC76C3A13F218 /* TIC.png */; };
+		B2A23FEA0E4560FF0141BCA1 /* RetroAchievementsHubIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9722DAD416595259E12F7A59 /* RetroAchievementsHubIndex.swift */; };
 		B2D1667BB3A1F3C393F6BE82 /* ManualGameMatchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69D9AA6C0F86F84024721276 /* ManualGameMatchService.swift */; };
 		B2EDF888CDF5CE14D1D573DE /* BezelBackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B1CC886E59DC123C478AE62 /* BezelBackgroundView.swift */; };
 		B3058D8576CF48BBA603DC8E /* input_coreOverrides_vice.json in Resources */ = {isa = PBXBuildFile; fileRef = 91BF04CD67085663A8FADC58 /* input_coreOverrides_vice.json */; };
@@ -2632,6 +2633,7 @@
 		96E6003B8C8F290A61CA2030 /* fightdata_ssf2.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_ssf2.json; sourceTree = "<group>"; };
 		96EB760EBFD3458D61CE11D8 /* input_coreLabels_sameduck.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_sameduck.json; sourceTree = "<group>"; };
 		9720B57FECB78B265F5FAD8E /* input_coreLabels_jaxe.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_jaxe.json; sourceTree = "<group>"; };
+		9722DAD416595259E12F7A59 /* RetroAchievementsHubIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroAchievementsHubIndex.swift; sourceTree = "<group>"; };
 		9769C4055F2EEF4740C52157 /* ResourceCacheInterceptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourceCacheInterceptor.swift; sourceTree = "<group>"; };
 		978A420F9B33674E54E993EC /* Nintendo_-_Nintendo_Entertainment_System.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Nintendo_-_Nintendo_Entertainment_System.json"; sourceTree = "<group>"; };
 		978C1CE2772C624AD3A3872C /* taylor@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "taylor@132w.png"; sourceTree = "<group>"; };
@@ -5494,6 +5496,7 @@
 				0545F0AAFA5E8FBF73C93C94 /* MetadataSourceID.swift */,
 				3938B04DCBFAE9032C8CE5BE /* MetadataSourceSettings.swift */,
 				031D65BA05BC9BAD72B71740 /* MobyGamesMetadataProvider.swift */,
+				9722DAD416595259E12F7A59 /* RetroAchievementsHubIndex.swift */,
 				EC3B849460341A33EE636868 /* RetroAchievementsMetadataProvider.swift */,
 				208EA03742A469D728499365 /* ScreenScraperAPI.swift */,
 				8C19F5614412178B6EE2C9A3 /* ScreenScraperMetadataProvider.swift */,
@@ -7479,6 +7482,7 @@
 				28369A531757A82F734AA1E0 /* ResourceCacheInterceptor.swift in Sources */,
 				F2903EDB7DD894827E44208C /* ResourceCacheModels.swift in Sources */,
 				562FE8460EC832F3319BAB35 /* ResourceCacheRepository.swift in Sources */,
+				B2A23FEA0E4560FF0141BCA1 /* RetroAchievementsHubIndex.swift in Sources */,
 				FAB42637A2E845E329499A19 /* RetroAchievementsMetadataProvider.swift in Sources */,
 				29210C88A814413EAAA45AA1 /* RetroAchievementsService.swift in Sources */,
 				452E0E7F7A9630C725D08395 /* RetroAchievementsSettingsView.swift in Sources */,

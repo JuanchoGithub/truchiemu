@@ -3238,7 +3238,7 @@
   "metadata.launchbox.refreshing": "アプリは全体データベースを読み込みます",
   "metadata.launchbox.nextRefresh": "次の更新は {date} にできます",
   "metadata.launchbox.note": "アプリは操作なしに全体データベースをダウンロードしません。30日に一度だけダウンロードできます。",
-  "metadata.enrichment.dailyCap": "処理は {count} 個のゲームを変更しました。あるソースが 1 日の上限を使いました。処理は今日は終了します。",
+  "metadata.enrichment.dailyCap": "処理は {count} 個のゲームを変更しました。{sources} は利用可能な回数がありません。処理は他のソースで続きます。",
   "metadata.enrichment.rejectedKey": "処理は {count} 個のゲームを変更しました。{sources} のキーが拒否されました。設定を開いてキーを確認してください。",
   "metadata.source.screenScraperAccount": "ScreenScraper のアカウント名",
   "metadata.source.screenScraperPassword": "ScreenScraper のパスワード",
@@ -3276,5 +3276,7 @@
   "metadata.keyTest.mameReady": "ゲームの一覧は準備できました。{count} 個のゲームがあります。",
   "metadata.keyTest.mameMissing": "ゲームの一覧がありません。",
   "metadata.keyTest.testSource": "ソースをテスト",
-  "metadata.keyTest.moreInfo": "詳細情報"
+  "metadata.keyTest.moreInfo": "詳細情報",
+  "metadata.enrichment.hubIndexStart": "RetroAchievements のハブを読み込みます。最初の読み込みには数分かかります。",
+  "metadata.enrichment.hubIndex": "RetroAchievements のハブを読み込み中: {done} / {total}"
 }

@@ -3230,7 +3230,7 @@
   "metadata.launchbox.refreshing": "La aplicación lee la base de datos completa",
   "metadata.launchbox.nextRefresh": "La aplicación permite la próxima actualización el {date}",
   "metadata.launchbox.note": "La aplicación nunca descarga la base de datos completa sin tu acción. La aplicación permite una descarga cada 30 días.",
-  "metadata.enrichment.dailyCap": "La ejecución cambió {count} juegos. Una fuente usó su cuota diaria. La ejecución se detiene por hoy.",
+  "metadata.enrichment.dailyCap": "La ejecución cambió {count} juegos. Estas fuentes no tienen cuota disponible: {sources}. La ejecución continúa con las otras fuentes.",
   "metadata.enrichment.rejectedKey": "La ejecución cambió {count} juegos. El servicio rechazó la clave de {sources}. Abre los ajustes y prueba la clave.",
   "metadata.source.screenScraperAccount": "Nombre de la cuenta de ScreenScraper",
   "metadata.source.screenScraperPassword": "Contraseña de ScreenScraper",
@@ -3268,5 +3268,7 @@
   "metadata.keyTest.mameReady": "La lista de los juegos está lista. Tiene {count} juegos.",
   "metadata.keyTest.mameMissing": "Falta la lista de los juegos.",
   "metadata.keyTest.testSource": "Probar la fuente",
-  "metadata.keyTest.moreInfo": "Más información"
+  "metadata.keyTest.moreInfo": "Más información",
+  "metadata.enrichment.hubIndexStart": "Leyendo los hubs de RetroAchievements. La primera lectura tarda unos minutos.",
+  "metadata.enrichment.hubIndex": "Leyendo los hubs de RetroAchievements: {done} de {total}"
 }

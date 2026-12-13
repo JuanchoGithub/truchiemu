@@ -3238,7 +3238,7 @@
   "metadata.launchbox.refreshing": "The app reads the full database",
   "metadata.launchbox.nextRefresh": "The app allows the next refresh on {date}",
   "metadata.launchbox.note": "The app never downloads the full database without your action. The app allows one download every 30 days.",
-  "metadata.enrichment.dailyCap": "The run changed {count} games. A source used its daily allowance. The run stops for today.",
+  "metadata.enrichment.dailyCap": "The run changed {count} games. These sources have no allowance left: {sources}. The run continues with the other sources.",
   "metadata.enrichment.rejectedKey": "The run changed {count} games. The service refused the key of {sources}. Open the settings and test the key.",
   "metadata.source.screenScraperAccount": "ScreenScraper account name",
   "metadata.source.screenScraperPassword": "ScreenScraper password",
@@ -3276,5 +3276,7 @@
   "metadata.keyTest.mameReady": "The list of the games is ready. It holds {count} games.",
   "metadata.keyTest.mameMissing": "The list of the games is missing.",
   "metadata.keyTest.testSource": "Test source",
-  "metadata.keyTest.moreInfo": "More information"
+  "metadata.keyTest.moreInfo": "More information",
+  "metadata.enrichment.hubIndexStart": "Reading the RetroAchievements hubs. The first read takes some minutes.",
+  "metadata.enrichment.hubIndex": "Reading the RetroAchievements hubs: {done} of {total}"
 }
