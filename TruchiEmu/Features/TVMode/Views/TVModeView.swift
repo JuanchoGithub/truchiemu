@@ -56,11 +56,34 @@ struct TVModeKeyMonitor: ViewModifier {
         // Don't attach the monitor while a game is already running.
         guard RunningGamesTracker.shared.runningGames.isEmpty else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            let action = map(event)
-            if let action {
-                GamepadNavContextStack.shared.topActive()?.handleAction(action)
+            guard let context = GamepadNavContextStack.shared.topActive() else { return event }
+
+            if let action = map(event) {
+                context.handleAction(action)
                 return nil
             }
+
+            guard let searchContext = context as? TVModeSearchNavContext else { return event }
+
+            switch event.keyCode {
+            case 49: // Space
+                searchContext.insertSpace()
+                return nil
+            case 51: // Delete
+                searchContext.deleteBackward()
+                return nil
+            default:
+                break
+            }
+
+            if let text = event.charactersIgnoringModifiers,
+               text.count == 1,
+               let character = text.first,
+               character.isLetter {
+                searchContext.insertText(String(character))
+                return nil
+            }
+
             return event
         }
     }
@@ -81,7 +104,7 @@ struct TVModeKeyMonitor: ViewModifier {
         case 120: return .focusNextZone      // F2 (R1, 5)
         case 99: return .pageUp              // F3 (L2, 10)
         case 98: return .pageDown            // F4 (R2, 10)
-        case 48: return .openSettings         // Tab = SELECT (cycle theme)
+        case 48: return .openSettings         // Tab = SELECT (open settings)
         default: return nil
         }
     }
@@ -97,9 +120,13 @@ struct TVModeView: View {
 
     @StateObject private var viewModel: TVModeViewModel
     @StateObject private var navContext: TVModeNavContext
+    @StateObject private var searchModel = TVModeSearchModel(roms: [])
     @ObservedObject private var tvModeSettings = TVModeSettingsManager.shared
     @ObservedObject private var screenCatalog = ScreenCatalog.shared
     @State private var showTVSettingsOverlay: Bool = false
+    /// Shows the query field and predictive keyboard. The matching games stay
+    /// in the normal row, and the hero panel appears again after this hides.
+    @State private var showsSearchControls: Bool = false
 
     /// Gates the detail view's insertion (the enter-detail stagger). The rows'
     /// blur/dim runs first (0.10 s); `detailVisible` flips true only after that
@@ -134,26 +161,53 @@ struct TVModeView: View {
 
             VStack(spacing: 0) {
                 ZStack {
-                    browseLayer(palette)
-                    if viewModel.page == .detail, detailVisible, let rom = viewModel.downloadedDetailROM {
-                        detailScrim(palette)
-                        TVModeGameDetailView(
-                            rom: rom,
-                            theme: viewModel.theme,
-                            focused: true,
-                            mostRecentSaveSlot: viewModel.mostRecentSaveSlot
-                        )
-                        .environmentObject(library)
-                        .id(rom.id)
-                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                    if showsSearchControls {
+                        searchBrowseLayer
+                    } else {
+                        browseLayer(palette)
+                        if viewModel.page == .detail, detailVisible, let rom = viewModel.downloadedDetailROM {
+                            detailScrim(palette)
+                            TVModeGameDetailView(
+                                rom: rom,
+                                theme: viewModel.theme,
+                                focused: true,
+                                mostRecentSaveSlot: viewModel.mostRecentSaveSlot
+                            )
+                            .environmentObject(library)
+                            .id(rom.id)
+                            .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                        }
                     }
                 }
 
-                TVModeHintBar(
-                    hints: hints(),
-                    sortLabel: sortLabel,
-                    theme: viewModel.theme
-                )
+                if showsSearchControls {
+                    TVModeSearchView(
+                        model: searchModel,
+                        theme: viewModel.theme,
+                        onOpenResult: { rom in
+                            showsSearchControls = false
+                            viewModel.focusGame(rom)
+                        },
+                        onHideSearch: {
+                            showsSearchControls = false
+                        }
+                    )
+                    .transition(.move(edge: .bottom))
+                    .onReceive(searchModel.$results) { results in
+                        guard showsSearchControls else { return }
+                        viewModel.setSearchResults(results, selectedIndex: searchModel.selectedResultIndex)
+                    }
+                    .onReceive(searchModel.$selectedResultIndex) { index in
+                        guard showsSearchControls else { return }
+                        viewModel.setSearchResults(searchModel.results, selectedIndex: index)
+                    }
+                } else {
+                    TVModeHintBar(
+                        hints: hints(),
+                        sortLabel: sortLabel,
+                        theme: viewModel.theme
+                    )
+                }
             }
             .padding(.horizontal, 40 * scale)
             .padding(.top, 22 * scale)
@@ -408,6 +462,39 @@ struct TVModeView: View {
 
     // MARK: - Browse surface
 
+    /// Opens search for the current row-1 collection. The matching games
+    /// replace the game row and the search controls sit below it. Opening
+    /// search again after hiding the controls keeps the current query.
+    private func beginSearch() {
+        if viewModel.searchResults == nil {
+            searchModel.clear()
+            searchModel.setRoms(viewModel.games)
+            viewModel.setSearchResults(searchModel.results, selectedIndex: 0)
+        } else {
+            searchModel.selectResult(at: viewModel.selectedGameIndex)
+        }
+        viewModel.page = .row2
+        showsSearchControls = true
+    }
+
+    /// Leaves the search results and restores the normal row-1 collection.
+    private func endSearch() {
+        showsSearchControls = false
+        searchModel.focusKeyboard()
+        viewModel.clearSearchResults()
+    }
+
+    /// Search mode keeps the normal curved game row, but hides the header,
+    /// system rail and large selected-game panel. The query and keyboard sit
+    /// below the row until the user hides the search controls.
+    private var searchBrowseLayer: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            gamesRail
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private func browseLayer(_ palette: TVModePalette) -> some View {
         VStack(spacing: 0) {
             header(palette)
@@ -522,6 +609,9 @@ struct TVModeView: View {
     private func titleBlock(_ palette: TVModePalette) -> some View {
         let entry = viewModel.selectedEntry
         let isSystem = entry?.system != nil
+        let title = viewModel.searchResults == nil
+            ? (entry?.displayName ?? loc.localized("tvMode.page.games"))
+            : (searchModel.query.isEmpty ? loc.localized("tvMode.search.results") : searchModel.query)
         return VStack(alignment: .leading, spacing: 3 * scale) {
             Text(verbatim: loc.localized(isSystem ? "tvMode.eyebrow.system" : "tvMode.eyebrow.collection"))
                 .font(.system(size: 10 * scale, weight: .bold))
@@ -532,7 +622,7 @@ struct TVModeView: View {
             // block it read as a detached header label, far from the title it
             // counts.
             HStack(alignment: .firstTextBaseline, spacing: 24 * scale) {
-                Text(verbatim: entry?.displayName ?? loc.localized("tvMode.page.games"))
+                Text(verbatim: title)
                     .font(.system(size: 42 * scale, weight: .bold))
                     .foregroundStyle(palette.textPrimary)
                     .lineLimit(1)
@@ -540,7 +630,7 @@ struct TVModeView: View {
 
                 Spacer(minLength: 20 * scale)
 
-                Text(verbatim: gameCountLabel(viewModel.games.count))
+                Text(verbatim: gameCountLabel(viewModel.displayedGames.count))
                     .font(.system(size: 12 * scale, weight: .medium))
                     .foregroundStyle(palette.textSecondary)
             }
@@ -573,7 +663,7 @@ struct TVModeView: View {
 
     private var gamesRail: some View {
         CurvedRowLayout(
-            items: viewModel.games,
+            items: viewModel.displayedGames,
             centerIndex: Binding(
                 get: { viewModel.selectedGameIndex },
                 set: { viewModel.selectedGameIndex = $0 }
@@ -590,14 +680,15 @@ struct TVModeView: View {
                 // Only the games rail shows focus while it owns input. On the
                 // systems rail and on the detail page the poster row sits
                 // behind other content, so its 20 Hz holo is paused.
-                focus: viewModel.page == .row2 ? focus : 0,
+                focus: viewModel.page == .row2 || showsSearchControls ? focus : 0,
                 theme: viewModel.theme
             )
         }
         // Fades the games row in for the final system of a fast flight
         // (see `pulseGamesFade`), and dims it while the systems rail owns
         // input. Both are one opacity so the two states never fight.
-        .opacity((viewModel.gamesDimmed ? 0 : 1) * (viewModel.page == .row1 ? 0.62 : 1))
+        .opacity((viewModel.gamesDimmed ? 0 : 1) *
+            (viewModel.page == .row1 && !showsSearchControls ? 0.62 : 1))
         .animation(.easeOut(duration: 0.25), value: viewModel.gamesDimmed)
         .animation(.easeInOut(duration: 0.2), value: viewModel.page)
         // Soft edge fade: the row bleeds past both window edges, and cut
@@ -652,7 +743,8 @@ struct TVModeView: View {
                 TVModeHint(glyph: "A", label: loc.localized("tvMode.hint.open")),
                 TVModeHint(glyph: "↕", label: loc.localized("tvMode.hint.systems")),
                 TVModeHint(glyph: "→", label: loc.localized("tvMode.hint.games")),
-                TVModeHint(glyph: "Y", label: loc.localized("app.settings")),
+                TVModeHint(glyph: "Y", label: loc.localized("app.search")),
+                TVModeHint(glyph: "SELECT", label: loc.localized("app.settings"), wide: true),
                 TVModeHint(glyph: "X", label: loc.localized("settings.theme"))
             ]
         case .row2:
@@ -660,7 +752,8 @@ struct TVModeView: View {
                 TVModeHint(glyph: "A", label: loc.localized("header.play")),
                 TVModeHint(glyph: "↓", label: loc.localized("tvMode.hint.details")),
                 TVModeHint(glyph: "B", label: loc.localized("tvMode.hint.back")),
-                TVModeHint(glyph: "Y", label: loc.localized("app.settings")),
+                TVModeHint(glyph: "Y", label: loc.localized("app.search")),
+                TVModeHint(glyph: "SELECT", label: loc.localized("app.settings"), wide: true),
                 TVModeHint(glyph: "X", label: loc.localized("settings.theme"))
             ]
         case .detail:
@@ -668,7 +761,8 @@ struct TVModeView: View {
             var items: [TVModeHint] = [
                 TVModeHint(glyph: "A", label: loc.localized(hasSave ? "header.continue" : "header.play")),
                 TVModeHint(glyph: "B", label: loc.localized("tvMode.hint.back")),
-                TVModeHint(glyph: "←→", label: loc.localized("tvMode.hint.browse"), wide: true)
+                TVModeHint(glyph: "←→", label: loc.localized("tvMode.hint.browse"), wide: true),
+                TVModeHint(glyph: "SELECT", label: loc.localized("app.settings"), wide: true)
             ]
             if hasSave {
                 items.append(TVModeHint(glyph: "Y", label: loc.localized("tvMode.hint.playFromStart")))
@@ -810,36 +904,33 @@ extension TVModeView {
             switch viewModel.page {
             case .row2: viewModel.exitRow2()
             case .detail: viewModel.exitDetail()
-            case .row1: NotificationCenter.default.post(name: .tvModeExited, object: nil)
+            case .row1:
+                if viewModel.searchResults != nil {
+                    endSearch()
+                } else {
+                    NotificationCenter.default.post(name: .tvModeExited, object: nil)
+                }
             }
         case .contextMenu:
             // Y is bound to `.contextMenu`. On the game-detail page A already
-            // behaves as "Continue" (loads the most recent save), so Y takes
-            // the natural cousin role and launches the game fresh — matches
-            // the secondary "Play from start" chip rendered in
-            // `TVModeGameDetailView`. `disableAutoLoad: true` forces the
-            // runner to skip the auto-load step even when the user has
-            // `saveState_autoLoadOnStart` enabled, so Y always starts a fresh
-            // session regardless of the global preference. Any other page
-            // (row1, row2, settings overlays, etc.): Y opens the TV-mode
-            // settings sheet as before.
+            // behaves as "Continue" (loads the most recent save), so Y keeps
+            // its current "Play from start" action. On browse pages, Y opens
+            // search for the current row-1 collection.
             if viewModel.page == .detail {
                 Task { await viewModel.launchSelected(disableAutoLoad: true) }
             } else {
-                showTVSettingsOverlay = true
+                beginSearch()
             }
         case .toggleViewMode, .focusSearch:
-            // X and SELECT both cycle the theme. L3 (was also routed here)
-            // is repurposed to rotate the game-row sort mode — see
-            // `.cycleSortOrder` / `.resetFilters` cases below.
+            // X and L3 cycle the theme. R3 rotates the game-row sort mode —
+            // see `.cycleSortOrder` / `.resetFilters` cases below.
             cycleTheme()
         case .cycleSortOrder:
             viewModel.cycleSortMode()
         case .resetFilters:
             viewModel.resetSortMode()
         case .openSettings:
-            // SELECT button cycles the bold/muted theme instead of opening settings.
-            cycleTheme()
+            showTVSettingsOverlay = true
         case .focusSidebarZone:
             viewModel.page = .row1
         case .focusContentZone:

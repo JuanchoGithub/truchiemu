@@ -10,6 +10,9 @@ schemes:
     build:
       targets:
         TruchiEmu: all
+    test:
+      targets:
+        - TruchiEmuTests
 
 packages:
   rcheevos:
@@ -167,8 +170,29 @@ targets:
           for dylib in "$FW"/*.dylib; do
             codesign --force --sign - "$dylib"
           done
+          # Remove stale hosted-test bundles before signing the host app.
+          # The test target embeds a fresh bundle after this phase when the
+          # scheme builds for testing, so a plain app build leaves none behind.
+          rm -rf "$CODESIGNING_FOLDER_PATH/Contents/PlugIns"/*.xctest
           codesign --force --deep --sign - "$CODESIGNING_FOLDER_PATH"
         basedOnDependencyAnalysis: false
+
+  TruchiEmuTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TruchiEmuTests
+    dependencies:
+      - target: TruchiEmu
+    frameworks:
+      - SwiftData
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.TruchiEmuTests
+        SWIFT_VERSION: "5"
+        GENERATE_INFOPLIST_FILE: YES
+        HEADER_SEARCH_PATHS: "/opt/homebrew/include/SDL2 /usr/local/include/SDL2"
 
   TruchiEmuCoreHost:
     type: xpc-service

@@ -190,6 +190,7 @@
 		1986040FDB2869D130EFBAE0 /* input_coreLabels_neko_project_ii_kai.json in Resources */ = {isa = PBXBuildFile; fileRef = 7398A261F9EF77055503DFC3 /* input_coreLabels_neko_project_ii_kai.json */; };
 		19C6D2E8FA76CA5B1FD77408 /* input_coreOverrides_boom3.json in Resources */ = {isa = PBXBuildFile; fileRef = 73CA49048DEA756D26158CE3 /* input_coreOverrides_boom3.json */; };
 		19CB82E2AB14F0CE93FA5A05 /* input_coreOverrides_crocods.json in Resources */ = {isa = PBXBuildFile; fileRef = DA0E58E94D4CF64992683139 /* input_coreOverrides_crocods.json */; };
+		1A39D3681F8D90850A84AD5D /* TVModeSearchEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB05E9E664375384DAD38B58 /* TVModeSearchEngineTests.swift */; };
 		1A46304E3641B352E5FA9B18 /* HintTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0CCCF7E7B149FD3BD9B3F8B /* HintTree.swift */; };
 		1A54806157A00E6107A246B7 /* switch.ico in Resources */ = {isa = PBXBuildFile; fileRef = CEE09CB9B7167A8FDA985BAC /* switch.ico */; };
 		1ACE2B4563E908571208698E /* GamepadNavCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF68254BB5CE5328745136C2 /* GamepadNavCoordinator.swift */; };
@@ -252,6 +253,7 @@
 		2475E42007FB9D0A3E0CE497 /* ScreenScraperMetadataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C19F5614412178B6EE2C9A3 /* ScreenScraperMetadataProvider.swift */; };
 		24776FDF38A92780380C6013 /* puzzlescript-cheats.zip in Resources */ = {isa = PBXBuildFile; fileRef = B4BB50EA857D35B0D3B0FFA2 /* puzzlescript-cheats.zip */; };
 		2495C820C42DFA2DCE8E4C99 /* GameButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BDA4A65586BED9B2CD71EFF /* GameButtons.swift */; };
+		24AE8EC2A44FE535618E25C8 /* TVModeSearchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B80A084FBC7545E251E5707 /* TVModeSearchModel.swift */; };
 		24C43F2B7E9A89245FB020CF /* NGC.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AB64FE05102EE7FCDFCFAB8 /* NGC.png */; };
 		24D0292433CEDB7F8D8D1E18 /* MAME.dat in Resources */ = {isa = PBXBuildFile; fileRef = AA2C23F00FCED9410E65FB86 /* MAME.dat */; };
 		24F962DCDA320CFD9BB16838 /* ntsc_decoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D605FAA1A390ADB88CF8EDC4 /* ntsc_decoder.cpp */; };
@@ -313,6 +315,7 @@
 		2C9024BA5490B4581DE6A7B3 /* VulkanLibraryHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = 3096FDE9747F1C356CCEA84B /* VulkanLibraryHelper.mm */; };
 		2CBDE63A7BBB494B08D642D0 /* fightdata_armwar.json in Resources */ = {isa = PBXBuildFile; fileRef = 2FA18B71CE642123BA909BCF /* fightdata_armwar.json */; };
 		2CC1EEDACE85C4295919761D /* fightdata_rvschool.json in Resources */ = {isa = PBXBuildFile; fileRef = BE1D21745D47B366C16D8F00 /* fightdata_rvschool.json */; };
+		2D09E618C050C9465100A318 /* TVModeSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DA54C5AE3CD6CC35BE5356 /* TVModeSearchView.swift */; };
 		2D2E54774FC1772D3B0EA81D /* holo_wave_alpha.png in Resources */ = {isa = PBXBuildFile; fileRef = 753487F425C97CF8AA6E40AC /* holo_wave_alpha.png */; };
 		2D61E69C106B977772B1D173 /* NotificationPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E11C74001CE85E9C96E0269D /* NotificationPopoverView.swift */; };
 		2D900803F9CDA28C74E3BF6F /* fightdata_mk2.json in Resources */ = {isa = PBXBuildFile; fileRef = 663082132505D8BF64B9F883 /* fightdata_mk2.json */; };
@@ -1018,6 +1021,7 @@
 		9FAFCDFAEA4368349256DE82 /* PCECD.png in Resources */ = {isa = PBXBuildFile; fileRef = D58ADFC9D5F59660DB53A581 /* PCECD.png */; };
 		9FB898083A3648372DE4BDD7 /* input_coreLabels_ppsspp.json in Resources */ = {isa = PBXBuildFile; fileRef = 6737B76F63802C95CA429F38 /* input_coreLabels_ppsspp.json */; };
 		9FC2B24BAA4EEC9B12CEBA39 /* input_systemLabels_dinothawr.json in Resources */ = {isa = PBXBuildFile; fileRef = 7F94C37483E9492C34153716 /* input_systemLabels_dinothawr.json */; };
+		9FEF81387A1EE6FD2B94C7F4 /* TVModeSearchEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50430C0C43E7B2E644B90F4B /* TVModeSearchEngine.swift */; };
 		A000D083614BF985EFD76EA6 /* SaveDirectoryBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512CBDD71A4FCF28803691E0 /* SaveDirectoryBridge.swift */; };
 		A0308F2C1C92B881A7FDF247 /* LibretroBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4D90AF78F9CB2BB5DFA4EA42 /* LibretroBridge.mm */; };
 		A0580CE42EE3BE0B7A4001BF /* fightdata_fgtlayer.json in Resources */ = {isa = PBXBuildFile; fileRef = F41F72BAFD9284E3E15ECE90 /* fightdata_fgtlayer.json */; };
@@ -1059,6 +1063,7 @@
 		A636A60074D52DB1ED1F37DB /* MoveDataUtilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96619349B830F47B3655D652 /* MoveDataUtilities.swift */; };
 		A65710823C4D0A6B42F7EA87 /* ThemeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8935D40F11BF986BE60A840 /* ThemeManager.swift */; };
 		A678CBDA96799531823BED45 /* input_systemLabels_psp.json in Resources */ = {isa = PBXBuildFile; fileRef = 2291C05C19886586122BCAC3 /* input_systemLabels_psp.json */; };
+		A68FB3F7CB5099B95B16B251 /* TVModeSearchKeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17C4C58614B76ACE906C81B8 /* TVModeSearchKeyboardView.swift */; };
 		A699B8997F87105490413BC8 /* GlassOrb.metal in Sources */ = {isa = PBXBuildFile; fileRef = 3C9C7DF8B3C788A24004D789 /* GlassOrb.metal */; };
 		A6EB5C639841F4B3DB026DB9 /* input_coreLabels_fceumm.json in Resources */ = {isa = PBXBuildFile; fileRef = F1FC27A5C1F866F0F0C1F520 /* input_coreLabels_fceumm.json */; };
 		A7278EBCDED05652CE85EED6 /* fightdata_mvsc2.json in Resources */ = {isa = PBXBuildFile; fileRef = C9F54364D05E25E6DB8E0D89 /* fightdata_mvsc2.json */; };
@@ -1624,6 +1629,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		D9C73F940DA44797C17CAFD0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 69FEF6B26942F132790063CD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C342292B3D93C9DCE165854D;
+			remoteInfo = TruchiEmu;
+		};
 		F0C3EB99813D76CA2A0D4EA1 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 69FEF6B26942F132790063CD /* Project object */;
@@ -1665,6 +1677,7 @@
 		02AF500782AB016FB6164846 /* DreamcastBIOSService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DreamcastBIOSService.swift; sourceTree = "<group>"; };
 		02B028190C3BC8A66CC3B62E /* holo_geometric.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = holo_geometric.png; sourceTree = "<group>"; };
 		02CF8EF66CB8C3E5967901A7 /* SettingsSearchable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSearchable.swift; sourceTree = "<group>"; };
+		02DA54C5AE3CD6CC35BE5356 /* TVModeSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVModeSearchView.swift; sourceTree = "<group>"; };
 		031D65BA05BC9BAD72B71740 /* MobyGamesMetadataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobyGamesMetadataProvider.swift; sourceTree = "<group>"; };
 		0332CB1FAB59B41322608406 /* fightdata_samsptk.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_samsptk.json; sourceTree = "<group>"; };
 		037D149BE1ADE5FB4FDC4054 /* fightdata_jchan.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_jchan.json; sourceTree = "<group>"; };
@@ -1776,6 +1789,7 @@
 		16B456469AB3E245A4BE1E37 /* input_coreLabels_nestopia.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_nestopia.json; sourceTree = "<group>"; };
 		16C99BD273FC88A6C2D9A000 /* ButtonKeyResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonKeyResolver.swift; sourceTree = "<group>"; };
 		17ACE1CD476919F03307CB20 /* ExtractedROMCacheSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtractedROMCacheSettingsView.swift; sourceTree = "<group>"; };
+		17C4C58614B76ACE906C81B8 /* TVModeSearchKeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVModeSearchKeyboardView.swift; sourceTree = "<group>"; };
 		181CF812FAA2BD9DF45042BF /* ROMScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ROMScanner.swift; sourceTree = "<group>"; };
 		183B1AA28F701CE236CE2B74 /* input_coreLabels_pcsx_rearmed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_pcsx_rearmed.json; sourceTree = "<group>"; };
 		1873201572A2E05A797162E2 /* TrainingModeOverlayViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingModeOverlayViewModel.swift; sourceTree = "<group>"; };
@@ -2156,6 +2170,7 @@
 		4FAE47A4BF61507A606383A7 /* fightdata_dbz.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_dbz.json; sourceTree = "<group>"; };
 		4FB616CB00534022D940BF4B /* input_coreLabels_gearlynx.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_gearlynx.json; sourceTree = "<group>"; };
 		50006342573EA649D4538C18 /* input_coreLabels_vice.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_vice.json; sourceTree = "<group>"; };
+		50430C0C43E7B2E644B90F4B /* TVModeSearchEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVModeSearchEngine.swift; sourceTree = "<group>"; };
 		5049F3EC03369C598CE5BBB2 /* atari800@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "atari800@132w.png"; sourceTree = "<group>"; };
 		506A5BC7E28DE6306AC608C9 /* WASM4.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = WASM4.png; sourceTree = "<group>"; };
 		50702EC14AA1FE16D35F6793 /* JAGUAR.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = JAGUAR.png; sourceTree = "<group>"; };
@@ -2644,6 +2659,7 @@
 		9A72F0E6CB6DF76D18B9716A /* pokemini@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pokemini@132w.png"; sourceTree = "<group>"; };
 		9B0459DA5C098B3E37B3656D /* UNKNOWN.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = UNKNOWN.png; sourceTree = "<group>"; };
 		9B06488DE005018FB65D9950 /* input_coreLabels_mesen-s.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "input_coreLabels_mesen-s.json"; sourceTree = "<group>"; };
+		9B80A084FBC7545E251E5707 /* TVModeSearchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVModeSearchModel.swift; sourceTree = "<group>"; };
 		9B9365CD6FC031FDA5FC4E59 /* CPS1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = CPS1.png; sourceTree = "<group>"; };
 		9BF3FCFFDC359E04B222A690 /* game-icons-manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "game-icons-manifest.json"; sourceTree = "<group>"; };
 		9C0E8F85B2C2893C2F36FAB0 /* MoveDataGamesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoveDataGamesView.swift; sourceTree = "<group>"; };
@@ -2744,6 +2760,7 @@
 		AACBC1E970B66924152B022A /* ATARIST.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ATARIST.png; sourceTree = "<group>"; };
 		AAD3170EF1AA36169C0A41CD /* input_coreLabels_meteor.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_meteor.json; sourceTree = "<group>"; };
 		AAF6B6A776725D5CDA965EBB /* AchievementListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AchievementListView.swift; sourceTree = "<group>"; };
+		AB05E9E664375384DAD38B58 /* TVModeSearchEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVModeSearchEngineTests.swift; sourceTree = "<group>"; };
 		AB1B584EF2D58664FDD12C57 /* TVModeSettingsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVModeSettingsManager.swift; sourceTree = "<group>"; };
 		ABE60205F14183C120DDC8AA /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
 		AC1B23140952A469B6A93FAE /* ScreenDescriptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenDescriptor.swift; sourceTree = "<group>"; };
@@ -3214,6 +3231,7 @@
 		F7913A46643B16EB13FFCB6E /* input_coreLabels_mgba.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_mgba.json; sourceTree = "<group>"; };
 		F7FF9A7DBD158DEC791E5D2E /* ControllerTestSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerTestSheet.swift; sourceTree = "<group>"; };
 		F80E267122CAC805554DF6CE /* ControllerLongPressDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerLongPressDetector.swift; sourceTree = "<group>"; };
+		F81D1C54DD9BF425528C589B /* TruchiEmuTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TruchiEmuTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F8403CFFF0198BA2B7A8BDBD /* ListTableView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListTableView.swift; sourceTree = "<group>"; };
 		F840A09480B7BD45951DD050 /* cps2@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "cps2@132w.png"; sourceTree = "<group>"; };
 		F84249DEACE74441114A7544 /* input_coreLabels_fmsx.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_fmsx.json; sourceTree = "<group>"; };
@@ -4155,6 +4173,7 @@
 			children = (
 				10E19FB845FF99D10CEF235C /* Packages */,
 				489FE131C30B6A8C5A523FE0 /* TruchiEmu */,
+				AE8B6DB265D0283E1BC22D2F /* TruchiEmuTests */,
 				DFFF9FFBB78EA64551D01B64 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -4227,6 +4246,8 @@
 				AC1B23140952A469B6A93FAE /* ScreenDescriptor.swift */,
 				6134273171A1D67C5727EC2A /* TVModeEntry.swift */,
 				3A158D1E971E353A7E5A7A13 /* TVModeMetrics.swift */,
+				50430C0C43E7B2E644B90F4B /* TVModeSearchEngine.swift */,
+				9B80A084FBC7545E251E5707 /* TVModeSearchModel.swift */,
 				5A899083767EEC40F32FD7C4 /* TVModeSettings.swift */,
 				D41B70CA0953A752789E4CC1 /* TVModeViewModel.swift */,
 			);
@@ -4682,6 +4703,14 @@
 				3526BE11D51FDEC4219C0D61 /* Runners */,
 			);
 			path = Engine;
+			sourceTree = "<group>";
+		};
+		AE8B6DB265D0283E1BC22D2F /* TruchiEmuTests */ = {
+			isa = PBXGroup;
+			children = (
+				AB05E9E664375384DAD38B58 /* TVModeSearchEngineTests.swift */,
+			);
+			path = TruchiEmuTests;
 			sourceTree = "<group>";
 		};
 		AEC913610330C88937B9C1C0 /* Help */ = {
@@ -5264,6 +5293,7 @@
 			children = (
 				823B1FD3E319074A9926700C /* TruchiEmu.app */,
 				11417D9821AF8E7D835C9025 /* TruchiEmuCoreHost.xpc */,
+				F81D1C54DD9BF425528C589B /* TruchiEmuTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -5284,6 +5314,8 @@
 				E7BC369FFD55119B0FAF4037 /* TVModeHoloBoxart.swift */,
 				CEEB6E42BBDC5FB00B7E103C /* TVModePalette.swift */,
 				FFA25006558B653BDA5466A1 /* TVModeScreenPickerView.swift */,
+				17C4C58614B76ACE906C81B8 /* TVModeSearchKeyboardView.swift */,
+				02DA54C5AE3CD6CC35BE5356 /* TVModeSearchView.swift */,
 				538AB49C132C82E063E21D0A /* TVModeSettingsView.swift */,
 				F4296E45A90D6012E4D440D4 /* TVModeSystemRail.swift */,
 				DAE8D121916EBBB0D6D8B750 /* TVModeView.swift */,
@@ -5787,6 +5819,24 @@
 			productReference = 11417D9821AF8E7D835C9025 /* TruchiEmuCoreHost.xpc */;
 			productType = "com.apple.product-type.xpc-service";
 		};
+		824E5F67D3EF37711CE3E2CF /* TruchiEmuTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 59C2B069D060E0E3F8951485 /* Build configuration list for PBXNativeTarget "TruchiEmuTests" */;
+			buildPhases = (
+				0DF0D0A8E717B9A3220793A1 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				20B797181B3DCA9D49DCA579 /* PBXTargetDependency */,
+			);
+			name = TruchiEmuTests;
+			packageProductDependencies = (
+			);
+			productName = TruchiEmuTests;
+			productReference = F81D1C54DD9BF425528C589B /* TruchiEmuTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		C342292B3D93C9DCE165854D /* TruchiEmu */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 888A13B53EC1AEBD8012E2A3 /* Build configuration list for PBXNativeTarget "TruchiEmu" */;
@@ -5856,6 +5906,7 @@
 			targets = (
 				C342292B3D93C9DCE165854D /* TruchiEmu */,
 				0AB0DC95D0C31F5C3530F08A /* TruchiEmuCoreHost */,
+				824E5F67D3EF37711CE3E2CF /* TruchiEmuTests */,
 			);
 		};
 /* End PBXProject section */
@@ -7008,7 +7059,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "FW=\"$CODESIGNING_FOLDER_PATH/Contents/Frameworks\"\nfor dylib in \"$FW\"/*.dylib; do\n  codesign --force --sign - \"$dylib\"\ndone\ncodesign --force --deep --sign - \"$CODESIGNING_FOLDER_PATH\"\n";
+			shellScript = "FW=\"$CODESIGNING_FOLDER_PATH/Contents/Frameworks\"\nfor dylib in \"$FW\"/*.dylib; do\n  codesign --force --sign - \"$dylib\"\ndone\n# Remove stale hosted-test bundles before signing the host app.\n# The test target embeds a fresh bundle after this phase when the\n# scheme builds for testing, so a plain app build leaves none behind.\nrm -rf \"$CODESIGNING_FOLDER_PATH/Contents/PlugIns\"/*.xctest\ncodesign --force --deep --sign - \"$CODESIGNING_FOLDER_PATH\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -7040,6 +7091,14 @@
 				F1F7D7017DC6AB739504AF96 /* ntsc_encoder.cpp in Sources */,
 				77A26D9AFE4A9E78DE8465E6 /* rf_decoder_bridge.mm in Sources */,
 				2B540BC0EE16547A08CE3DAE /* rf_dynamic_state.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DF0D0A8E717B9A3220793A1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A39D3681F8D90850A84AD5D /* TVModeSearchEngineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -7530,6 +7589,10 @@
 				BCFC90DF9027D4305BD145A3 /* TVModeMetrics.swift in Sources */,
 				D1B3F6C083F6596DD1F937C2 /* TVModePalette.swift in Sources */,
 				AC543D9A9B74F75A84690A8C /* TVModeScreenPickerView.swift in Sources */,
+				9FEF81387A1EE6FD2B94C7F4 /* TVModeSearchEngine.swift in Sources */,
+				A68FB3F7CB5099B95B16B251 /* TVModeSearchKeyboardView.swift in Sources */,
+				24AE8EC2A44FE535618E25C8 /* TVModeSearchModel.swift in Sources */,
+				2D09E618C050C9465100A318 /* TVModeSearchView.swift in Sources */,
 				5A3F9A411EA59DB442491CF0 /* TVModeSettings.swift in Sources */,
 				483F7D0F2BF1756AD07552C1 /* TVModeSettingsManager.swift in Sources */,
 				E08990940E23A05B3C9E8A70 /* TVModeSettingsView.swift in Sources */,
@@ -7574,6 +7637,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		20B797181B3DCA9D49DCA579 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C342292B3D93C9DCE165854D /* TruchiEmu */;
+			targetProxy = D9C73F940DA44797C17CAFD0 /* PBXContainerItemProxy */;
+		};
 		60C5F3C981D5EF4AC41D1D46 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 0AB0DC95D0C31F5C3530F08A /* TruchiEmuCoreHost */;
@@ -7582,6 +7650,26 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		39E3306D247D590779F6B7B6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = "/opt/homebrew/include/SDL2 /usr/local/include/SDL2";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.TruchiEmuTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TruchiEmu.app/Contents/MacOS/TruchiEmu";
+			};
+			name = Release;
+		};
 		3CF1F27BA11432A023389CEE /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -7762,6 +7850,26 @@
 			};
 			name = Release;
 		};
+		F4814021E33ACB46544F4995 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = "/opt/homebrew/include/SDL2 /usr/local/include/SDL2";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.TruchiEmuTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TruchiEmu.app/Contents/MacOS/TruchiEmu";
+			};
+			name = Debug;
+		};
 		F7D59E7ABE8572DBA601FBB8 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -7826,6 +7934,15 @@
 			buildConfigurations = (
 				96A938E58A597757BABE078D /* Debug */,
 				E82D55228807753A2FDB2656 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		59C2B069D060E0E3F8951485 /* Build configuration list for PBXNativeTarget "TruchiEmuTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F4814021E33ACB46544F4995 /* Debug */,
+				39E3306D247D590779F6B7B6 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

@@ -59,6 +59,9 @@ final class TVModeViewModel: ObservableObject {
     @Published var row1Entries: [TVModeEntry] = []
     @Published var selectedEntryIndex: Int = 0
     @Published var games: [ROM] = []
+    /// Temporary game list produced by TV Mode search. `nil` means that the
+    /// normal row-1 collection is active.
+    @Published private(set) var searchResults: [ROM]? = nil
     @Published var selectedGameIndex: Int = 0
     @Published var page: Page = .row1
     @Published var theme: TVModeSettings.Theme
@@ -228,7 +231,14 @@ final class TVModeViewModel: ObservableObject {
         return row1Entries[selectedEntryIndex]
     }
 
+    /// Games shown by the hero panel and the curved row. Search temporarily
+    /// replaces the normal collection with its matching games.
+    var displayedGames: [ROM] {
+        searchResults ?? games
+    }
+
     var selectedGame: ROM? {
+        let games = displayedGames
         guard games.indices.contains(selectedGameIndex) else { return nil }
         return games[selectedGameIndex]
     }
@@ -260,7 +270,7 @@ final class TVModeViewModel: ObservableObject {
     }
 
     func selectGameByOffset(_ delta: Int) {
-        guard !games.isEmpty else { return }
+        guard !displayedGames.isEmpty else { return }
         if abs(delta) == 1 {
             unitStepGame(delta, duration: 0.22, deferHero: false)
         } else {
@@ -283,6 +293,7 @@ final class TVModeViewModel: ObservableObject {
         // in a vertical layout.
         let newIndex = min(max(selectedEntryIndex + dir, 0), count - 1)
         guard newIndex != selectedEntryIndex else { return }
+        clearSearchResults()
         let stepAnimation: Animation = linear ? .linear(duration: duration) : .easeOut(duration: duration)
         withAnimation(stepAnimation) {
             entryMove = RowMove(delta: dir, seq: entryMove.seq + 1, duration: duration, linear: linear)
@@ -301,6 +312,7 @@ final class TVModeViewModel: ObservableObject {
     /// moves on the detail page), the hero art refresh waits for the drain
     /// instead of strobing through every intermediate game.
     private func unitStepGame(_ dir: Int, duration: Double, linear: Bool = false, deferHero: Bool) {
+        let games = displayedGames
         guard !games.isEmpty else { return }
         let count = games.count
         let newIndex = (((selectedGameIndex + dir) % count) + count) % count
@@ -413,6 +425,7 @@ final class TVModeViewModel: ObservableObject {
 
     func moveDownFromRow1() {
         flushEntryFlight(fade: true)
+        let games = displayedGames
         if games.isEmpty { return }
         page = .row2
         if !games.indices.contains(selectedGameIndex) { selectedGameIndex = 0 }
@@ -432,6 +445,7 @@ final class TVModeViewModel: ObservableObject {
     /// (boxart/title/snaps) is downloaded by the detail view's own `loadArt`
     /// (keyed off `rom.id`), not here — see `TVModeGameDetailView`.
     func shiftDetailGame(by delta: Int) {
+        let games = displayedGames
         guard page == .detail, !games.isEmpty else { return }
         if abs(delta) == 1 {
             let count = games.count
@@ -450,6 +464,45 @@ final class TVModeViewModel: ObservableObject {
             gamePending += delta
             startStepper()
         }
+    }
+
+    /// Replaces the displayed game list with search results. The normal
+    /// row-1 collection stays unchanged and can be restored later.
+    func setSearchResults(_ results: [ROM], selectedIndex: Int? = nil) {
+        let selectedID = selectedGame?.id
+        searchResults = results
+
+        if let selectedIndex, results.indices.contains(selectedIndex) {
+            self.selectedGameIndex = selectedIndex
+        } else if let selectedID, let index = results.firstIndex(where: { $0.id == selectedID }) {
+            selectedGameIndex = index
+        } else {
+            selectedGameIndex = 0
+        }
+    }
+
+    /// Restores the normal row-1 collection after search.
+    func clearSearchResults() {
+        let selectedID = selectedGame?.id
+        searchResults = nil
+        if let selectedID, let index = games.firstIndex(where: { $0.id == selectedID }) {
+            selectedGameIndex = index
+        } else {
+            selectedGameIndex = games.isEmpty ? 0 : min(selectedGameIndex, games.count - 1)
+        }
+    }
+
+    /// Selects a game from the current collection and opens its detail page.
+    /// TV Mode search uses this path when the user chooses a result.
+    func focusGame(_ rom: ROM) {
+        let games = displayedGames
+        guard let index = games.firstIndex(where: { $0.id == rom.id }) else { return }
+        selectedGameIndex = index
+        loadingDetailROM = rom
+        downloadedDetailROM = rom
+        page = .detail
+        refreshMostRecentSaveSlot(for: rom)
+        syncStateForMainWindow()
     }
 
     func exitDetail() {
@@ -657,9 +710,12 @@ final class TVModeViewModel: ObservableObject {
     }
 
     private func recomputeGames() {
+        let selectedSearchID = searchResults == nil ? nil : selectedGame?.id
+
         // Save the outgoing entry's position under its own id before the list
-        // is replaced.
-        if let gamesEntryID, games.indices.contains(selectedGameIndex) {
+        // is replaced. Search results use a separate index, so they must not
+        // overwrite the normal collection's remembered position.
+        if searchResults == nil, let gamesEntryID, games.indices.contains(selectedGameIndex) {
             rememberedGameByEntry[gamesEntryID] = games[selectedGameIndex].id
         }
         guard let entry = selectedEntry else {
@@ -701,6 +757,18 @@ final class TVModeViewModel: ObservableObject {
                 .filter { !$0.isHidden }
         }
         games = applySort(roms)
+        if let searchResults {
+            // Search keeps its own result list. A background library refresh
+            // must not move the selected search result to another position.
+            if let selectedSearchID,
+               let index = searchResults.firstIndex(where: { $0.id == selectedSearchID }) {
+                selectedGameIndex = index
+            } else {
+                selectedGameIndex = searchResults.isEmpty ? 0 : min(selectedGameIndex, searchResults.count - 1)
+            }
+            gamesEntryID = entry.id
+            return
+        }
         if entry.id != gamesEntryID {
             // Different entry: resume that entry's own position. A clamped
             // carry-over index is never used here, so a new entry starts at its
@@ -808,6 +876,10 @@ final class TVModeViewModel: ObservableObject {
     /// TV-mode exits (and conversely, know what is being entered with).
     /// Cheap (a couple of dictionary writes) — called on every nav action.
     func syncStateForMainWindow() {
+        // A search result can be outside the active row-1 collection. Do not
+        // persist it as the main window's selected game for that collection.
+        guard searchResults == nil else { return }
+
         AppSettings.setString("tvMode_lastFilter", value: selectedFilterID)
         AppSettings.setString("tvMode_lastROM", value: selectedRomID)
         // Also write the canonical main-window key so any code path that

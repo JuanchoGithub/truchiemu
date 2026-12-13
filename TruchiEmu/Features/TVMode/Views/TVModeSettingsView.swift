@@ -1,8 +1,8 @@
 import SwiftUI
 import Combine
 
-/// TV Mode settings panel. Shown via the Start button in TV Mode (or via the
-/// parent toolbar). Self-contained — does not integrate with the standard
+/// TV Mode settings panel. Opened with SELECT in TV Mode (or from the parent
+/// toolbar). Self-contained — does not integrate with the standard
 /// SettingsView to keep the change footprint minimal.
 struct TVModeSettingsView: View {
     @Environment(\.dismiss) private var dismiss

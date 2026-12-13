@@ -145,23 +145,32 @@ struct TVModeHeroPanel: View {
             case .row1:
                 actionChip(glyph: "A", label: loc.localized("tvMode.hint.open"), primary: true, palette: palette)
                 actionChip(glyph: "→", label: loc.localized("tvMode.hint.games"), primary: false, palette: palette)
+                actionChip(glyph: "Y", label: loc.localized("app.search"), primary: false, palette: palette)
             case .row2:
                 actionChip(glyph: "A", label: loc.localized("header.play"), primary: true, palette: palette)
                 actionChip(glyph: "↓", label: loc.localized("tvMode.hint.details"), primary: false, palette: palette)
+                actionChip(glyph: "Y", label: loc.localized("app.search"), primary: false, palette: palette)
             case .detail:
                 EmptyView()
             }
-            actionChip(glyph: "Y", label: loc.localized("app.settings"), primary: false, palette: palette)
+            actionChip(glyph: "SELECT", label: loc.localized("app.settings"), primary: false, palette: palette)
         }
     }
 
     private func actionChip(glyph: String, label: String, primary: Bool, palette: TVModePalette) -> some View {
         HStack(spacing: 8 * scale) {
             Text(verbatim: glyph)
-                .font(.system(size: 10 * scale, weight: .heavy, design: .rounded))
+                .font(.system(size: glyph.count > 1 ? 8 * scale : 10 * scale, weight: .heavy, design: .rounded))
                 .foregroundStyle(primary ? AppColors.textOnAccent(for: palette.accent, colorScheme: colorScheme) : palette.textPrimary)
-                .frame(width: 20 * scale, height: 20 * scale)
-                .background(Circle().fill(primary ? palette.accent : palette.panelFillStrong))
+                .frame(width: glyph.count == 1 ? 20 * scale : nil, height: 20 * scale)
+                .padding(.horizontal, glyph.count > 1 ? 7 * scale : 0)
+                .background {
+                    if glyph.count == 1 {
+                        Circle().fill(primary ? palette.accent : palette.panelFillStrong)
+                    } else {
+                        Capsule().fill(primary ? palette.accent : palette.panelFillStrong)
+                    }
+                }
             Text(verbatim: label)
                 .font(.system(size: 12 * scale, weight: .semibold))
                 .foregroundStyle(primary ? palette.textPrimary : palette.textSecondary)
