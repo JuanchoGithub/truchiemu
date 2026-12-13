@@ -468,7 +468,9 @@ final class GamepadNavigationManager: ObservableObject {
         }
 
         if justPressed != lastLoggedButtons && !justPressed.isEmpty {
-            LoggerService.info(category: "GamepadNav", "Pressed: \(justPressed), zone=\(activeZone)")
+            #if LOG_DEBUG
+            LoggerService.debug(category: "GamepadNav", "Pressed: \(justPressed), zone=\(activeZone)")
+            #endif
             lastLoggedButtons = justPressed
         }
 
@@ -536,7 +538,9 @@ final class GamepadNavigationManager: ObservableObject {
             }
 
             if shouldFire {
-                LoggerService.info(category: "GamepadNav", "Firing \(action) from \(mappedButton.displayName)")
+                #if LOG_DEBUG
+                LoggerService.debug(category: "GamepadNav", "Firing \(action) from \(mappedButton.displayName)")
+                #endif
                 fireAction(action)
                 if Self.directionButtons.contains(mappedButton) {
                     directionButtonsFired.insert(mappedButton)
