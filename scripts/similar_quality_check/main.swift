@@ -120,6 +120,26 @@ func readLibrary(path: String) -> [LibraryRow] {
     return rows
 }
 
+/// The title of a game without the region tag and in lower case.
+///
+/// The method uses the same rule as the engine. The method gives the same
+/// value for the names of one game on two systems.
+func normalizedTitle(_ raw: String) -> String {
+    var value = raw
+    let pairs: [(Character, Character)] = [("(", ")"), ("[", "]"), ("{", "}")]
+    for (open, close) in pairs {
+        while let start = value.firstIndex(of: open),
+              let end = value[start...].firstIndex(of: close) {
+            value.removeSubrange(start...end)
+        }
+    }
+    return value.folding(options: [.diacriticInsensitive], locale: nil)
+        .lowercased()
+        .components(separatedBy: CharacterSet.alphanumerics.inverted)
+        .filter { !$0.isEmpty }
+        .joined(separator: " ")
+}
+
 // MARK: - Main
 
 let arguments = CommandLine.arguments
@@ -270,7 +290,7 @@ for target in visible {
             seenDeveloper.insert(developer)
             if developer == target.metadata?.developer { sameDeveloperSlots += 1 }
         }
-        let title = match.rom.displayName.lowercased()
+        let title = normalizedTitle(match.rom.displayName)
         if !listTitles.insert(title).inserted { duplicate = true }
     }
     if seenSeries.count <= 1 { oneSeries = true } else { oneSeries = false }
@@ -316,7 +336,7 @@ for target in visible {
 
     // The list that holds the same title on two systems.
     let titleCounts = matches.reduce(into: [String: Int]()) { counts, match in
-        counts[match.rom.displayName.lowercased(), default: 0] += 1
+        counts[normalizedTitle(match.rom.displayName), default: 0] += 1
     }
     if titleCounts.values.contains(where: { $0 > 1 }) {
         duplicateTitleLists += 1
@@ -445,6 +465,25 @@ print("")
 print("the games without a genre:")
 for item in noListTargets.filter({ $0.2 == "nil" }).prefix(10) {
     print("  \(item.0) [\(item.1)]")
+}
+print("")
+print("=== The words that the vocabulary of the app does not know ===")
+var unknownWordGames: Set<String> = []
+var unknownWordCounts: [String: Int] = [:]
+for game in visible {
+    var isUnknown = false
+    for raw in [game.metadata?.genre, game.metadata?.subgenres] {
+        for word in GameTaxonomy.storedWords(from: raw) {
+            guard !GameTaxonomy.isKnownGenreWord(word) else { continue }
+            unknownWordCounts[word, default: 0] += 1
+            isUnknown = true
+        }
+    }
+    if isUnknown { unknownWordGames.insert(game.displayName) }
+}
+print("games with an unknown word: \(unknownWordGames.count)")
+for (word, count) in unknownWordCounts.sorted(by: { $0.value > $1.value }).prefix(12) {
+    print("  \(word): \(count)")
 }
 print("")
 print("=== The last place of the list ===")
