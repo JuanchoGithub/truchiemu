@@ -132,15 +132,22 @@ enum GameTaxonomy {
     /// A word that names only a broad group, such as "Sports", holds no fine
     /// information. The method drops such a word. The word then only counts
     /// as a broad group.
+    ///
+    /// The catch-all word "Arcade / Single Screen" names no kind of game. The
+    /// method drops the word when the game has another fine word. The word
+    /// stays only for a game that has no other fine word.
     static func fineGenres(from genre: String?, subgenres: String? = nil) -> [String] {
         var result: [String] = []
         for raw in [genre, subgenres] {
-            for word in words(from: raw) {
+            for word in storedWords(from: raw) {
                 let fine = tier2(for: word)
                 guard !result.contains(fine) else { continue }
                 guard tier1(for: fine) != fine else { continue }
                 result.append(fine)
             }
+        }
+        if result.count > 1 {
+            result.removeAll { $0 == catchAllGenre }
         }
         return result
     }
@@ -152,7 +159,7 @@ enum GameTaxonomy {
     static func broadGenres(from genre: String?, subgenres: String? = nil) -> [String] {
         var result: [String] = []
         for raw in [genre, subgenres] {
-            for word in words(from: raw) {
+            for word in storedWords(from: raw) {
                 let broad = tier1(for: tier2(for: word))
                 guard !result.contains(broad) else { continue }
                 result.append(broad)
@@ -182,7 +189,59 @@ enum GameTaxonomy {
         knownTags[word] != nil || knownTags[word.lowercased()] != nil
     }
 
+    /// True when the vocabulary of the app knows the word.
+    ///
+    /// The word can name a narrow kind of game or a broad group. A word that
+    /// the app does not know never matches the other games.
+    static func isKnownGenreWord(_ word: String) -> Bool {
+        let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        if tier2(for: trimmed) != trimmed { return true }
+        if tier1(for: trimmed) != trimmed { return true }
+        if GenrePresetTables.minimalMappings[trimmed] != nil { return true }
+        if GenrePresetTables.minimalMappings[trimmed.lowercased()] != nil { return true }
+        return false
+    }
+
     // MARK: - Helpers
+
+    /// The word that names no kind of game.
+    ///
+    /// The LaunchBox source says "Action" for many games. The app maps 18 raw
+    /// words to this one word. The word then has the weight of a narrow kind
+    /// of game, but it names no kind of game.
+    private static let catchAllGenre = "Arcade / Single Screen"
+
+    /// The words of a stored genre string.
+    ///
+    /// The app stores the canonical names of the taxonomy. A canonical name
+    /// can hold a slash, for example "Tile-Matching / Block". The method
+    /// keeps such a name as one word. The method then maps the name again
+    /// and finds the same name.
+    ///
+    /// A raw string of a source holds words that the slash separates, for
+    /// example "Platform / Shooter". The method splits such a string.
+    static func storedWords(from raw: String?) -> [String] {
+        guard let raw, !raw.isEmpty else { return [] }
+        var result: [String] = []
+        for part in raw.components(separatedBy: CharacterSet(charactersIn: ";|,")) {
+            let trimmed = part.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            if isCanonicalName(trimmed) {
+                result.append(trimmed)
+            } else {
+                result.append(contentsOf: words(from: trimmed))
+            }
+        }
+        return result
+    }
+
+    /// True when the string is a canonical name of the taxonomy.
+    private static func isCanonicalName(_ raw: String) -> Bool {
+        let name = tier2(for: raw)
+        guard name == raw else { return false }
+        return tier1(for: name) != name
+    }
 
     private static func uniqueWords(_ words: [String]) -> [String] {
         var result: [String] = []
@@ -318,6 +377,102 @@ enum GameTaxonomy {
         "Adult": "Adult",
         "Platform": "2D Platformer",
         "Action": "Action",
+
+        // The words of Wikidata. The source writes the name of the item of
+        // Wikidata. The key is in lower case, so the rule also reads the word
+        // when the source writes it with other letters.
+        "adventure video game": "Point-and-Click",
+        "point-and-click adventure": "Point-and-Click",
+        "graphic adventure game": "Point-and-Click",
+        "adventure game": "Point-and-Click",
+        "visual novel adventure": "Visual Novel",
+        "interactive fiction": "Interactive Fiction",
+        "role-playing video game": "Turn-Based RPG",
+        "role-playing game": "Turn-Based RPG",
+        "action role-playing game": "Action RPG",
+        "tactical role-playing game": "Tactical RPG",
+        "computer role-playing game": "Dungeon Crawler",
+        "dungeon crawl": "Dungeon Crawler",
+        "turn-based strategy video game": "Turn-Based Strategy",
+        "real-time strategy video game": "Real-Time Strategy",
+        "real time tactics": "Real-Time Strategy",
+        "platform game": "2D Platformer",
+        "2d platform game": "2D Platformer",
+        "3d platform game": "3D Platformer",
+        "fighting game": "Fighting",
+        "puzzle video game": "Tile-Matching / Block",
+        "tile-matching video game": "Tile-Matching / Block",
+        "shoot 'em up": "Shoot 'em Up (Shmup)",
+        "shoot 'em up video game": "Shoot 'em Up (Shmup)",
+        "first-person shooter": "First-Person Shooter",
+        "third-person shooter": "Third-Person Shooter",
+        "tactical shooter": "Shooter",
+        "tactical shooting": "Shooter",
+        "science fiction video game": "Action Adventure",
+        "post-apocalyptic video game": "Survival",
+        "video game with lgbt character": "Action Adventure",
+        "massively multiplayer online game": "MMO",
+        "sports video game": "Sports",
+        "racing video game": "Racing / Driving",
+        "athletics video game": "Individual Sports",
+        "business simulation": "Management / Tycoon",
+        "action puzzle": "Tile-Matching / Block",
+        "action-puzzle": "Tile-Matching / Block",
+        "sliding puzzle": "Logic Puzzle",
+        "chess": "Card & Board",
+        "light-phaser game": "Light Gun",
+        "platform fighting": "Fighting",
+        "survival horror": "Survival Horror",
+        "vehicle simulation game": "Flight / Vehicle Sim",
+
+        // The words of the other sources that the app did not know.
+        "action-adventure": "Action Adventure",
+        "action-platforming": "2D Platformer",
+        "action-strategy": "Real-Time Strategy",
+        "platforming": "2D Platformer",
+        "2.5d platforming": "2D Platformer",
+        "3d platforming": "3D Platformer",
+        "puzzle platforming": "2D Platformer",
+        "cinematic platforming": "2D Platformer",
+        "run & gun": "Run and Gun",
+        "run and gun": "Run and Gun",
+        "hack & slash": "Hack and Slash",
+        "crpg": "Dungeon Crawler",
+        "collect-a-thon": "Tile-Matching / Block",
+        "maze chase": "Maze Chase",
+        "falling block puzzle": "Tile-Matching / Block",
+        "tile matching": "Tile-Matching / Block",
+        "brick breakers": "Brick Breakers",
+        "grid-based": "Logic Puzzle",
+        "defined path": "Logic Puzzle",
+        "open path": "Logic Puzzle",
+        "digging & jewel collecting": "Tile-Matching / Block",
+        "single screen non-scrolling": "Arcade / Single Screen",
+        "rail shooter": "Rail Shooter",
+        "gallery shooter": "Gallery Shooter",
+        "twin stick shooter": "Twin Stick Shooter",
+        "space combat": "Shooter",
+        "isometric shooter": "Shooter",
+        "vehicular combat": "Racing / Driving",
+        "kart racing": "Racing / Driving",
+        "rally racing": "Racing / Driving",
+        "space flight simulation": "Flight / Vehicle Sim",
+        "combat flight simulation": "Flight / Vehicle Sim",
+        "racing simulation": "Racing / Driving",
+        "management simulation": "Management / Tycoon",
+        "dodgeball": "Team Sports",
+        "billiards": "Individual Sports",
+        "american football": "Team Sports",
+        "ping pong": "Individual Sports",
+        "motocross": "Extreme Sports",
+        "trampoline": "Individual Sports",
+        "artillery": "Turn-Based Strategy",
+        "grand strategy": "Turn-Based Strategy",
+        "4x": "Turn-Based Strategy",
+        // The source writes "Role - Playing". The splitter of the words gives
+        // the two words "Role" and "Playing". Both words name the same kind.
+        "role": "Turn-Based RPG",
+        "playing": "Turn-Based RPG",
     ]
 
     /// The level 1 name of the level 2 names that the new tables add.
@@ -334,6 +489,11 @@ enum GameTaxonomy {
         "Action / Platform": "Action",
         "Action Adventure": "Adventure",
         "First-Person Shooter": "Action",
+        "Third-Person Shooter": "Action",
+        "Rail Shooter": "Action",
+        "Gallery Shooter": "Action",
+        "Twin Stick Shooter": "Action",
+        "Maze Chase": "Action",
         "Third-Person": "Action",
         "Side View": "Platformer",
         "Isometric": "Strategy",
@@ -350,6 +510,8 @@ enum GameTaxonomy {
         "Battle Royale": "Action",
         "Indie": "Others",
         "Horror": "Adventure",
+        "Survival Horror": "Horror",
+        "Brick Breakers": "Puzzle",
         "Single Player": "Others",
         "Multiplayer": "Others",
         "Split Screen": "Others",

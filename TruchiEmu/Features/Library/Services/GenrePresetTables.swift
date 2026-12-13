@@ -250,7 +250,7 @@ enum GenrePresetTables {
 
         // ── Action ──────────────────────────────────────────
         let action: [String] = [
-            "Action", "Arcade",
+            "Action", "Arcade", "Action / Platform",
             "Fighting", "Fighter", "Versus", "2.5D", "2D", "Vertical", "Field",
             "Beat'em Up", "Beat 'em Up", "Fighter Scrolling", "Shooter Scrolling", "Brawler",
             "Shooter", "Shoot'em Up", "Shoot 'em Up", "Shoot 'em Up (Shmup)",

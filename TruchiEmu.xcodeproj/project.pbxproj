@@ -1304,6 +1304,7 @@
 		CC4C936CF4AAB9EBE49E8F47 /* GeneralSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0135BC846E6477A8389B7FC /* GeneralSettingsView.swift */; };
 		CC72CDCF89AF32CBCD610FED /* RAHashComparisonSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C94E2C81D0A16F3F9DCA9E6B /* RAHashComparisonSheet.swift */; };
 		CC97B657B371070218C8F6BD /* holo_stylish_alpha.png in Resources */ = {isa = PBXBuildFile; fileRef = B91CF8B480FE6F20E24F53A2 /* holo_stylish_alpha.png */; };
+		CCD680BFC3D142C7F70884D8 /* LaunchBoxNameMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B738299F1A5881CD72F7E4F4 /* LaunchBoxNameMatcher.swift */; };
 		CCD785047268A2F0EA19391B /* input_coreOverrides_dosbox.json in Resources */ = {isa = PBXBuildFile; fileRef = 813F9D66696089B615C982B7 /* input_coreOverrides_dosbox.json */; };
 		CCEBE37645478E3B8F8668BD /* arduboy@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = DDFFDFCC5969E427805C3248 /* arduboy@132w.png */; };
 		CCF3EE1346F3B310A58EA263 /* GlassOrbPlayButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 835F9E18B39630BAF0491B78 /* GlassOrbPlayButton.swift */; };
@@ -2847,6 +2848,7 @@
 		B693815E23DA57A7C382AE7A /* LaunchBoxMetadataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchBoxMetadataProvider.swift; sourceTree = "<group>"; };
 		B6CE8DDABCE1ABFA58C62123 /* Shader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shader.swift; sourceTree = "<group>"; };
 		B6FF84899910D3F6FAD36B4C /* fightdata_cvsgd.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_cvsgd.json; sourceTree = "<group>"; };
+		B738299F1A5881CD72F7E4F4 /* LaunchBoxNameMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchBoxNameMatcher.swift; sourceTree = "<group>"; };
 		B75F53EA285C2E4D4ADC0642 /* fightdata_gowcaizr.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_gowcaizr.json; sourceTree = "<group>"; };
 		B78CC23286EC11F419DFBF67 /* wii@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "wii@132w.png"; sourceTree = "<group>"; };
 		B7AEE24751C8A0337877A2E0 /* n64@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "n64@132w.png"; sourceTree = "<group>"; };
@@ -5478,6 +5480,7 @@
 				B194956BE1854A2BE0E3B381 /* IGDBAuth.swift */,
 				571EDB09B0037958737AB1E4 /* IGDBMetadataProvider.swift */,
 				B693815E23DA57A7C382AE7A /* LaunchBoxMetadataProvider.swift */,
+				B738299F1A5881CD72F7E4F4 /* LaunchBoxNameMatcher.swift */,
 				0EA78DC27246110AAE89CFE5 /* LaunchBoxSnapshotEntry.swift */,
 				5C57C79299445B05D687A843 /* LaunchBoxSnapshotMatcher.swift */,
 				10A58951433ADC810CDAC9F9 /* LaunchBoxSnapshotService.swift */,
@@ -7335,6 +7338,7 @@
 				C18E5BE81E68BF2BD3405575 /* LaunchBoxGamesDBService.swift in Sources */,
 				88CE55A810587EBC5A8A7B9A /* LaunchBoxMetadataProvider.swift in Sources */,
 				13FD60D485399D437AD283D5 /* LaunchBoxMetadataService.swift in Sources */,
+				CCD680BFC3D142C7F70884D8 /* LaunchBoxNameMatcher.swift in Sources */,
 				C0E76C55C0A1F61EBE882136 /* LaunchBoxSnapshotEntry.swift in Sources */,
 				D638782FF64FF69B662FED05 /* LaunchBoxSnapshotMatcher.swift in Sources */,
 				139E6CE7D65DF9FFFF5FDA2C /* LaunchBoxSnapshotService.swift in Sources */,

@@ -73,6 +73,7 @@ enum SimilarGamesEngine {
         let targetProfile = Profile(rom: target)
         guard targetProfile.hasSignal else { return [] }
 
+        let targetTitle = normalizedTitle(target.displayName)
         var matches: [SimilarGameMatch] = []
 
         for candidate in library {
@@ -82,7 +83,7 @@ enum SimilarGamesEngine {
                   candidate.category == "game",
                   !candidate.isSwitchAddOn,
                   candidate.mameRomType == nil || candidate.mameRomType == "game",
-                  candidate.displayName.caseInsensitiveCompare(target.displayName) != .orderedSame
+                  normalizedTitle(candidate.displayName) != targetTitle
             else { continue }
 
             let profile = Profile(rom: candidate)
@@ -101,10 +102,21 @@ enum SimilarGamesEngine {
             return lhs.rom.displayName.localizedStandardCompare(rhs.rom.displayName) == .orderedAscending
         }
 
-        if matches.count > limit {
-            matches.removeLast(matches.count - limit)
+        // The list must not show the same title twice. The user sees the title
+        // and not the system. Two entries with the same title are the same
+        // game for the user.
+        var seenTitles: Set<String> = []
+        var unique: [SimilarGameMatch] = []
+        for match in matches {
+            let title = normalizedTitle(match.rom.displayName)
+            guard title.isEmpty || seenTitles.insert(title).inserted else { continue }
+            unique.append(match)
         }
-        return matches
+
+        if unique.count > limit {
+            unique.removeLast(unique.count - limit)
+        }
+        return unique
     }
 
     // MARK: - Scoring
@@ -464,6 +476,27 @@ enum SimilarGamesEngine {
     ]
 
     private static let tokenSeparators = CharacterSet.alphanumerics.inverted
+
+    /// The title of a game without the region tag and in lower case.
+    ///
+    /// The method gives the same value for the names of one game on two
+    /// systems, for example "Earthworm Jim 2 (Genesis)" and
+    /// "Earthworm Jim 2 (SNES)".
+    private static func normalizedTitle(_ raw: String) -> String {
+        var value = raw
+        let pairs: [(Character, Character)] = [("(", ")"), ("[", "]"), ("{", "}")]
+        for (open, close) in pairs {
+            while let start = value.firstIndex(of: open),
+                  let end = value[start...].firstIndex(of: close) {
+                value.removeSubrange(start...end)
+            }
+        }
+        return value.folding(options: [.diacriticInsensitive], locale: nil)
+            .lowercased()
+            .components(separatedBy: tokenSeparators)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
 
     private static func normalized(_ raw: String) -> String {
         raw.folding(options: [.diacriticInsensitive, .widthInsensitive], locale: nil)

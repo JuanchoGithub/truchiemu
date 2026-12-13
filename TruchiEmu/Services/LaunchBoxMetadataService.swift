@@ -559,71 +559,40 @@ final class LaunchBoxMetadataService: ObservableObject {
             for game in tokenIdx[token] ?? [] {
                 if seen.insert(game.databaseID).inserted { candidateSet.append(game) }
             }
+            // The rule allows a word of the query to be the start of a word of
+            // the game. The index then must also give the games of these
+            // words.
+            guard token.count >= 4 else { continue }
+            for game in tokenIdx[String(token.prefix(4))] ?? [] {
+                if seen.insert(game.databaseID).inserted { candidateSet.append(game) }
+            }
         }
         if candidateSet.isEmpty { return nil }
 
-        var best: (game: LaunchBoxGame, score: Int)? = nil
-
-        for game in candidateSet {
-            let name = game.name.lowercased()
-            let normalizedName = normalizeForMatching(name)
-
-            let score = matchScore(query: query, queryTokens: queryTokens,
-                                   target: name, normalizedTarget: normalizedName)
-            if score > (best?.score ?? 0) {
-                best = (game, score)
-            }
-
-            for altName in game.alternateNames {
-                let alt = altName.lowercased()
-                let normalizedAlt = normalizeForMatching(alt)
-                let altScore = matchScore(query: query, queryTokens: queryTokens,
-                                          target: alt, normalizedTarget: normalizedAlt)
-                if altScore > (best?.score ?? 0) {
-                    best = (game, altScore)
-                }
-            }
-        }
-
-        return best.flatMap { $0.score > 0 ? $0.game : nil }
+        // The rule is strict. The list of the platform holds the name of the
+        // game and the alternate names. The alternate names of LaunchBox can
+        // name another game. The rule uses the alternate names only when no
+        // name of the list matches.
+        return matchLaunchBoxGame(query: gameName, in: candidateSet)
     }
 
-    private func matchScore(query: String, queryTokens: [String], target: String, normalizedTarget: String) -> Int {
-        if normalizedTarget == query { return 1_000_000 }
-
-        let targetTokens = normalizedTarget.searchTokens
-        let allTokensPresent = queryTokens.allSatisfy { qToken in
-            targetTokens.contains { $0 == qToken || $0.fuzzyMatch(qToken) }
-        }
-
-        if allTokensPresent {
-            var score = 10_000
-            for (i, qToken) in queryTokens.enumerated() {
-                if let matchIdx = targetTokens.firstIndex(of: qToken) {
-                    score += 500
-                    score += max(0, 10 - abs(matchIdx - i)) * 100
-                    score += qToken.count * 10
-                } else if targetTokens.contains(where: { $0.fuzzyMatch(qToken) }) {
-                    score += 200
-                }
+    /// The game of the list that matches the name.
+    private func matchLaunchBoxGame(query: String, in games: [LaunchBoxGame]) -> LaunchBoxGame? {
+        var candidates: [LaunchBoxNameMatcher.Candidate] = []
+        var owners: [LaunchBoxGame] = []
+        for game in games {
+            let numbers = LaunchBoxNameMatcher.numbers(in: game.name)
+            candidates.append(.init(name: game.name, isAlternate: false, gameNumbers: numbers))
+            owners.append(game)
+            for alternate in game.alternateNames {
+                candidates.append(.init(name: alternate, isAlternate: true, gameNumbers: numbers))
+                owners.append(game)
             }
-            let extraTokens = max(0, targetTokens.count - queryTokens.count)
-            score -= extraTokens * 50
-            score += Int(Double(queryTokens.count) / Double(max(targetTokens.count, 1)) * 2000)
-            return score
         }
-
-        if normalizedTarget.fuzzyMatch(query) {
-            if normalizedTarget.hasPrefix(query) { return 5_000 }
-            if normalizedTarget.contains(query) { return 3_000 }
-            return 2_000
+        guard let index = LaunchBoxNameMatcher.matchIndex(query: query, in: candidates) else {
+            return nil
         }
-
-        if target.fuzzyMatch(query) {
-            return 1_000
-        }
-
-        return 0
+        return owners[index]
     }
 
     private func normalizeForMatching(_ s: String) -> String {
@@ -651,29 +620,6 @@ final class LaunchBoxMetadataService: ObservableObject {
     private static func isVirtualConsole(_ name: String) -> Bool {
         let lower = name.lowercased()
         return lower.contains("(virtual console)") || lower.contains("(vc)") || lower.contains("virtual console")
-    }
-
-    private func fuzzyScore(_ query: String, target: String) -> Int {
-        if target == query { return 1000 }
-        if target.hasPrefix(query) { return 500 }
-        if target.contains(query) { return 300 }
-
-        var score = 0
-        var tIdx = target.startIndex
-        var consecutive = 0
-
-        for qc in query {
-            while tIdx < target.endIndex && target[tIdx] != qc {
-                tIdx = target.index(after: tIdx)
-                consecutive = 0
-            }
-            if tIdx < target.endIndex {
-                consecutive += 1
-                score += consecutive * 10
-                tIdx = target.index(after: tIdx)
-            }
-        }
-        return score
     }
 
     private func stripTags(from name: String) -> String {
@@ -739,7 +685,11 @@ final class LaunchBoxMetadataService: ObservableObject {
         for game in games {
             let key = normalizeForMatching(game.name)
             if !key.isEmpty { index[key] = game }
+            // An alternate name with another number than the name of the game
+            // names another game. The index then does not use that name.
+            let numbers = LaunchBoxNameMatcher.numbers(in: game.name)
             for alt in game.alternateNames {
+                guard LaunchBoxNameMatcher.numbers(in: alt) == numbers else { continue }
                 let altKey = normalizeForMatching(alt)
                 if !altKey.isEmpty { index[altKey] = game }
             }
@@ -763,6 +713,12 @@ final class LaunchBoxMetadataService: ObservableObject {
             }
             for token in nameTokens.union(altTokens) where !token.isEmpty {
                 index[token, default: []].append(game)
+                // The rule allows a word of the query to be the start of a word
+                // of the game. The index then must also give the games of the
+                // start of the word.
+                if token.count > 4 {
+                    index[String(token.prefix(4)), default: []].append(game)
+                }
             }
         }
         tokenIndexCache[platformName] = index
