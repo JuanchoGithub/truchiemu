@@ -59,7 +59,9 @@ enum GenrePresetTables {
         m["Stealth"]               = "Stealth"
 
         // Shooter (generic libretro parent → subgenre)
-        m["Shooter"]               = "First-Person Shooter"
+        // The word names every kind of shooter. The word must not name the
+        // first-person kind, because most of the shooters are not first-person.
+        m["Shooter"]               = "Shooter"
 
         // ── Platformer ──────────────────────────────────────
         m["Platform"]              = "2D Platformer"

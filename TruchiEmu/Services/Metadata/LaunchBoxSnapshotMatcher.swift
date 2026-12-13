@@ -37,6 +37,49 @@ enum LaunchBoxSnapshotMatcher {
         return result
     }
 
+    /// The name of a game without all the tags.
+    ///
+    /// The name of a file can hold more than one tag, for example
+    /// "Strider (USA) (Sega Channel)". The method removes every tag.
+    static func stripAllTags(_ raw: String) -> String {
+        var result = raw
+        let pairs: [(Character, Character)] = [("(", ")"), ("[", "]"), ("{", "}")]
+        for (open, close) in pairs {
+            while let start = result.firstIndex(of: open),
+                  let end = result[start...].firstIndex(of: close) {
+                result.removeSubrange(start...end)
+            }
+        }
+        return result
+    }
+
+    /// The words that name a release and not a different game.
+    ///
+    /// The words name the region, the language, or the edition of a release.
+    static let releaseWords: Set<String> = [
+        "usa", "us", "europe", "eu", "japan", "jp", "world", "asia", "korea",
+        "southkorea", "brazil", "canada", "australia", "newzealand", "uk",
+        "germany", "france", "italy", "spain", "sweden", "netherlands",
+        "portugal", "belgium", "switzerland", "austria", "denmark", "finland",
+        "norway", "poland", "russia", "china", "hongkong", "taiwan", "india",
+        "israel", "mexico", "argentina", "chile", "southafrica", "pal", "ntsc",
+        "en", "english", "eng", "german", "french", "italian", "spanish",
+        "sega channel", "segachannel", "virtualconsole", "vc", "edition",
+        "rev", "revision", "beta", "demo", "prototype", "proto",
+        "untranslated", "undub"
+    ]
+
+    /// True when the word is a number.
+    ///
+    /// The word can be a number or a number in Roman letters.
+    static func isNumberWord(_ word: String) -> Bool {
+        if word.allSatisfy(\.isNumber) { return true }
+        let roman = Set(["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x",
+                         "xi", "xii", "xiii", "xiv", "xv", "xvi", "xvii", "xviii",
+                         "xix", "xx"])
+        return roman.contains(word)
+    }
+
     /// The game of the snapshot that matches a name and a platform.
     ///
     /// The method looks for the exact name of the platform. The method then
@@ -71,12 +114,9 @@ enum LaunchBoxSnapshotMatcher {
         }
         // The name of the file can have a region tag. The snapshot holds the
         // name without the tag.
-        let stem = normalize(stripTags(name))
+        let stem = normalize(stripAllTags(name))
         if let exact = games.first(where: { $0.normalizedName == stem }) {
             return exact
-        }
-        if let loose = games.first(where: { $0.normalizedName.contains(stem) || stem.contains($0.normalizedName) }) {
-            return loose
         }
         // The source can write the name of a game with or without a space.
         // The comparison without the spaces finds both forms.
@@ -86,9 +126,27 @@ enum LaunchBoxSnapshotMatcher {
         }) {
             return compactMatch
         }
-        return games.first { game in
-            let name = game.normalizedName.replacingOccurrences(of: " ", with: "")
-            return name.contains(compact) || compact.contains(name)
+
+        // The last rule compares the words of the names.
+        //
+        // The game must have every word of the query. The game must have every
+        // number word of the query, because another number means another game.
+        // The game must not have a new word, except the words of the release.
+        let queryTokens = searchTokens(stem)
+        guard !queryTokens.isEmpty else { return nil }
+        let queryNumbers = queryTokens.filter { isNumberWord($0) }
+        var best: (entry: LaunchBoxSnapshotEntry, extra: Int)?
+        for game in games {
+            let candidateTokens = searchTokens(stripAllTags(game.name))
+            guard !candidateTokens.isEmpty else { continue }
+            guard queryNumbers.allSatisfy({ candidateTokens.contains($0) }) else { continue }
+            guard queryTokens.allSatisfy({ candidateTokens.contains($0) }) else { continue }
+            let extra = candidateTokens.filter { !queryTokens.contains($0) }
+            guard extra.allSatisfy({ releaseWords.contains($0) }) else { continue }
+            if best == nil || extra.count < best!.extra {
+                best = (game, extra.count)
+            }
         }
+        return best?.entry
     }
 }

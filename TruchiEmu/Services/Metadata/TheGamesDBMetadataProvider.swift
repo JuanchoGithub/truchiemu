@@ -37,7 +37,7 @@ final class TheGamesDBMetadataProvider: MetadataProvider {
         var items = [
             URLQueryItem(name: "apikey", value: MetadataCredentials.theGamesDBKey),
             URLQueryItem(name: "name", value: name),
-            URLQueryItem(name: "fields", value: "players,publishers,genres,overview,rating,coop,developers")
+            URLQueryItem(name: "fields", value: "game_title,players,publishers,genres,overview,rating,coop,developers")
         ]
         if let platform = platformMap[rom.systemID ?? ""] {
             items.append(URLQueryItem(name: "filter[platform]", value: String(platform)))
@@ -88,10 +88,15 @@ final class TheGamesDBMetadataProvider: MetadataProvider {
 
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let payload = json["data"] as? [String: Any],
-                  let games = payload["games"] as? [[String: Any]],
-                  let game = games.first
+                  let games = payload["games"] as? [[String: Any]]
             else {
                 MetadataLog.info(id, "The answer has no game for '\(name)'. Body: \(body)")
+                return nil
+            }
+            // The answer can hold a game of another series. The app must not
+            // write the data of another game.
+            guard let game = Self.game(in: games, withName: name) else {
+                MetadataLog.info(id, "The answer has no game with the name '\(name)'. The app writes nothing.")
                 return nil
             }
             return Self.patch(from: game)
@@ -240,6 +245,39 @@ final class TheGamesDBMetadataProvider: MetadataProvider {
     }
 
     // MARK: - Mapping
+
+    /// Picks the game of the answer with the same name as the game of the
+    /// library.
+    ///
+    /// The service answers with a list of games. The first game of the list
+    /// can be a game of another series. The app must not write the data of
+    /// another game.
+    static func game(in games: [[String: Any]], withName name: String) -> [String: Any]? {
+        let key = matchKey(name)
+        guard !key.isEmpty else { return nil }
+        for game in games {
+            guard let title = game["game_title"] as? String else { continue }
+            if matchKey(title) == key { return game }
+        }
+        return nil
+    }
+
+    /// The name of a game without the region tags, without the spaces, and
+    /// without the accents.
+    ///
+    /// "Star Fox (USA)" and "Star Fox" give the same key. The key lets the
+    /// app compare the name of the library with the name of the service.
+    static func matchKey(_ name: String) -> String {
+        let withoutTags = name.replacingOccurrences(
+            of: "\\s*[\\(\\[][^\\)\\]]*[\\)\\]]",
+            with: "",
+            options: .regularExpression
+        )
+        return withoutTags
+            .folding(options: [.diacriticInsensitive, .widthInsensitive], locale: nil)
+            .lowercased()
+            .filter { $0.isLetter || $0.isNumber }
+    }
 
     /// Builds a patch from the game of the service.
     static func patch(from game: [String: Any]) -> MetadataPatch {

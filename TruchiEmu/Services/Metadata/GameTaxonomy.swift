@@ -227,7 +227,7 @@ enum GameTaxonomy {
         "Role-Playing": "Turn-Based RPG",
         "Sandbox": "Sandbox",
         "Shoot 'em Up": "Shoot 'em Up (Shmup)",
-        "Shooter": "First-Person Shooter",
+        "Shooter": "Shooter",
         "Simulation": "Simulation",
         "Sports": "Sports",
         "Strategy": "Strategy",

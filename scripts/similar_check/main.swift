@@ -24,6 +24,7 @@ struct LibraryRow {
     var mameRomType: String?
     var switchContentType: String?
     var raGameId: Int?
+    var title: String?
     var genre: String?
     var subgenres: String?
     var tags: String?
@@ -48,7 +49,7 @@ func readLibrary(path: String) -> [LibraryRow] {
     let sql = """
     SELECT e.ZNAME, e.ZPATH, e.ZSYSTEMID, e.ZISHIDDEN, e.ZISBIOS,
            e.ZCATEGORY, e.ZMAMEROMTYPE, e.ZSWITCHCONTENTTYPE, e.ZRAGAMEID,
-           m.ZGENRE, m.ZSUBGENRES, m.ZTAGS, m.ZDEVELOPER, m.ZPUBLISHER,
+           m.ZTITLE, m.ZGENRE, m.ZSUBGENRES, m.ZTAGS, m.ZDEVELOPER, m.ZPUBLISHER,
            m.ZSERIES, m.ZYEAR, m.ZPLAYERS, m.ZCOOPERATIVE, m.ZESRBRATING,
            m.ZRATING, m.ZRELEASEDATE, m.ZGAMEDESCRIPTION
     FROM ZROMENTRY e
@@ -86,19 +87,20 @@ func readLibrary(path: String) -> [LibraryRow] {
             mameRomType: text(6),
             switchContentType: text(7),
             raGameId: int(8) > 0 ? int(8) : nil,
-            genre: text(9),
-            subgenres: text(10),
-            tags: text(11),
-            developer: text(12),
-            publisher: text(13),
-            series: text(14),
-            year: text(15),
-            players: int(16),
-            cooperative: bool(17),
-            esrb: text(18),
-            rating: double(19),
-            releaseDate: text(20),
-            description: text(21)
+            title: text(9),
+            genre: text(10),
+            subgenres: text(11),
+            tags: text(12),
+            developer: text(13),
+            publisher: text(14),
+            series: text(15),
+            year: text(16),
+            players: int(17),
+            cooperative: bool(18),
+            esrb: text(19),
+            rating: double(20),
+            releaseDate: text(21),
+            description: text(22)
         ))
     }
     return rows
@@ -158,6 +160,7 @@ let raFolder = FileManager.default.homeDirectoryForCurrentUser
 var games: [ROM] = []
 for row in rows {
     var metadata = ROMMetadata()
+    metadata.title = row.title
     metadata.genre = row.genre
     metadata.subgenres = row.subgenres
     metadata.tags = row.tags
@@ -172,7 +175,9 @@ for row in rows {
     metadata.releaseDate = row.releaseDate
     metadata.description = row.description
 
-    let display = (row.path as NSString).lastPathComponent
+    // The app uses the name of the file without the extension when no source
+    // knows the name of the game.
+    let display = ((row.path as NSString).lastPathComponent as NSString).deletingPathExtension
     let rom = ROM(
         name: row.name,
         path: URL(fileURLWithPath: row.path),

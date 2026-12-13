@@ -263,10 +263,11 @@ enum MetadataMergeService {
     /// - An empty field is always filled.
     /// - A field that a source with a low priority wrote is only replaced when
     ///   `overwrite` is true and the new source has a high priority.
-    /// - A genre field that the same source wrote is always replaced. The genre
-    ///   words come from the tables of `GameTaxonomy`. A change to a table must
-    ///   repair the value that an older build wrote, and no other source can
-    ///   replace that value.
+    /// - A field that the same source wrote is always replaced. The app must be
+    ///   able to repair a wrong value of its own source. This rule also applies
+    ///   to the genre fields. The genre words come from the tables of
+    ///   `GameTaxonomy`. A change to a table must repair the value that an
+    ///   older build wrote, and no other source can replace that value.
     private static func mayWrite(
         field: String,
         source: MetadataSourceID,
@@ -277,13 +278,8 @@ enum MetadataMergeService {
         guard isKnown(field: field, meta: meta, sources: sources) else { return true }
         guard overwrite else { return false }
         let current = sources[field].flatMap { MetadataSourceID(rawValue: $0) }
-        if source == current, Self.isGenreField(field) { return true }
+        if source == current { return true }
         return source.priority > (current?.priority ?? 0)
-    }
-
-    /// True for the fields that use the shared genre words.
-    private static func isGenreField(_ field: String) -> Bool {
-        field == Field.genre || field == Field.subgenres || field == Field.tags
     }
 
     /// True when the field already holds a value.
