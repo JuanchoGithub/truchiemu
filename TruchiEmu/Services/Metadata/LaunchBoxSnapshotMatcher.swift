@@ -109,12 +109,30 @@ enum LaunchBoxSnapshotMatcher {
         let query = normalize(name)
         guard !query.isEmpty else { return nil }
 
-        if let exact = games.first(where: { $0.normalizedName == query }) {
-            return exact
-        }
         // The name of the file can have a region tag. The snapshot holds the
         // name without the tag.
         let stem = normalize(stripAllTags(name))
+
+        // The number 1 names the first game of a series. The source can leave
+        // out the number of the game. The rule then uses the game with the
+        // earliest date of the release. The rule finds "The Legend of Zelda"
+        // for the name "Zelda 1".
+        if LaunchBoxNameMatcher.numbers(in: stem) == [1] {
+            let candidates = games.map { game in
+                LaunchBoxNameMatcher.Candidate(name: game.name,
+                                               isAlternate: false,
+                                               gameNumbers: LaunchBoxNameMatcher.numbers(in: game.name),
+                                               releaseDate: game.releaseDate,
+                                               releaseYear: game.releaseYear)
+            }
+            if let index = LaunchBoxNameMatcher.firstGameIndex(query: stem, in: candidates) {
+                return games[index]
+            }
+        }
+
+        if let exact = games.first(where: { $0.normalizedName == query }) {
+            return exact
+        }
         if let exact = games.first(where: { $0.normalizedName == stem }) {
             return exact
         }

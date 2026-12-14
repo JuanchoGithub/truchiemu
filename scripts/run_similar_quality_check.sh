@@ -25,6 +25,7 @@ swiftc -O -o "$BUILD_DIR/check" \
     "$ROOT/scripts/similar_check/shim.swift" \
     "$ROOT/TruchiEmu/Services/Metadata/CompressedData.swift" \
     "$ROOT/TruchiEmu/Services/Metadata/LaunchBoxSnapshotEntry.swift" \
+    "$ROOT/TruchiEmu/Services/Metadata/LaunchBoxNameMatcher.swift" \
     "$ROOT/TruchiEmu/Services/Metadata/LaunchBoxSnapshotMatcher.swift" \
     "$ROOT/TruchiEmu/Services/Metadata/MetadataPatch.swift" \
     "$ROOT/TruchiEmu/Services/Metadata/MetadataSourceID.swift" \

@@ -1,6 +1,6 @@
 # The quality of the suggested games
 
-Date: 13 December 2026
+Date: 14 December 2026
 
 ## 1. Summary
 
@@ -13,14 +13,18 @@ is weak when the target game has only a broad word, such as "Sports" or
 check of a clean app rebuilds the metadata of every game from the sources. The
 check then runs the real engine. The numbers below come from that check.
 
-| Measure | The library today | A clean app before the fixes | A clean app after the fixes |
-|---|---|---|---|
-| Games in the library | 2 097 | 2 097 | 2 097 |
-| Games with at least one suggestion | 2 036 (97 %) | 2 010 (95 %) | 2 003 (95 %) |
-| Games with a full list of 6 suggestions | 1 986 (95 %) | 1 855 | 1 930 |
-| Games with a fine genre | 1 845 | 1 510 | 1 792 |
-| Share of the `subgenre` signal | 76 % | 65 % | 75 % |
-| Lists with a repeated title | 0 | 131 | 0 |
+| Measure | The library today | A clean app before the fixes | A clean app after the fixes | A clean app after the date rule |
+|---|---|---|---|---|
+| Games in the library | 2 097 | 2 097 | 2 097 | 2 097 |
+| Games with at least one suggestion | 2 036 (97 %) | 2 010 (95 %) | 2 003 (95 %) | 2 004 (95 %) |
+| Games with a full list of 6 suggestions | 1 986 (95 %) | 1 855 | 1 930 | 1 933 |
+| Games with a fine genre | 1 845 | 1 510 | 1 792 | 1 797 |
+| Share of the `subgenre` signal | 76 % | 65 % | 75 % | 76 % |
+| Lists with a repeated title | 0 | 131 | 0 | 0 |
+
+The last column has the date rule of the section 6.6.1. The rule finds the
+first game of a series by the date of the release. The rule gives the genre of
+6 more games. The rule does not add a match with a wrong number.
 
 The review of 15 named games gives these results.
 
@@ -190,31 +194,34 @@ A clean app has no stored metadata. The app must find the game in a source
 before it can give the game a genre. The check rebuilds that work. The check
 then runs the real engine on the result.
 
-| Measure | Before the fixes | After the fixes | Change |
+| Measure | Before the fixes | After the fixes | After the date rule |
 |---|---|---|---|
-| Games that LaunchBox matched | 1 856 | 1 883 | +27 |
-| Matches with a number that the game does not have | 29 | 4 | -25 |
-| Games with at least one suggestion | 2 010 (95 %) | 2 003 (95 %) | -7 |
-| Games with a full list of 6 suggestions | 1 855 | 1 930 | +75 |
-| Games with a genre | 1 897 | 1 911 | +14 |
-| Games with a fine genre | 1 510 | 1 792 | +282 |
-| Share of the `subgenre` signal | 65 % | 75 % | +10 points |
-| Share of the `genre` signal | 11 % | 5 % | -6 points |
+| Games that LaunchBox matched | 1 856 | 1 883 | 1 889 |
+| Matches with a number that the game does not have | 29 | 4 | 4 |
+| Games with at least one suggestion | 2 010 (95 %) | 2 003 (95 %) | 2 004 (95 %) |
+| Games with a full list of 6 suggestions | 1 855 | 1 930 | 1 933 |
+| Games with a genre | 1 897 | 1 911 | 1 916 |
+| Games with a fine genre | 1 510 | 1 792 | 1 797 |
+| Share of the `subgenre` signal | 65 % | 75 % | 76 % |
+| Share of the `genre` signal | 11 % | 5 % | 5 % |
 
 The result is clear. The fixes work on a clean app.
 
-- The number of games with a fine genre goes from 1 510 to 1 792. The value
+- The number of games with a fine genre goes from 1 510 to 1 797. The value
   grows by 19 %.
 - The number of games with a full list of 6 suggestions goes from 1 855 to
-  1 930.
+  1 933.
 - The engine uses the narrow words of the games. The share of the `subgenre`
-  signal goes from 65 % to 75 %.
+  signal goes from 65 % to 76 %.
 - The number of matches with a wrong number goes from 29 to 4.
 
-The number of games with at least one suggestion goes down by 7. The reason is
+The number of games with at least one suggestion goes down by 6. The reason is
 the new name rule of LaunchBox. The rule does not use a name with another
 number. Some games lose the genre of another game. These games are homebrew
 games and test ROMs without a genre in any source.
+
+The last column of the table has the date rule of the section 6.6.1. The rule
+finds 6 more games. The rule does not add a match with a wrong number.
 
 ## 6. The findings
 
@@ -384,14 +391,17 @@ The old rule gave these wrong values.
 | Pitfall (gb) | Sports Illustrated: Championship Football & Baseball | The genre of another game. |
 | Kakutou Denshou - F-Cup Maniax (n64) | Fighter Destiny 2 | The genre of another game. |
 
-The app now uses a strict rule. The rule has four steps.
+The app now uses a strict rule. The rule has five steps.
 
-1. The game must have every word of the query.
-2. The words of the query and the words of the game must be the same without
+1. The number 1 names the first game of a series. The source can leave out the
+   number. The rule then uses the game with the earliest date of the release.
+   The rule finds the game "The Legend of Zelda" for the name "Zelda 1".
+2. The game must have every word of the query.
+3. The words of the query and the words of the game must be the same without
    the spaces. The rule then finds "Mega Man X2" for the name "Mega Man X 2".
-3. A word of the query can be the start of a word of the game. The rule then
+4. A word of the query can be the start of a word of the game. The rule then
    finds "MechWarrior" for the name "MechWar".
-4. The name of the game can have a subtitle. The rule then uses the name
+5. The name of the game can have a subtitle. The rule then uses the name
    before the subtitle. The rule finds the game "Buriki One" for the name
    "Buriki One: World Grapple Tournament".
 
@@ -400,21 +410,77 @@ The rule also uses these rules.
 - The game must not have a number that the query does not have. Another number
   means another game.
 - The source can leave out the number of the game. The rule then uses the name
-  only when the name has the same words.
+  only when the name has the same words. The first step is the exception. The
+  first step uses the date of the release.
 - An alternate name of LaunchBox can name another game. The rule then does not
   use that alternate name. For example, "Final Fantasy II" has the alternate
   name "Final Fantasy IV".
 
 The number of the matches with a wrong number goes from 29 to 4 in the check
 of a clean app. The rule also finds more games. The number of the games that
-LaunchBox matched goes from 1 856 to 1 883.
+LaunchBox matched goes from 1 856 to 1 889.
 
-The rule loses some correct matches. The old rule found "The Legend of Zelda"
-for the name "Zelda 1". The new rule finds no game. The rule also finds no
-game for "Landstalker" when the name of the file is "lstalker". These games
-are few. The games lose the genre of a wrong game. The rule is the better
-trade. The section 6.7 has the details of the games with a number in the
-name.
+### 6.6.1 The date rule
+
+The first step of the rule uses the date of the release. The rule looks for the
+games of the same system. The rule uses the games that have every word of the
+name. The rule then takes the game with the earliest date of the release.
+
+The rule only runs when the name of the file has the number 1. The number 1
+names the first game of a series. The rule does not run for another number.
+Another number names another game of the series.
+
+The rule runs in two places. The rule runs on the full database of LaunchBox.
+The rule also runs on the lists of the platforms. The full database has the
+date of the release of every game.
+
+The rule uses these rules for the order of the games.
+
+1. A game with the same words as the name has the best rank. The rule then
+   does not need the date. The rule finds the game "Castlevania" for the name
+   "Castlevania 1". The list of the platforms has the wrong date for this
+   game. The rule still finds it.
+2. A game with the same words as the name does not exist. The rule then uses
+   the game with the earliest date. The rule finds the game "The Legend of
+   Zelda" for the name "Zelda 1".
+3. The words of a release, such as "edition", count as new words. The rule
+   then does not use the game "Mario Edition" for the name "Mario 1".
+
+The rule fixes 6 games of the library. The check of a clean app gives these
+names.
+
+| Name of the file | Name of LaunchBox | Correct |
+|---|---|---|
+| Zelda 1 | The Legend of Zelda | yes |
+| Lufia 1 | Lufia & the Fortress of Doom | yes |
+| Chip N Dale 1 | Disney's Chip 'n Dale: Rescue Rangers | yes |
+| TMNT 1 | Teenage Mutant Ninja Turtles | yes |
+| The Legend of Kyrandia 1 | The Legend of Kyrandia: Book One | yes |
+| Dune 1 | Dune: The Battle for Arrakis | no |
+
+The rule also fixes one wrong match. The name "Castlevania 1" gave the game
+"Castlevania 1: Fortified Army". The rule now gives the game "Castlevania".
+
+The game "Dune 1" is the only wrong value. The list of LaunchBox has no game
+"Dune" for the Sega Genesis. The list has the game "Dune: The Battle for
+Arrakis". This game is the second game of the series. The source has this
+wrong name. The rule gives the genre of a strategy game. The genre is correct.
+The year of the game is 1994. The year of the game "Dune" is 1992.
+
+The rule must not use a name with the initials of the words of another game.
+The rule then found the game "Batsu & Terry: Makyou no Tetsujin Race" for the
+name "TMNT 1". The rule now uses the initials of the first words of the name
+only. The rule also needs three letters in every word. The rule then finds the
+game "Teenage Mutant Ninja Turtles".
+
+The rule has a limit. The list of the source can have no game for the first
+game of the series. The rule then uses the game with the earliest date. The
+game can be another game of the series. For example, the list of the Sega
+Genesis has no game "Contra". The list has the game "Contra: Hard Corps". The
+rule then gives the data of "Contra: Hard Corps" for the name "Contra 1". The
+games with the number 1 of the library of the app do not have this problem.
+The rule gives the right game for all of them. The only exception is the game
+"Dune 1".
 
 ### 6.7 The games with a number in the name
 
@@ -422,15 +488,16 @@ The rule of LaunchBox rejects a name with another number. The rule can then
 lose a game when the source leaves out the number of the game and the name of
 the source has other words.
 
-The check of a clean app gives these numbers.
+The check of a clean app gives these numbers. The name of the file is the name
+of the ROM file without the extension. A number is any digit in this name.
 
-| Group | Games that LaunchBox matched |
-|---|---|
-| All the games | 1 883 of 2 097 (90 %) |
-| The name of the file has a number | 447 of 550 (81 %) |
-| The name of the file has no number | 1 436 of 1 547 (93 %) |
-| The name of the file ends with a number | 246 of 289 (85 %) |
-| The name of the file ends with "1" | 52 of 65 (80 %) |
+| Group | Before the date rule | After the date rule |
+|---|---|---|
+| All the games | 1 883 of 2 097 (90 %) | 1 889 of 2 097 (90 %) |
+| The name of the file has a number | 498 of 602 (83 %) | 504 of 602 (84 %) |
+| The name of the file has no number | 1 385 of 1 495 (93 %) | 1 385 of 1 495 (93 %) |
+| The name of the file ends with a number | 275 of 321 (86 %) | 280 of 321 (87 %) |
+| The name of the file ends with "1" | 52 of 65 (80 %) | 57 of 65 (88 %) |
 
 The rule works well for most of the games with a number. The rule finds these
 games.
@@ -456,18 +523,13 @@ games.
 | Donkey Kong Country 1 | Donkey Kong Country |
 | Breath of Fire 1 | Breath of Fire |
 
-The rule loses 13 games of the library. The name of the file of these games
+The rule loses 8 games of the library. The name of the file of these games
 ends with "1". The causes of the losses are different.
 
 | Name of the file | Cause of the loss |
 |---|---|
-| Zelda 1 | The name of the source is "The Legend of Zelda". The name of the source has three other words. |
-| Lufia 1 | The name of the source is "Lufia & the Fortress of Doom". |
-| Chip N Dale 1 | The name of the source is "Disney's Chip 'n Dale: Rescue Rangers". |
 | Tiny Toons 1 | The name of the source is "Tiny Toon Adventures". |
-| TMNT 1 | The name of the file uses the short name. The name of the source is "Teenage Mutant Ninja Turtles". |
 | RC Pro AM 1 | The name of the source is "R.C. Pro-Am". |
-| Dune 1 | The list of the source has no game "Dune". The list has "Dune: Razor Missions". |
 | Jelly Boy 1 | The title of RetroAchievements is "Jerry Boy \| Smart Ball". |
 | Lost Vikings 1 | The title of RetroAchievements is "~Z~ A Cheated ROM [SNES]". |
 | Civil-War-Battleset_DOS_EN_v11 | The file is a homebrew. No source has the game. |
@@ -475,9 +537,10 @@ ends with "1". The causes of the losses are different.
 | Mega Man The Sequel Wars Episode Red v1_1 | The file is a homebrew. No source has the game. |
 | egatrk31 | The name of the file uses the short name. The name of the source is "EGA Trackball". |
 
-Only one of these 13 games is lost because of the number rule. The game "Zelda
-1" has the name "The Legend of Zelda" in the source. The name of the source
-has three other words. The rule then does not use the name.
+The date rule of the section 6.6.1 finds 5 of the 13 losses of the old rule.
+The games "Zelda 1", "Lufia 1", "Chip N Dale 1", "TMNT 1", and "Dune 1" now
+have the genre of their game. The game "Dune 1" has the wrong name in the
+source.
 
 The test of a loose rule shows that the rule must stay strict. A loose rule
 that allows the name of the source to have other words gives 20 more matches.
@@ -492,14 +555,9 @@ The rule then gives these wrong values.
 | Sonic 4 | Sonic & Ashuro |
 | Aliens 3 | Submarine Canyon Bomber vs Marine Aliens |
 
-The rule must not give the data of another game to a game. The rule then
-loses "Zelda 1". This is the better trade.
-
-One more edge: the name of a file with a number can match a hack that has the
-same number. The name "Mega Man 1" gives the game "Mega Man 1: Limbo Edition"
-instead of the game "Mega Man". The file "Castlevania 1" gives the game
-"Castlevania 1: Fortified Army" instead of the game "Castlevania". Both games
-have the same genre. The effect on the lists is small.
+The rule must not give the data of another game to a game. The loose rule is
+not in the code. The date rule gives the data of the first game of the series
+instead.
 
 ## 7. The recommended actions
 
@@ -512,13 +570,14 @@ The actions are in this order.
 | 3 | Read a stored canonical name as one word | 88 games get a narrow word |
 | 4 | Remove a candidate that has the same title as a candidate in the list | 131 lists lose a repeat |
 | 5 | Use the strict name rule for LaunchBox | 25 wrong matches stop, 27 games get a genre |
-| 6 | Store the name of the series from the hub of RetroAchievements | The series signal reaches more games |
-| 7 | Use another source for the release date of Star Fox 2 | The year of the game is correct |
-| 8 | Wait for the answer of TheGamesDB | The wrong years and texts are repaired |
+| 6 | Use the date of the release for the first game of a series | 6 games get a genre, 1 wrong match stops |
+| 7 | Store the name of the series from the hub of RetroAchievements | The series signal reaches more games |
+| 8 | Use another source for the release date of Star Fox 2 | The year of the game is correct |
+| 9 | Wait for the answer of TheGamesDB | The wrong years and texts are repaired |
 
-The actions 1, 2, 3, 4, and 5 are now in the code. The action 6 needs a change
-of the index of the hubs. The action 7 needs a change of the source of the
-years. The action 8 needs no change of the code.
+The actions 1, 2, 3, 4, 5, and 6 are now in the code. The action 7 needs a
+change of the index of the hubs. The action 8 needs a change of the source of
+the years. The action 9 needs no change of the code.
 
 ## 8. How to run the checks again
 

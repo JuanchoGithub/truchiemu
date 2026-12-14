@@ -544,7 +544,12 @@ final class LaunchBoxMetadataService: ObservableObject {
         let queryTokens = query.searchTokens
         if queryTokens.isEmpty { return nil }
 
-        if let exact = games.first(where: { normalizeForMatching($0.name.lowercased()) == query }) {
+        // The name "Mega Man 1" names the first game of the series. The rule
+        // of the name matcher can use the game with the earliest date. The
+        // rule must then run before this exact check.
+        let namesFirstGame = LaunchBoxNameMatcher.numbers(in: rawQuery) == [1]
+        if !namesFirstGame,
+           let exact = games.first(where: { normalizeForMatching($0.name.lowercased()) == query }) {
             return exact
         }
 
@@ -582,10 +587,18 @@ final class LaunchBoxMetadataService: ObservableObject {
         var owners: [LaunchBoxGame] = []
         for game in games {
             let numbers = LaunchBoxNameMatcher.numbers(in: game.name)
-            candidates.append(.init(name: game.name, isAlternate: false, gameNumbers: numbers))
+            candidates.append(.init(name: game.name,
+                                    isAlternate: false,
+                                    gameNumbers: numbers,
+                                    releaseDate: game.releaseDate,
+                                    releaseYear: game.releaseYear))
             owners.append(game)
             for alternate in game.alternateNames {
-                candidates.append(.init(name: alternate, isAlternate: true, gameNumbers: numbers))
+                candidates.append(.init(name: alternate,
+                                        isAlternate: true,
+                                        gameNumbers: numbers,
+                                        releaseDate: game.releaseDate,
+                                        releaseYear: game.releaseYear))
                 owners.append(game)
             }
         }
@@ -720,9 +733,39 @@ final class LaunchBoxMetadataService: ObservableObject {
                     index[String(token.prefix(4)), default: []].append(game)
                 }
             }
+            // The rule can use the initials of the first words of the name.
+            // The index then must also give the games of these initials.
+            let nameWords = normalizeForMatching(game.name.lowercased()).searchTokens
+            for initials in initialsOfFirstWords(nameWords) {
+                index[initials, default: []].append(game)
+            }
+            for alt in game.alternateNames {
+                let altWords = normalizeForMatching(alt.lowercased()).searchTokens
+                for initials in initialsOfFirstWords(altWords) {
+                    index[initials, default: []].append(game)
+                }
+            }
         }
         tokenIndexCache[platformName] = index
         return index
+    }
+
+    /// The initials of the first words of a name.
+    ///
+    /// The method gives the initials of the first three words, the first four
+    /// words, and so on. The method stops at six words. Every word must have
+    /// three letters. The rule can then find "Teenage Mutant Ninja Turtles"
+    /// for the word "TMNT".
+    private func initialsOfFirstWords(_ words: [String]) -> [String] {
+        guard words.count >= 3 else { return [] }
+        var result: [String] = []
+        var initials = ""
+        for word in words.prefix(6) {
+            guard word.count >= 3, let first = word.first, first.isLetter else { break }
+            initials.append(first)
+            if initials.count >= 3 { result.append(initials.lowercased()) }
+        }
+        return result
     }
 
     /// The metadata of a game and the box art.

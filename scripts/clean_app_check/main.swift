@@ -192,10 +192,18 @@ enum PlatformMatcher {
         var owners: [PlatformGame] = []
         for game in games {
             let numbers = LaunchBoxNameMatcher.numbers(in: game.name)
-            candidates.append(.init(name: game.name, isAlternate: false, gameNumbers: numbers))
+            candidates.append(.init(name: game.name,
+                                    isAlternate: false,
+                                    gameNumbers: numbers,
+                                    releaseDate: game.releaseDate,
+                                    releaseYear: game.releaseYear))
             owners.append(game)
             for alternate in game.alternateNames {
-                candidates.append(.init(name: alternate, isAlternate: true, gameNumbers: numbers))
+                candidates.append(.init(name: alternate,
+                                        isAlternate: true,
+                                        gameNumbers: numbers,
+                                        releaseDate: game.releaseDate,
+                                        releaseYear: game.releaseYear))
                 owners.append(game)
             }
         }
