@@ -153,7 +153,7 @@ final class SetupWizardState: ObservableObject {
     @Published var metadataIGDBClientSecret: String = ""
     @Published var metadataTheGamesDBKey: String = ""
     @Published var metadataMobyGamesKey: String = ""
-    
+
     // Scanning state (provided by ROMLibrary)
     @Published var detectedGamesWithBoxArt: [SetupWizardGameInfo] = []
     @Published var allDetectedGames: [SetupWizardGameInfo] = []

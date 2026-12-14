@@ -192,7 +192,7 @@ extension ROMMetadataEntry {
            let str = String(data: data, encoding: .utf8) {
             entry.metadataSourcesJSON = str
         }
-        
+
         if !record.screenshotPaths.isEmpty,
            let data = try? JSONEncoder().encode(record.screenshotPaths),
            let str = String(data: data, encoding: .utf8) {
