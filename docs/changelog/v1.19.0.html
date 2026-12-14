@@ -1,0 +1,82 @@
+---
+layout: default
+title: v1.19.0 - TruchiEmu Documentation
+
+---
+
+<div class="feature-docs">
+    <nav class="breadcrumbs">
+        <a href="{{ '/changelog.html' | relative_url }}">Changelog</a>
+        <span class="separator">/</span>
+        <span class="current">v1.19.0</span>
+    </nav>
+
+    <div class="release-header">
+        <h1>v1.19.0</h1>
+        <div class="release-meta">
+            <span class="release-date">December 14, 2026</span>
+        </div>
+    </div>
+
+    <div class="release-description">
+        <p>This release adds richer game metadata, better similar-game recommendations, controller search in TV Mode, system-wide default core assignment, a Storage Health tool, and major arcade move list improvements.</p>
+    </div>
+
+    <section id="highlights">
+        <h2>Highlights</h2>
+        <ul class="feature-list">
+            <li><strong>Richer game metadata:</strong> TruchiEmu can now read metadata from nine sources, including ScreenScraper, IGDB, TheGamesDB, MobyGames, Wikidata, RetroAchievements, LaunchBox, Libretro, and MAME. The setup wizard and Settings include key help, key tests, source priorities, request limits, and a report of the metadata coverage of the library.</li>
+            <li><strong>Better similar games and manual matching:</strong> The offline recommendation engine now uses fine genres, tags, series, release dates, player counts, and related-game lists. Manual matching can search all systems, and the app can enrich a game with metadata immediately after the match.</li>
+            <li><strong>Controller search in TV Mode:</strong> A new predictive on-screen keyboard lets you search the current system from a controller. The view shows only matching games while the search controls are open and returns to the normal view when you close them.</li>
+            <li><strong>Default core assignment:</strong> A new sheet sets one installed core as the default for any selected systems. The game information window also saves the selected core immediately and no longer loses it when a background service saves the game.</li>
+            <li><strong>Storage Health:</strong> A new library tool finds files that TruchiEmu created for games that are no longer in the library. You can move them to the TruchiEmu Trash or the macOS Trash, restore them for 30 days, or delete them permanently.</li>
+            <li><strong>Arcade move list improvements:</strong> The move matcher now handles quarter-circle and double-quarter-circle inputs more reliably. Attempted moves remain visible and ranked, the editor and legend are localized, and automatic player-facing detection now covers more arcade games, including CPS3, Midway, and Mortal Kombat titles.</li>
+        </ul>
+    </section>
+
+    <section id="details">
+        <h2>Detailed Changes</h2>
+        <ul>
+            <li>Metadata — added support for nine metadata sources: ScreenScraper, IGDB, TheGamesDB, MobyGames, Wikidata, RetroAchievements, LaunchBox GamesDB, Libretro, and MAME.</li>
+            <li>Metadata — added the Metadata Sources step to the setup wizard and the Metadata Sources page to Settings. Each source can be enabled, configured, and tested independently.</li>
+            <li>Metadata — added help pages that explain how to obtain each API key. Added a key test that checks the key, the account, the network, and the daily allowance before the metadata run starts.</li>
+            <li>Metadata — changed the run order so that the best source is queried first. A source with a lower priority can now fill only values that are still empty, and the app asks it only for fields that it can provide.</li>
+            <li>Metadata — added per-source request limits. The run stops a source when it reaches the daily allowance or when the server rejects its key, then continues with the remaining sources.</li>
+            <li>Metadata — added request logs with the URL, response status, and response body. Secret values are hidden. The app now detects ScreenScraper error responses that use HTTP status 200.</li>
+            <li>Metadata — fixed the ScreenScraper box art request so it sends the real account password instead of a placeholder.</li>
+            <li>Metadata — added a bundled LaunchBox snapshot for offline matching. The full database is downloaded only after the user chooses that action and at most once every 30 days.</li>
+            <li>Similar games — expanded the offline engine to use fine genres, tags, series, release dates, player counts, and related-game lists. The engine does not read the game description.</li>
+            <li>Similar games — improved the shared taxonomy with more words from Wikidata and LaunchBox. Canonical names now stay as one value, and the results no longer show the same title twice.</li>
+            <li>Similar games — fixed weak or wrong series suggestions. The app now selects the first game of a series by release date instead of by the order of the source data.</li>
+            <li>Similar games — fixed wrong metadata matches from TheGamesDB and LaunchBox. TheGamesDB now requires the same game name, and the LaunchBox matcher compares the words and numbers in both names.</li>
+            <li>Game details — added fine genres and series to the game information view. The genre names and smart categories now stay stable between runs and after upgrades.</li>
+            <li>Manual matching — added a search across all systems. The game keeps its own system, but it can receive metadata from the system where the correct game was found.</li>
+            <li>Manual matching — added automatic metadata enrichment after the user selects a match.</li>
+            <li>RetroAchievements — added hub relations to the metadata source and reduced the frequency of the game catalog refresh.</li>
+            <li>Default cores — added a sheet that sets one installed core as the default for selected systems. The launch pipeline and the Core Options page now use the same system default.</li>
+            <li>Default cores — fixed the loss of a custom core selection when metadata, box art, or playtime services saved an old copy of the game.</li>
+            <li>Arcade move lists — fixed input matching for direction and button combinations, split buttons, quarter circles, and double-quarter circles. All matching nodes now advance together.</li>
+            <li>Arcade move lists — expanded the move notation editor, repaired bad data, added hidden and super descendent move categories, and localized the editor and legend.</li>
+            <li>Arcade move lists — keep attempted moves visible and rank them by how closely they match the requested move.</li>
+            <li>Arcade move lists — added automatic player-facing detection. The move list arrows and input strip now follow the facing direction of the local player.</li>
+            <li>Arcade move lists — expanded facing support from 70 to 86 games. Added CPS3, Midway Wolf Unit, Super Street Fighter II Turbo, and Mortal Kombat rules, including rules based on player object pointers.</li>
+            <li>Arcade move lists — added a position-compatible filter, a Launch Game action, and clear support notices in the Move List settings.</li>
+            <li>Storage Health — added a tool that finds orphaned save states, battery saves, box art, title screens, screenshots, thumbnails, Holo masks, bezels, cheats, extracted ROM cache, and core files.</li>
+            <li>Storage Health — added a TruchiEmu Trash with a 30-day restore period. The scan and file operations run outside the main thread, and the automatic purge runs at launch.</li>
+            <li>Box art — added LaunchBox, SteamGridDB, and TheGamesDB to the manual box art picker. The picker now reads lazy-loaded images and builds a clean search query from the display name.</li>
+            <li>Box art — fixed stale Holo masks. The app now deletes old mask files before it creates new masks and clears the mask cache for every game whose art changed.</li>
+            <li>TV Mode — added game search with a predictive keyboard that can be used with a controller. The search can find games in the current system.</li>
+            <li>Library — added more filter pills and fixed the Other filter popover so that its rows do not move while it is open.</li>
+            <li>Emulation — fixed upside-down frames with the ParaLLEl N64 core. The app now reverses the bottom-left-origin frame readback for this core.</li>
+            <li>Emulation — fixed a blocked XPC CoreHost after a core boot timeout. The app now replaces the stuck service so that the next launch can start.</li>
+            <li>Logging — moved gamepad navigation messages to Debug-only logging. Release builds no longer fill the log with repeated navigation messages.</li>
+            <li>Localization — added the new interface strings in English, Spanish, Portuguese, and Japanese.</li>
+            <li>Bump marketing version to 1.19.0 and build number to 48 across <code>project.yml</code>, both <code>Info.plist</code>s, and <code>docs/_config.yml</code>.</li>
+        </ul>
+    </section>
+
+    <nav class="release-nav">
+        <a href="{{ '/changelog/v1.18.1.html' | relative_url }}" class="release-prev">&larr; v1.18.1</a>
+        <a href="{{ '/changelog.html' | relative_url }}" class="release-all">All Releases</a>
+    </nav>
+</div>

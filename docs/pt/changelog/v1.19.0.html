@@ -1,0 +1,82 @@
+---
+layout: default
+title: v1.19.0 - Documentação do TruchiEmu
+
+---
+
+<div class="feature-docs">
+    <nav class="breadcrumbs">
+        <a href="{{ '/pt/changelog.html' | relative_url }}">Registro de mudanças</a>
+        <span class="separator">/</span>
+        <span class="current">v1.19.0</span>
+    </nav>
+
+    <div class="release-header">
+        <h1>v1.19.0</h1>
+        <div class="release-meta">
+            <span class="release-date">14 de dezembro de 2026</span>
+        </div>
+    </div>
+
+    <div class="release-description">
+        <p>Esta versão adiciona metadados mais completos, recomendações melhores de jogos semelhantes, pesquisa com controle no Modo TV, definição de núcleos padrão por sistema, uma ferramenta Saúde do Armazenamento e grandes melhorias nas listas de movimentos de fliperamas.</p>
+    </div>
+
+    <section id="highlights">
+        <h2>Destaques</h2>
+        <ul class="feature-list">
+            <li><strong>Metadados mais completos:</strong> O TruchiEmu agora pode ler metadados de nove fontes, entre elas ScreenScraper, IGDB, TheGamesDB, MobyGames, Wikidata, RetroAchievements, LaunchBox, Libretro e MAME. O assistente e as Definições incluem ajuda para chaves, testes de chaves, prioridades de fontes, limites de requisições e um relatório da cobertura de metadados da biblioteca.</li>
+            <li><strong>Melhores jogos semelhantes e associação manual:</strong> O motor de recomendações offline agora usa gêneros finos, etiquetas, séries, datas de lançamento, número de jogadores e listas de jogos relacionados. A associação manual pode pesquisar em todos os sistemas, e o app pode completar os metadados de um jogo logo depois da associação.</li>
+            <li><strong>Pesquisa com controle no Modo TV:</strong> Um novo teclado preditivo na tela permite pesquisar o sistema atual com o controle. A tela mostra somente os jogos correspondentes enquanto os controles de pesquisa estão abertos e volta à tela normal quando eles são fechados.</li>
+            <li><strong>Definição de núcleo padrão:</strong> Uma nova folha define um núcleo instalado como padrão para qualquer sistema selecionado. A janela de informações do jogo também salva o núcleo escolhido na hora e não perde mais a escolha quando um serviço em segundo plano salva o jogo.</li>
+            <li><strong>Saúde do Armazenamento:</strong> Uma nova ferramenta da biblioteca encontra arquivos que o TruchiEmu criou para jogos que não estão mais na biblioteca. Você pode movê-los para a Lixeira do TruchiEmu ou para a Lixeira do macOS, restaurá-los por 30 dias ou excluí-los de forma permanente.</li>
+            <li><strong>Melhorias nas listas de movimentos de fliperamas:</strong> O comparador de movimentos agora trata melhor círculos de um quarto e círculos duplos de um quarto. Os movimentos tentados permanecem visíveis e ordenados, o editor e a legenda estão localizados, e a detecção automática da orientação do jogador cobre mais jogos de fliperama, inclusive títulos de CPS3, Midway e Mortal Kombat.</li>
+        </ul>
+    </section>
+
+    <section id="details">
+        <h2>Mudanças detalhadas</h2>
+        <ul>
+            <li>Metadados — adicionou suporte a nove fontes: ScreenScraper, IGDB, TheGamesDB, MobyGames, Wikidata, RetroAchievements, LaunchBox GamesDB, Libretro e MAME.</li>
+            <li>Metadados — adicionou a etapa Fontes de metadados ao assistente e a página Fontes de metadados às Definições. Cada fonte pode ser ativada, configurada e testada de forma independente.</li>
+            <li>Metadados — adicionou páginas de ajuda que explicam como obter cada chave de API. Adicionou um teste que verifica a chave, a conta, a rede e a cota diária antes do início da execução.</li>
+            <li>Metadados — mudou a ordem para consultar primeiro a melhor fonte. Uma fonte com prioridade menor agora preenche somente os valores que ainda estão vazios, e o app pede somente os campos que ela pode fornecer.</li>
+            <li>Metadados — adicionou limites de requisições por fonte. A execução para uma fonte quando ela atinge a cota diária ou quando o servidor recusa sua chave, e continua com as outras fontes.</li>
+            <li>Metadados — adicionou registros de requisições com a URL, o status e o corpo da resposta. Os valores secretos ficam ocultos. O app agora detecta erros do ScreenScraper que usam o status HTTP 200.</li>
+            <li>Metadados — corrigiu a requisição de capa do ScreenScraper para enviar a senha real da conta em vez de um marcador.</li>
+            <li>Metadados — adicionou um instantâneo incluído do LaunchBox para o pareamento offline. O banco de dados completo só é transferido depois que o usuário escolhe essa ação e no máximo uma vez a cada 30 dias.</li>
+            <li>Jogos semelhantes — ampliou o motor offline para usar gêneros finos, etiquetas, séries, datas de lançamento, número de jogadores e listas de jogos relacionados. O motor não lê a descrição do jogo.</li>
+            <li>Jogos semelhantes — melhorou a taxonomia comum com mais palavras do Wikidata e do LaunchBox. Os nomes canônicos permanecem como um valor, e os resultados não mostram o mesmo título duas vezes.</li>
+            <li>Jogos semelhantes — corrigiu sugestões de série fracas ou erradas. O app agora escolhe o primeiro jogo de uma série pela data de lançamento, e não pela ordem dos dados da fonte.</li>
+            <li>Jogos semelhantes — corrigiu pareamentos incorretos de metadados do TheGamesDB e do LaunchBox. O TheGamesDB agora exige o mesmo nome de jogo, e o comparador do LaunchBox compara as palavras e os números dos dois nomes.</li>
+            <li>Informações do jogo — adicionou gêneros finos e séries à visualização de informações do jogo. Os nomes dos gêneros e as categorias inteligentes agora permanecem estáveis entre execuções e depois de uma atualização.</li>
+            <li>Associação manual — adicionou uma pesquisa em todos os sistemas. O jogo mantém o próprio sistema, mas pode receber metadados do sistema em que o jogo correto foi encontrado.</li>
+            <li>Associação manual — adicionou a atualização automática dos metadados depois que o usuário seleciona uma associação.</li>
+            <li>RetroAchievements — adicionou as relações dos hubs à fonte de metadados e reduziu a frequência da atualização do catálogo de jogos.</li>
+            <li>Núcleos padrão — adicionou uma folha que define um núcleo instalado como padrão para os sistemas selecionados. O fluxo de inicialização e a página Opções do Núcleo agora usam o mesmo padrão do sistema.</li>
+            <li>Núcleos padrão — corrigiu a perda da escolha de um núcleo personalizado quando os serviços de metadados, capas ou tempo de jogo salvavam uma cópia antiga do jogo.</li>
+            <li>Listas de movimentos — corrigiu a comparação de combinações de direção e botão, botões separados, círculos de um quarto e círculos duplos de um quarto. Agora todos os nós correspondentes avançam juntos.</li>
+            <li>Listas de movimentos — ampliou o editor de notação, reparou dados ruins, adicionou categorias de movimentos ocultos e super descendentes, e localizou o editor e a legenda.</li>
+            <li>Listas de movimentos — mantêm os movimentos tentados visíveis e os ordenam por proximidade ao movimento solicitado.</li>
+            <li>Listas de movimentos — adicionou a detecção automática da orientação do jogador. As setas e a faixa de entrada da lista agora seguem a orientação do jogador local.</li>
+            <li>Listas de movimentos — ampliou o suporte de orientação de 70 para 86 jogos. Adicionou regras de CPS3, Midway Wolf Unit, Super Street Fighter II Turbo e Mortal Kombat, inclusive regras que usam ponteiros de objetos de jogador.</li>
+            <li>Listas de movimentos — adicionou um filtro de compatibilidade de posição, uma ação Executar Jogo e avisos claros de suporte nas Definições.</li>
+            <li>Saúde do Armazenamento — adicionou uma ferramenta que encontra estados salvos, saves de bateria, capas, telas de título, capturas de tela, miniaturas, máscaras holográficas, molduras, cheats, cache de ROM extraída e arquivos de núcleos órfãos.</li>
+            <li>Saúde do Armazenamento — adicionou uma Lixeira do TruchiEmu com 30 dias para restauração. A análise e as operações de arquivos são executadas fora da thread principal, e a limpeza automática é executada no início.</li>
+            <li>Capas — adicionou LaunchBox, SteamGridDB e TheGamesDB ao seletor manual de capas. O seletor agora lê imagens com carregamento tardio e cria uma pesquisa limpa a partir do nome de exibição.</li>
+            <li>Capas — corrigiu as máscaras holográficas antigas. O app agora exclui os arquivos de máscara anteriores antes de criar novas máscaras e limpa o cache das máscaras de cada jogo cuja arte mudou.</li>
+            <li>Modo TV — adicionou pesquisa de jogos com teclado preditivo que pode ser usada com o controle. A pesquisa pode encontrar jogos do sistema atual.</li>
+            <li>Biblioteca — adicionou mais pílulas de filtro e corrigiu o popover Outros para que as linhas não se movam enquanto ele está aberto.</li>
+            <li>Emulação — corrigiu quadros invertidos com o núcleo ParaLLEl N64. O app agora inverte a leitura de quadros com origem no canto inferior esquerdo para este núcleo.</li>
+            <li>Emulação — corrigiu um serviço XPC CoreHost bloqueado depois de um tempo limite de inicialização. O app agora substitui o serviço travado para que o próximo início possa começar.</li>
+            <li>Registro — moveu as mensagens de navegação do controle para os registros de depuração. As compilações de lançamento não preenchem mais o registro com mensagens repetidas de navegação.</li>
+            <li>Localização — adicionou os novos textos da interface em inglês, espanhol, português e japonês.</li>
+            <li>Versão de marketing elevada para 1.19.0 e número de compilação para 48 em <code>project.yml</code>, nos dois <code>Info.plist</code> e em <code>docs/_config.yml</code>.</li>
+        </ul>
+    </section>
+
+    <nav class="release-nav">
+        <a href="{{ '/pt/changelog/v1.18.1.html' | relative_url }}" class="release-prev">&larr; v1.18.1</a>
+        <a href="{{ '/pt/changelog.html' | relative_url }}" class="release-all">Todas as versões</a>
+    </nav>
+</div>

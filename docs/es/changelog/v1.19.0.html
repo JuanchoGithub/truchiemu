@@ -1,0 +1,82 @@
+---
+layout: default
+title: v1.19.0 - Documentación de TruchiEmu
+
+---
+
+<div class="feature-docs">
+    <nav class="breadcrumbs">
+        <a href="{{ '/es/changelog.html' | relative_url }}">Registro de cambios</a>
+        <span class="separator">/</span>
+        <span class="current">v1.19.0</span>
+    </nav>
+
+    <div class="release-header">
+        <h1>v1.19.0</h1>
+        <div class="release-meta">
+            <span class="release-date">14 de diciembre de 2026</span>
+        </div>
+    </div>
+
+    <div class="release-description">
+        <p>Esta versión añade metadatos más completos, mejores recomendaciones de juegos similares, búsqueda con mando en el Modo TV, asignación de núcleos predeterminados por sistema, una herramienta Estado del almacenamiento y grandes mejoras en las listas de movimientos de recreativas.</p>
+    </div>
+
+    <section id="highlights">
+        <h2>Destacados</h2>
+        <ul class="feature-list">
+            <li><strong>Metadatos más completos:</strong> TruchiEmu ahora puede leer metadatos de nueve fuentes, entre ellas ScreenScraper, IGDB, TheGamesDB, MobyGames, Wikidata, RetroAchievements, LaunchBox, Libretro y MAME. El asistente y Ajustes incluyen ayuda para las claves, pruebas de claves, prioridades de fuentes, límites de solicitudes e informe de cobertura de metadatos de la biblioteca.</li>
+            <li><strong>Mejores juegos similares y asignación manual:</strong> El motor de recomendaciones sin conexión ahora usa géneros finos, etiquetas, series, fechas de lanzamiento, número de jugadores y listas de juegos relacionados. La asignación manual puede buscar en todos los sistemas, y la aplicación puede completar los metadatos de un juego de inmediato después de la asignación.</li>
+            <li><strong>Búsqueda con mando en el Modo TV:</strong> Un nuevo teclado predictivo en pantalla permite buscar el sistema actual con el mando. La vista muestra solo los juegos coincidentes mientras los controles de búsqueda están abiertos y vuelve a la vista normal al cerrarlos.</li>
+            <li><strong>Asignación de núcleos predeterminados:</strong> Una nueva hoja permite establecer un núcleo instalado como predeterminado para cualquier sistema seleccionado. La ventana de información del juego también guarda el núcleo seleccionado de inmediato y ya no lo pierde cuando un servicio en segundo plano guarda el juego.</li>
+            <li><strong>Estado del almacenamiento:</strong> Una nueva herramienta de la biblioteca busca archivos que TruchiEmu creó para juegos que ya no están en la biblioteca. Puedes moverlos a la papelera de TruchiEmu o a la papelera de macOS, restaurarlos durante 30 días o eliminarlos de forma permanente.</li>
+            <li><strong>Mejoras de las listas de movimientos de recreativas:</strong> El comparador de movimientos ahora maneja mejor los círculos de cuarto y los dobles círculos de cuarto. Los movimientos intentados siguen visibles y ordenados, el editor y la leyenda están localizados y la detección automática de la orientación del jugador cubre más juegos de recreativas, incluidos títulos de CPS3, Midway y Mortal Kombat.</li>
+        </ul>
+    </section>
+
+    <section id="details">
+        <h2>Cambios detallados</h2>
+        <ul>
+            <li>Metadatos — añadió soporte para nueve fuentes: ScreenScraper, IGDB, TheGamesDB, MobyGames, Wikidata, RetroAchievements, LaunchBox GamesDB, Libretro y MAME.</li>
+            <li>Metadatos — añadió el paso Fuentes de metadatos al asistente y la página Fuentes de metadatos a Ajustes. Cada fuente se puede activar, configurar y probar de forma independiente.</li>
+            <li>Metadatos — añadió páginas de ayuda que explican cómo obtener cada clave de API. Añadió una prueba que comprueba la clave, la cuenta, la red y la cuota diaria antes de iniciar la ejecución.</li>
+            <li>Metadatos — cambió el orden para consultar primero la mejor fuente. Una fuente con menor prioridad ahora solo completa los valores que siguen vacíos, y la aplicación le pide solo los campos que puede dar.</li>
+            <li>Metadatos — añadió límites de solicitudes por fuente. La ejecución detiene una fuente cuando alcanza su cuota diaria o cuando el servidor rechaza su clave, y continúa con las demás fuentes.</li>
+            <li>Metadatos — añadió registros de solicitudes con la URL, el estado y el cuerpo de la respuesta. Oculta los valores secretos. La aplicación ahora detecta errores de ScreenScraper que usan el estado HTTP 200.</li>
+            <li>Metadatos — corrigió la solicitud de carátula de ScreenScraper para que envíe la contraseña real de la cuenta en lugar de un marcador.</li>
+            <li>Metadatos — añadió una instantánea incluida de LaunchBox para la asignación sin conexión. La base de datos completa se descarga solo después de que el usuario lo elija y como máximo una vez cada 30 días.</li>
+            <li>Juegos similares — amplió el motor sin conexión para usar géneros finos, etiquetas, series, fechas de lanzamiento, número de jugadores y listas de juegos relacionados. El motor no lee la descripción del juego.</li>
+            <li>Juegos similares — mejoró la taxonomía común con más palabras de Wikidata y LaunchBox. Los nombres canónicos se mantienen como un valor y los resultados ya no muestran dos veces el mismo título.</li>
+            <li>Juegos similares — corrigió las sugerencias de serie incorrectas o débiles. La aplicación ahora selecciona el primer juego de una serie por fecha de lanzamiento y no por el orden de los datos de origen.</li>
+            <li>Juegos similares — corrigió las asignaciones incorrectas de metadatos de TheGamesDB y LaunchBox. TheGamesDB exige ahora el mismo nombre de juego y el comparador de LaunchBox compara las palabras y los números de ambos nombres.</li>
+            <li>Información del juego — añadió géneros finos y series a la vista de información del juego. Los nombres de géneros y las categorías inteligentes ahora se mantienen estables entre ejecuciones y después de una actualización.</li>
+            <li>Asignación manual — añadió una búsqueda en todos los sistemas. El juego conserva su propio sistema, pero puede recibir metadatos del sistema donde se encontró el juego correcto.</li>
+            <li>Asignación manual — añadió la actualización automática de metadatos después de que el usuario selecciona una asignación.</li>
+            <li>RetroAchievements — añadió las relaciones de los hubs a la fuente de metadatos y redujo la frecuencia de actualización del catálogo de juegos.</li>
+            <li>Núcleos predeterminados — añadió una hoja que establece un núcleo instalado como predeterminado para los sistemas seleccionados. El flujo de inicio y la página Opciones del núcleo usan ahora el mismo valor predeterminado del sistema.</li>
+            <li>Núcleos predeterminados — corrigió la pérdida de un núcleo personalizado cuando los servicios de metadatos, carátulas o tiempo de juego guardaban una copia anterior del juego.</li>
+            <li>Listas de movimientos — corrigió la comparación de combinaciones de dirección y botón, botones separados, círculos de cuarto y dobles círculos de cuarto. Ahora avanzan juntos todos los nodos coincidentes.</li>
+            <li>Listas de movimientos — amplió el editor de notación, reparó datos incorrectos, añadió categorías de movimientos ocultos y supers descendientes y localizó el editor y la leyenda.</li>
+            <li>Listas de movimientos — mantienen visibles los movimientos intentados y los ordenan según lo cerca que están del movimiento solicitado.</li>
+            <li>Listas de movimientos — añadió la detección automática de la orientación del jugador. Las flechas y la cinta de entrada de la lista ahora siguen la orientación del jugador local.</li>
+            <li>Listas de movimientos — amplió la compatibilidad de 70 a 86 juegos. Añadió reglas de CPS3, Midway Wolf Unit, Super Street Fighter II Turbo y Mortal Kombat, incluidas las reglas que usan punteros de objetos de jugador.</li>
+            <li>Listas de movimientos — añadió un filtro de compatibilidad de posición, una acción Lanzar juego y avisos de soporte claros en Ajustes.</li>
+            <li>Estado del almacenamiento — añadió una herramienta que busca estados guardados, partidas, carátulas, pantallas de título, capturas, miniaturas, máscaras holográficas, marcos, trucos, caché de ROM extraída y archivos de núcleos huérfanos.</li>
+            <li>Estado del almacenamiento — añadió una papelera de TruchiEmu con un periodo de restauración de 30 días. El análisis y las operaciones de archivos se ejecutan fuera del hilo principal, y la purga automática se ejecuta al iniciar.</li>
+            <li>Carátulas — añadió LaunchBox, SteamGridDB y TheGamesDB al selector manual de carátulas. El selector ahora lee imágenes con carga diferida y crea una búsqueda limpia a partir del nombre visible.</li>
+            <li>Carátulas — corrigió las máscaras holográficas antiguas. La aplicación ahora borra los archivos de máscara anteriores antes de crear nuevas máscaras y borra la caché de las máscaras de cada juego cuyo arte cambió.</li>
+            <li>Modo TV — añadió una búsqueda de juegos con teclado predictivo que se puede usar con el mando. La búsqueda puede encontrar juegos del sistema actual.</li>
+            <li>Biblioteca — añadió más pastillas de filtro y corrigió el menú emergente de Otros para que sus filas no se muevan mientras está abierto.</li>
+            <li>Emulación — corrigió los cuadros invertidos con el núcleo ParaLLEl N64. La aplicación ahora invierte la lectura de cuadros con origen abajo a la izquierda para este núcleo.</li>
+            <li>Emulación — corrigió un servicio XPC CoreHost bloqueado después de un tiempo de espera de arranque. La aplicación ahora sustituye el servicio atascado para que el siguiente inicio pueda comenzar.</li>
+            <li>Registro — movió los mensajes de navegación del mando a los registros de depuración. Las compilaciones de publicación ya no llenan el registro con mensajes repetidos de navegación.</li>
+            <li>Localización — añadió los nuevos textos de la interfaz en inglés, español, portugués y japonés.</li>
+            <li>Subida de la versión de marketing a 1.19.0 y del número de compilación a 48 en <code>project.yml</code>, ambos <code>Info.plist</code> y <code>docs/_config.yml</code>.</li>
+        </ul>
+    </section>
+
+    <nav class="release-nav">
+        <a href="{{ '/es/changelog/v1.18.1.html' | relative_url }}" class="release-prev">&larr; v1.18.1</a>
+        <a href="{{ '/es/changelog.html' | relative_url }}" class="release-all">Todas las versiones</a>
+    </nav>
+</div>
