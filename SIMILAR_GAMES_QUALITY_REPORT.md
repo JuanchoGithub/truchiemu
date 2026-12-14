@@ -413,7 +413,93 @@ The rule loses some correct matches. The old rule found "The Legend of Zelda"
 for the name "Zelda 1". The new rule finds no game. The rule also finds no
 game for "Landstalker" when the name of the file is "lstalker". These games
 are few. The games lose the genre of a wrong game. The rule is the better
-trade.
+trade. The section 6.7 has the details of the games with a number in the
+name.
+
+### 6.7 The games with a number in the name
+
+The rule of LaunchBox rejects a name with another number. The rule can then
+lose a game when the source leaves out the number of the game and the name of
+the source has other words.
+
+The check of a clean app gives these numbers.
+
+| Group | Games that LaunchBox matched |
+|---|---|
+| All the games | 1 883 of 2 097 (90 %) |
+| The name of the file has a number | 447 of 550 (81 %) |
+| The name of the file has no number | 1 436 of 1 547 (93 %) |
+| The name of the file ends with a number | 246 of 289 (85 %) |
+| The name of the file ends with "1" | 52 of 65 (80 %) |
+
+The rule works well for most of the games with a number. The rule finds these
+games.
+
+| Name of the file | Name of LaunchBox |
+|---|---|
+| Mortal Kombat 1 | Mortal Kombat |
+| Double Dragon 1 | Double Dragon |
+| Gauntlet 1 | Gauntlet |
+| Secret of Mana 1 | Secret of Mana |
+| Earthworm Jim 1 | Earthworm Jim |
+| Ninja Gaiden 1 | Ninja Gaiden |
+| Super Mario Land 1 | Super Mario Land |
+| Addams Family 1 | The Addams Family |
+| Goonies 1 | The Goonies |
+| Duck tales 1 | DuckTales |
+| Startropics 1 | StarTropics |
+| Jurassic Park 1 | Jurassic Park |
+| Ecco the Dolphin 1 | Ecco the Dolphin |
+| Toejam & Earl 1 | ToeJam & Earl |
+| Adventure Island 1 | Adventure Island |
+| Sonic Advance 1 | Sonic Advance |
+| Donkey Kong Country 1 | Donkey Kong Country |
+| Breath of Fire 1 | Breath of Fire |
+
+The rule loses 13 games of the library. The name of the file of these games
+ends with "1". The causes of the losses are different.
+
+| Name of the file | Cause of the loss |
+|---|---|
+| Zelda 1 | The name of the source is "The Legend of Zelda". The name of the source has three other words. |
+| Lufia 1 | The name of the source is "Lufia & the Fortress of Doom". |
+| Chip N Dale 1 | The name of the source is "Disney's Chip 'n Dale: Rescue Rangers". |
+| Tiny Toons 1 | The name of the source is "Tiny Toon Adventures". |
+| TMNT 1 | The name of the file uses the short name. The name of the source is "Teenage Mutant Ninja Turtles". |
+| RC Pro AM 1 | The name of the source is "R.C. Pro-Am". |
+| Dune 1 | The list of the source has no game "Dune". The list has "Dune: Razor Missions". |
+| Jelly Boy 1 | The title of RetroAchievements is "Jerry Boy \| Smart Ball". |
+| Lost Vikings 1 | The title of RetroAchievements is "~Z~ A Cheated ROM [SNES]". |
+| Civil-War-Battleset_DOS_EN_v11 | The file is a homebrew. No source has the game. |
+| ISSD+WC26RC1 | The file is a homebrew. No source has the game. |
+| Mega Man The Sequel Wars Episode Red v1_1 | The file is a homebrew. No source has the game. |
+| egatrk31 | The name of the file uses the short name. The name of the source is "EGA Trackball". |
+
+Only one of these 13 games is lost because of the number rule. The game "Zelda
+1" has the name "The Legend of Zelda" in the source. The name of the source
+has three other words. The rule then does not use the name.
+
+The test of a loose rule shows that the rule must stay strict. A loose rule
+that allows the name of the source to have other words gives 20 more matches.
+The rule then gives these wrong values.
+
+| Name of the file | Wrong name of LaunchBox |
+|---|---|
+| Zelda 1 | Metroid Quest |
+| TMNT 3 | Teenage Mutant Ninja Turtles: Texas Edition |
+| Final Fantasy III | Final Fantasy C2 |
+| Ultima 6 | Ultima: The Black Gate |
+| Sonic 4 | Sonic & Ashuro |
+| Aliens 3 | Submarine Canyon Bomber vs Marine Aliens |
+
+The rule must not give the data of another game to a game. The rule then
+loses "Zelda 1". This is the better trade.
+
+One more edge: the name of a file with a number can match a hack that has the
+same number. The name "Mega Man 1" gives the game "Mega Man 1: Limbo Edition"
+instead of the game "Mega Man". The file "Castlevania 1" gives the game
+"Castlevania 1: Fortified Army" instead of the game "Castlevania". Both games
+have the same genre. The effect on the lists is small.
 
 ## 7. The recommended actions
 
