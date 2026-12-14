@@ -372,17 +372,74 @@ final class AppUpdateService: ObservableObject {
     }
 
     private func relaunchAfterUpdate(at appURL: URL) {
-        updateLog.info("Relaunching from \(appURL.path)")
+        updateLog.info("Preparing relaunch from \(appURL.path)")
         AppSettings.flush()
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: appURL, configuration: configuration) { _, error in
-            if let error {
-                updateLog.warning("Relaunch failed: \(error.localizedDescription)")
+
+        let currentProcessID = ProcessInfo.processInfo.processIdentifier
+        let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.TruchiEmu.app"
+        let runningInstances = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier)
+        var oldProcessIDs = Set(runningInstances.map(\.processIdentifier))
+        oldProcessIDs.insert(currentProcessID)
+
+        // The new app must not start until every old instance has exited.
+        // Starting it first leaves the old version running beside the new one.
+        guard startRelaunchHelper(at: appURL, waitingFor: oldProcessIDs) else {
+            updateLog.warning("Relaunch helper failed to start; the current app will keep running")
+            return
+        }
+
+        // A previous failed update can leave another instance running.
+        // Close it before the helper starts the new version.
+        for instance in runningInstances where instance.processIdentifier != currentProcessID {
+            if !instance.terminate() {
+                instance.forceTerminate()
             }
         }
+
         DispatchQueue.main.async {
             NSApplication.shared.terminate(nil)
+        }
+    }
+
+    /// Starts a detached helper that waits for the old app processes to exit,
+    /// then launches the updated bundle through Launch Services.
+    private func startRelaunchHelper(at appURL: URL, waitingFor processIDs: Set<pid_t>) -> Bool {
+        let helper = Process()
+        helper.executableURL = URL(fileURLWithPath: "/bin/sh")
+        helper.arguments = [
+            "-c",
+            """
+            app_path="$1"
+            shift
+            for pid in "$@"; do
+                checks=0
+                while kill -0 "$pid" 2>/dev/null; do
+                    checks=$((checks + 1))
+                    if [ "$checks" -ge 150 ]; then
+                        kill -TERM "$pid" 2>/dev/null || true
+                        sleep 1
+                        kill -KILL "$pid" 2>/dev/null || true
+                        break
+                    fi
+                    sleep 0.1
+                done
+            done
+            exec /usr/bin/open -n "$app_path"
+            """,
+            "truchiemu-relaunch",
+            appURL.path
+        ] + processIDs.sorted().map { String($0) }
+        helper.standardInput = FileHandle.nullDevice
+        helper.standardOutput = FileHandle.nullDevice
+        helper.standardError = FileHandle.nullDevice
+
+        do {
+            try helper.run()
+            updateLog.info("Relaunch helper started")
+            return true
+        } catch {
+            updateLog.warning("Relaunch helper failed: \(error.localizedDescription)")
+            return false
         }
     }
 
