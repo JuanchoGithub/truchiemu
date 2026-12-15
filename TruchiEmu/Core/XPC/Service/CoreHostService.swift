@@ -466,7 +466,8 @@ class CoreHostImplementation: NSObject, CoreHostProtocol {
         reply(LibretroBridge.loadSaveRAMData(data))
     }
 
-    func readMemoryDwords(_ addresses: [NSNumber], ramMask: NSNumber, alignment: NSNumber,
+    func readMemoryDwords(_ addresses: [NSNumber], ramMask: NSNumber, ramBase: NSNumber,
+                          alignment: NSNumber,
                           reply: @escaping (Data?) -> Void) {
         // RETRO_MEMORY_SYSTEM_RAM. Defined in libretro.h, which the service
         // target does not import through its bridging header.
@@ -486,13 +487,15 @@ class CoreHostImplementation: NSObject, CoreHostProtocol {
         let size = Int(memSize)
         let override = Int(ramMask.uint32Value)
         let mask = override != 0 ? override : (size.nonzeroBitCount == 1 ? size - 1 : 0)
+        let base = Int(ramBase.uint32Value)
         let alignMask = ~(max(alignment.intValue, 1) - 1)
         var values = [UInt32](repeating: 0xFFFF_FFFF, count: addresses.count)
         for (index, number) in addresses.enumerated() {
             let address = Int(number.uint32Value)
             // Align the load: the rule evaluator picks the CPU byte from the
-            // dword according to the game's byte mode.
-            let offset = (mask != 0 ? address & mask : address) & alignMask
+            // dword according to the game's byte mode. `ramBase` covers drivers
+            // that put other RAM in front of the work RAM.
+            let offset = ((mask != 0 ? address & mask : address) + base) & alignMask
             guard offset + 4 <= size else { continue }
             values[index] = ptr.loadUnaligned(fromByteOffset: offset, as: UInt32.self)
         }

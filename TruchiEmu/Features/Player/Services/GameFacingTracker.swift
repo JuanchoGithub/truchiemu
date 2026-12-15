@@ -100,6 +100,7 @@ final class FacingPoller: @unchecked Sendable {
 
         let memory = FacingMemory.read(Array(addresses),
                                        ramMask: rules.ramMask,
+                                       ramBase: rules.ramBase,
                                        alignment: rules.byteMode == .byte3 ? 4 : 2)
 
         lock.lock()
@@ -149,19 +150,23 @@ final class FacingPoller: @unchecked Sendable {
 
 /// Reads CPU addresses from the core's system RAM.
 enum FacingMemory {
-    static func read(_ addresses: [UInt32], ramMask: UInt32?, alignment: Int) -> [UInt32: UInt32] {
+    static func read(_ addresses: [UInt32], ramMask: UInt32?, ramBase: UInt32? = nil,
+                     alignment: Int) -> [UInt32: UInt32] {
         guard !addresses.isEmpty else { return [:] }
         if XPCBridgeAdapter.shared.isActive {
-            return XPCBridgeAdapter.shared.readMemoryDwords(addresses, ramMask: ramMask, alignment: alignment)
+            return XPCBridgeAdapter.shared.readMemoryDwords(addresses, ramMask: ramMask,
+                                                            ramBase: ramBase,
+                                                            alignment: alignment)
         }
-        return readInProcess(addresses, ramMask: ramMask, alignment: alignment)
+        return readInProcess(addresses, ramMask: ramMask, ramBase: ramBase, alignment: alignment)
     }
 
     /// In-process fallback. The core maps its work RAM at a base aligned to the
     /// block size, so masking the CPU address by `size - 1` yields the offset.
+    /// `ramBase` covers drivers that put other RAM in front of the work RAM.
     /// The load alignment depends on the byte mode (2 for 68K words, 4 for CPS3).
     private static func readInProcess(_ addresses: [UInt32], ramMask: UInt32?,
-                                      alignment: Int) -> [UInt32: UInt32] {
+                                      ramBase: UInt32?, alignment: Int) -> [UInt32: UInt32] {
         // RETRO_MEMORY_SYSTEM_RAM.
         let systemRAMType: UInt32 = 2
         var memSize: size_t = 0
@@ -171,10 +176,11 @@ enum FacingMemory {
         }
         let size = Int(memSize)
         let mask = ramMask.map(Int.init) ?? (size.nonzeroBitCount == 1 ? size - 1 : 0)
+        let base = Int(ramBase ?? 0)
         let alignMask = ~(max(alignment, 1) - 1)
         var result: [UInt32: UInt32] = [:]
         for address in addresses {
-            let offset = (mask != 0 ? Int(address) & mask : Int(address)) & alignMask
+            let offset = ((mask != 0 ? Int(address) & mask : Int(address)) + base) & alignMask
             guard offset + 4 <= size else { continue }
             result[address] = ptr.loadUnaligned(fromByteOffset: offset, as: UInt32.self)
         }

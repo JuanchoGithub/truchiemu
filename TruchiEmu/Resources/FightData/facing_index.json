@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "peon2/fbneo-training-mode (FBNeo Lua); RAM layout checked against the FBNeo libretro port",
-  "note": "addr/deref/table/xor/p1x/p2x/p1ptr are CPU addresses of FBNeo CPS1/CPS2, CPS3, NeoGeo and Midway games. The runtime masks them with (ramSize - 1) unless the entry sets ramMask, aligns the load, and reads the CPU byte from the dword according to byteMode. A p1ptr/p2ptr entry reads a TMS34010 object pointer, shifts it right by ptrShift, masks the low 21 bits, and compares the 16-bit word at xoffset. Drivers whose exposed RAM block does not fit these rules are omitted.",
+  "note": "addr/deref/table/xor/p1x/p2x/p1ptr are CPU addresses of FBNeo CPS1/CPS2, CPS3, NeoGeo, Fuuki FG-3 and Midway games. The runtime masks them with (ramSize - 1) unless the entry sets ramMask, adds ramBase when the block holds other RAM before the work RAM, aligns the load, and reads the CPU byte from the dword according to byteMode. A p1ptr/p2ptr entry reads a TMS34010 object pointer, shifts it right by ptrShift, masks the low 21 bits, and compares the 16-bit word at xoffset. Drivers whose exposed RAM block does not fit these rules are omitted.",
   "arcade": {
     "aof2": {
       "p1": {
@@ -32,6 +32,40 @@
         ]
       },
       "byteSwap": true
+    },
+    "asurabld": {
+      "p1": {
+        "addr": 4208633,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 4212141,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true,
+      "ramMask": 131071,
+      "ramBase": 5136
+    },
+    "asurabus": {
+      "p1": {
+        "addr": 4207579,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 4210833,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true,
+      "ramMask": 131071,
+      "ramBase": 5136
     },
     "breakrev": {
       "p1": {
@@ -898,6 +932,21 @@
       "byteSwap": true
     },
     "sf2ce": {
+      "p1": {
+        "addr": 16745424,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 16746192,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": true
+    },
+    "sf2hf": {
       "p1": {
         "addr": 16745424,
         "left": [

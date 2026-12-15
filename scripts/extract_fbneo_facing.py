@@ -24,8 +24,10 @@ A rule is one of these shapes:
 
 The addresses are CPU addresses. The runtime masks them with (ramSize - 1)
 on the RAM block that the core exposes, unless the entry sets an explicit
-`ramMask` (Midway Wolf Unit). `byteMode` selects the dword byte order
-(`word16` for 68K/34010 work RAM, `byte3` for the CPS3 byte array).
+`ramMask` (Midway Wolf Unit). `ramBase` adds an offset inside the block for
+drivers that put other RAM before the work RAM (Fuuki FG-3). `byteMode`
+selects the dword byte order (`word16` for 68K/34010 work RAM, `byte3` for
+the CPS3 byte array).
 
 Usage:
     python3 scripts/extract_fbneo_facing.py [--verify]
@@ -461,6 +463,18 @@ MIDWAY_WOLF_MIN = 0x01000000
 MIDWAY_WOLF_MAX = 0x013FFFFF
 MIDWAY_WOLF_MASK = 0x3FFFFF
 
+# Fuuki FG-3 (`asurabld`, `asurabus`). The core exposes the driver's "AllRam"
+# block, which holds the video registers (0x400), the shared RAM (0x10) and the
+# Z80 RAM (0x1000) before the 0x20000-byte 68K work RAM at 0x400000. The block
+# is not a power of two, so the extractor writes an explicit `ramMask`
+# (0x1FFFF, the work RAM size) and `ramBase` (0x1410) so the runtime adds the
+# preamble after masking. The 68K words are stored swapped, like CPS1/CPS2.
+FUUKI_MIN = 0x00400000
+FUUKI_MAX = 0x0041FFFF
+FUUKI_MASK = 0x1FFFF
+FUUKI_BASE = 0x1410
+FUUKI_GAMES = {"asurabld", "asurabus"}
+
 # Games of the FBNeo NeoGeo driver that have a training-mode file.
 NEOGEO_GAMES = {
     "aof2", "aof3", "breakrev", "doubledr", "fatfursp", "fatfury1", "fatfury2", "fatfury3",
@@ -513,6 +527,11 @@ MANUAL_RULES = {
 
 # Regional names that share the parent's RAM layout but are not a direct MAME
 # clone chain (the Zero/Alpha titles and the Asian sets).
+#
+# `sf2hf` is a root driver (no clone parent) and the training-mode repo has no
+# file for it. Verified on the real core: the direction bytes are at CPU
+# 0xFF83D0/0xFF86D0, the same addresses as `sf2ce`, and the pair stayed
+# complementary with a real cross-up (0.983 over 800 frames).
 ALIASES = {
     "sfz": "sfa",
     "sfzh": "sfa",
@@ -520,6 +539,7 @@ ALIASES = {
     "sfz2alh": "sfa2",
     "sfz3": "sfa3",
     "sfz3j": "sfa3",
+    "sf2hf": "sf2ce",
 }
 
 
@@ -533,18 +553,22 @@ def rule_addresses(rule):
 
 
 def family_for(game, rule):
-    """Return (ramMask, byteMode) for a rule, or None when the block is unknown."""
+    """Return (ramMask, byteMode, ramBase) for a rule, or None when unknown."""
     addresses = list(rule_addresses(rule))
     if all(CPS_MIN <= address <= CPS_MAX for address in addresses):
-        return (None, "word16")
+        return (None, "word16", None)
     if game in NEOGEO_GAMES:
         if all(NEOGEO_MIN <= address <= NEOGEO_MAX for address in addresses):
-            return (None, "word16")
+            return (None, "word16", None)
         return None
     if all(CPS3_MIN <= address <= CPS3_MAX for address in addresses):
-        return (None, "byte3")
+        return (None, "byte3", None)
     if all(MIDWAY_WOLF_MIN <= address <= MIDWAY_WOLF_MAX for address in addresses):
-        return (MIDWAY_WOLF_MASK, "word16")
+        return (MIDWAY_WOLF_MASK, "word16", None)
+    if game in FUUKI_GAMES:
+        if all(FUUKI_MIN <= address <= FUUKI_MAX for address in addresses):
+            return (FUUKI_MASK, "word16", FUUKI_BASE)
+        return None
     return None
 
 
@@ -592,15 +616,17 @@ def main():
         if family is None or family != family_for(game, p2):
             skipped.append((game, "RAM block not readable with the mask rule"))
             continue
-        ramMask, byteMode = family
+        ramMask, byteMode, ramBase = family
         entry = {"p1": p1, "p2": p2, "byteSwap": True}
         if ramMask is not None:
             entry["ramMask"] = ramMask
+        if ramBase is not None:
+            entry["ramBase"] = ramBase
         if byteMode != "word16":
             entry["byteMode"] = byteMode
         games[game] = entry
         if args.verify:
-            print(f"{game:12} p1={p1}  p2={p2}  mask={ramMask} mode={byteMode}")
+            print(f"{game:12} p1={p1}  p2={p2}  mask={ramMask} base={ramBase} mode={byteMode}")
 
     # Add the manual rules that have no training-mode file of their own.
     for game, rule in MANUAL_RULES.items():
@@ -629,7 +655,7 @@ def main():
     payload = {
         "schemaVersion": 1,
         "source": "peon2/fbneo-training-mode (FBNeo Lua); RAM layout checked against the FBNeo libretro port",
-        "note": "addr/deref/table/xor/p1x/p2x/p1ptr are CPU addresses of FBNeo CPS1/CPS2, CPS3, NeoGeo and Midway games. The runtime masks them with (ramSize - 1) unless the entry sets ramMask, aligns the load, and reads the CPU byte from the dword according to byteMode. A p1ptr/p2ptr entry reads a TMS34010 object pointer, shifts it right by ptrShift, masks the low 21 bits, and compares the 16-bit word at xoffset. Drivers whose exposed RAM block does not fit these rules are omitted.",
+        "note": "addr/deref/table/xor/p1x/p2x/p1ptr are CPU addresses of FBNeo CPS1/CPS2, CPS3, NeoGeo, Fuuki FG-3 and Midway games. The runtime masks them with (ramSize - 1) unless the entry sets ramMask, adds ramBase when the block holds other RAM before the work RAM, aligns the load, and reads the CPU byte from the dword according to byteMode. A p1ptr/p2ptr entry reads a TMS34010 object pointer, shifts it right by ptrShift, masks the low 21 bits, and compares the 16-bit word at xoffset. Drivers whose exposed RAM block does not fit these rules are omitted.",
         "arcade": dict(sorted(games.items())),
         "console": console,
     }

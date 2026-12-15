@@ -186,6 +186,11 @@ struct FacingGameRules: Codable, Equatable {
     /// Mask that maps a CPU address onto the exposed block when the block is
     /// not a power of two (Midway Wolf Unit "All RAM").
     var ramMask: UInt32?
+    /// Offset inside the exposed block where the driver's work RAM starts.
+    /// The runtime adds it after masking the CPU address. Needed when the
+    /// block holds other RAM before the work RAM (Fuuki FG-3 puts 0x1410
+    /// bytes of video and Z80 RAM before the 68K RAM).
+    var ramBase: UInt32?
 }
 
 struct FacingIndex: Codable {
