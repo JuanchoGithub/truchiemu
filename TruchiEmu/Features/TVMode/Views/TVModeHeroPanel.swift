@@ -27,7 +27,11 @@ struct TVModeHeroPanel: View {
                         rom: rom,
                         size: hero,
                         theme: theme,
-                        animate: page == .row2
+                        // The hero is visible on both browse rows, so its
+                        // foil light and card pivot must keep running on the
+                        // systems rail too. Only the detail page covers the
+                        // stage, so only then is the animation paused.
+                        animate: page != .detail
                     )
                     infoColumn(rom: rom, palette: palette)
                         .frame(maxWidth: .infinity, alignment: .leading)

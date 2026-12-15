@@ -22,9 +22,10 @@ struct TVModeHoloBoxart: View {
     var showBackingFill: Bool = true
     /// When `false`, the synthetic light/card motion is paused and the foil is
     /// rendered once at its current position. Used by the TV-mode hero while
-    /// the systems rail owns input and while the detail page covers the
-    /// browse surface, so the app never pays for a full-size 20 Hz holo that
-    /// nobody can see.
+    /// the detail page covers the browse surface, so the app never pays for a
+    /// full-size 20 Hz holo that nobody can see. It must stay `true` on both
+    /// browse rows: a paused timeline freezes the pivot and the foil light,
+    /// which reads as a dead sticker over the box art.
     var animate: Bool = true
 
     @State private var holoMasks: HoloMaskSet?
