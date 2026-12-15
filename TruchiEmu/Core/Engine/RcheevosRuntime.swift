@@ -15,6 +15,13 @@ struct MemoryMap {
     }
 }
 
+/// libretro.h memory type IDs.
+private enum LibretroMemoryType {
+    static let saveRAM: UInt32 = 0
+    static let systemRAM: UInt32 = 2
+    static let videoRAM: UInt32 = 3
+}
+
 /// Wire-friendly achievement trigger descriptor. Mirrors the C struct in
 /// `RcheevosWrapper.h` so it can be sent over XPC without the SwiftData
 /// `Achievement` struct.
@@ -276,7 +283,7 @@ final class RcheevosRuntime {
 
             if inWorkRam || inMirror {
                 let offset = Int(address & (map.workRamSize - 1))
-                if let data = readMemory(type: 0, offset: offset, size: nbytes) {
+                if let data = readMemory(type: LibretroMemoryType.systemRAM, offset: offset, size: nbytes) {
                     return Self.readValue(from: data, numBytes: nbytes)
                 }
             }
@@ -284,19 +291,19 @@ final class RcheevosRuntime {
         } else {
             // Flat memory layout: use the address as a direct offset into SYSTEM_RAM.
             let rawOffset = Int(address)
-            if let data = readMemory(type: 0, offset: rawOffset, size: nbytes) {
+            if let data = readMemory(type: LibretroMemoryType.systemRAM, offset: rawOffset, size: nbytes) {
                 return Self.readValue(from: data, numBytes: nbytes)
             }
         }
 
-        // Try VIDEO_RAM (type 2) — some cores (e.g. picodrive/Genesis) expose 68K RAM as VIDEO_RAM
+        // Try VIDEO_RAM (type 3) — some cores (e.g. picodrive/Genesis) expose 68K RAM as VIDEO_RAM
         var videoRamSize: size_t = 0
-        let hasVideoRam = LibretroBridge.getMemoryDataUnsafe(2, size: &videoRamSize) != nil && videoRamSize > 0
+        let hasVideoRam = LibretroBridge.getMemoryDataUnsafe(LibretroMemoryType.videoRAM, size: &videoRamSize) != nil && videoRamSize > 0
         if hasVideoRam {
             let ramSize = Int(videoRamSize)
             let rawOffset = Int(address)
             if rawOffset < ramSize, rawOffset + nbytes <= ramSize,
-               let data = readMemory(type: 2, offset: rawOffset, size: nbytes) {
+               let data = readMemory(type: LibretroMemoryType.videoRAM, offset: rawOffset, size: nbytes) {
                 return Self.readValue(from: data, numBytes: nbytes)
             }
             // Try masked address
@@ -304,14 +311,14 @@ final class RcheevosRuntime {
                 let mask = ramSize - 1
                 let maskedOffset = rawOffset & mask
                 if maskedOffset + nbytes <= ramSize,
-                   let data = readMemory(type: 2, offset: maskedOffset, size: nbytes) {
+                   let data = readMemory(type: LibretroMemoryType.videoRAM, offset: maskedOffset, size: nbytes) {
                     return Self.readValue(from: data, numBytes: nbytes)
                 }
             }
         }
 
-        // Try SAVE_RAM (type 1)
-        if let data = readMemory(type: 1, offset: Int(address), size: nbytes) {
+        // Try SAVE_RAM (type 0)
+        if let data = readMemory(type: LibretroMemoryType.saveRAM, offset: Int(address), size: nbytes) {
             return Self.readValue(from: data, numBytes: nbytes)
         }
 
@@ -332,11 +339,11 @@ final class RcheevosRuntime {
         loggedPeekAddresses.insert(address)
 
         var sysRamSize: size_t = 0
-        let hasSysRam = LibretroBridge.getMemoryDataUnsafe(0, size: &sysRamSize) != nil && sysRamSize > 0
+        let hasSysRam = LibretroBridge.getMemoryDataUnsafe(LibretroMemoryType.systemRAM, size: &sysRamSize) != nil && sysRamSize > 0
         var vidRamSize: size_t = 0
-        let hasVidRam = LibretroBridge.getMemoryDataUnsafe(2, size: &vidRamSize) != nil && vidRamSize > 0
+        let hasVidRam = LibretroBridge.getMemoryDataUnsafe(LibretroMemoryType.videoRAM, size: &vidRamSize) != nil && vidRamSize > 0
         var saveRamSize: size_t = 0
-        let hasSaveRam = LibretroBridge.getMemoryDataUnsafe(1, size: &saveRamSize) != nil && saveRamSize > 0
+        let hasSaveRam = LibretroBridge.getMemoryDataUnsafe(LibretroMemoryType.saveRAM, size: &saveRamSize) != nil && saveRamSize > 0
 
         let source: String
         let offsetUsed: Int

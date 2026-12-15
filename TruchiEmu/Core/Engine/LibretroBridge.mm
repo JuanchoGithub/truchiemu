@@ -659,8 +659,8 @@ g_frame_poll_callback = callback;
     [g_instance->_coreLock lock];
 
     // Find the first memory type with non-zero data
-    unsigned memoryTypes[] = {0, 1, 2, 3, 4}; // SYSTEM_RAM, SAVE_RAM, VIDEO_RAM, RTC, SYSTEM_RAM_B
-    const char *typeNames[] = {"SYSTEM_RAM", "SAVE_RAM", "VIDEO_RAM", "RTC", "SYSTEM_RAM_B"};
+    unsigned memoryTypes[] = {0, 1, 2, 3, 4}; // SAVE_RAM, RTC, SYSTEM_RAM, VIDEO_RAM, SYSTEM_RAM_B
+    const char *typeNames[] = {"SAVE_RAM", "RTC", "SYSTEM_RAM", "VIDEO_RAM", "SYSTEM_RAM_B"};
     NSData *foundData = nil;
     NSString *foundType = nil;
     unsigned foundTypeId = 0;
@@ -685,7 +685,7 @@ g_frame_poll_callback = callback;
 
     if (foundData) {
         // Store the type for later load
-        g_currentSaveRAMType = foundTypeId;
+        g_currentSaveRAMType = (int)foundTypeId;
         bridge_log_printf(RETRO_LOG_INFO, "SRAM: Using %@ with %zu bytes (type %u)", foundType, foundData.length, foundTypeId);
     } else {
         bridge_log_printf(RETRO_LOG_WARN, "SRAM: No memory data available from any type");
@@ -701,7 +701,7 @@ g_frame_poll_callback = callback;
     if (!g_instance || !g_instance->_retro_get_memory_data || !data) return NO;
     [g_instance->_coreLock lock];
 
-    unsigned memType = g_currentSaveRAMType > 0 ? g_currentSaveRAMType : RETRO_MEMORY_SYSTEM_RAM;
+    unsigned memType = g_currentSaveRAMType >= 0 ? (unsigned)g_currentSaveRAMType : RETRO_MEMORY_SAVE_RAM;
     size_t memSize = g_instance->_retro_get_memory_size(memType);
     if (memSize == 0) {
         bridge_log_printf(RETRO_LOG_WARN, "SRAM load: No memory at type %u", memType);
