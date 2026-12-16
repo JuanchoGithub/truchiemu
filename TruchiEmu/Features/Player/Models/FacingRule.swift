@@ -191,6 +191,11 @@ struct FacingGameRules: Codable, Equatable {
     /// block holds other RAM before the work RAM (Fuuki FG-3 puts 0x1410
     /// bytes of video and Z80 RAM before the 68K RAM).
     var ramBase: UInt32?
+    /// Core ID that the rule was verified against. Console rules set this
+    /// because their RAM layout differs per core; the byte offsets only
+    /// match the core that was verified. Arcade rules leave it unset and
+    /// require FBNeo.
+    var verifiedCore: String?
 }
 
 struct FacingIndex: Codable {

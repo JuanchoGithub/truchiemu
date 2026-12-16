@@ -1407,5 +1407,23 @@
       "byteSwap": true
     }
   },
-  "console": {}
+  "console": {
+    "street fighter ii - the world warrior": {
+      "p1": {
+        "addr": 8260628,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 8261140,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": false,
+      "ramMask": 131071,
+      "verifiedCore": "snes9x_libretro"
+    }
+  }
 }

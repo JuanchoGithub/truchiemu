@@ -696,13 +696,14 @@ class CoreManager: ObservableObject {
         // Synthetic fallback when no core is configured/defaulted
         let resolved = coreID ?? "\(system.id)_libretro"
 
-        // Player positioning reads FBNeo RAM layouts. When the user opts in and
-        // FBNeo is installed, send position-compatible games to FBNeo so the
-        // commands follow the direction the player faces.
+        // Player positioning reads the RAM layout of the core that the rule was
+        // verified on. Arcade rules use FBNeo, and a console rule is pinned to
+        // its console core, so only arcade rules can switch to FBNeo here.
         if AppSettings.getBool("moveListAutoSwitchFBNeo", defaultValue: false),
-           !FacingRuleStore.coreSupportsFacing(resolved),
-           isInstalled(coreID: FacingRuleStore.facingCoreID),
-           FacingRuleStore.shared.rules(for: rom) != nil {
+           let rules = FacingRuleStore.shared.rules(for: rom),
+           rules.verifiedCore == nil,
+           !FacingRuleStore.coreSupportsFacing(resolved, for: rules),
+           isInstalled(coreID: FacingRuleStore.facingCoreID) {
             return FacingRuleStore.facingCoreID
         }
 

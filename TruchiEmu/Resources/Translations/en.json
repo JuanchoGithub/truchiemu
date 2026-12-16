@@ -2521,6 +2521,7 @@
   "movelist.facing.available": "Player positioning is active. Commands follow the direction your player faces.",
   "movelist.facing.needsFBNeo": "Player positioning for this game needs the FBNeo core. Install FBNeo and run the game with it.",
   "movelist.facing.switchToFBNeo": "Player positioning for this game needs the FBNeo core. Run this game with FBNeo to enable it.",
+  "movelist.facing.needsCore": "Player positioning for this game needs the %@ core. Run this game with %@ to enable it.",
   "movelist.facing.unavailable": "No player positioning available for this game yet.",
   "settings.moveList.addCharacterPrompt": "Enter a name for the new character.",
   "settings.moveList.addMovePrompt": "Add a custom move to this character.",

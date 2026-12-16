@@ -2521,6 +2521,7 @@
   "movelist.facing.available": "プレイヤーの向き検出が有効です。コマンドはプレイヤーが向いている方向に合わせて表示されます。",
   "movelist.facing.needsFBNeo": "このゲームのプレイヤーの向き検出にはFBNeoコアが必要です。FBNeoをインストールし、それでゲームを起動してください。",
   "movelist.facing.switchToFBNeo": "このゲームのプレイヤーの向き検出にはFBNeoコアが必要です。FBNeoでこのゲームを起動すると有効になります。",
+  "movelist.facing.needsCore": "このゲームのプレイヤーの向き検出には%@コアが必要です。%@でこのゲームを起動すると有効になります。",
   "movelist.facing.unavailable": "このゲームではプレイヤーの向き検出はまだ利用できません。",
   "settings.moveList.addCharacterPrompt": "新しいキャラクターの名前を入力してください。",
   "settings.moveList.addMovePrompt": "このキャラクターにカスタムコマンドを追加します。",

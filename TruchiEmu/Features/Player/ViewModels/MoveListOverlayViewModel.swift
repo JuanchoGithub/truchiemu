@@ -235,16 +235,20 @@ class MoveListOverlayViewModel: ObservableObject {
             switch facingSupport {
             case .available: state = "available"
             case .needsFBNeo(let installed): state = "needsFBNeo(installed:\(installed))"
+            case .needsCore(let core): state = "needsCore(\(core))"
             case .unavailable: state = "unavailable"
             }
             LoggerService.info(category: "Facing", "support=\(state) core=\(launchCoreID)")
         }
-        guard let currentROM, FacingRuleStore.shared.rules(for: currentROM) != nil else {
+        guard let currentROM, let rules = FacingRuleStore.shared.rules(for: currentROM) else {
             if facingSupport != .unavailable { facingSupport = .unavailable }
             return
         }
-        if FacingRuleStore.coreSupportsFacing(launchCoreID) {
+        if FacingRuleStore.coreSupportsFacing(launchCoreID, for: rules) {
             if facingSupport != .available { facingSupport = .available }
+        } else if let verified = rules.verifiedCore, !verified.isEmpty {
+            let support = FacingSupport.needsCore(FacingRuleStore.shortCoreName(verified))
+            if facingSupport != support { facingSupport = support }
         } else {
             let installed = CoreManager.shared.isInstalled(coreID: FacingRuleStore.facingCoreID)
             let support = FacingSupport.needsFBNeo(installed: installed)

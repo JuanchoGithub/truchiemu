@@ -4,9 +4,11 @@ import Foundation
 enum FacingSupport: Equatable {
     /// The game has a rule and the active core exposes compatible RAM.
     case available
-    /// The game has a rule, but the active core is not FBNeo. `installed`
-    /// tells whether FBNeo is already installed.
+    /// The game has a rule, but the active core cannot read it.
     case needsFBNeo(installed: Bool)
+    /// The game has a console rule verified on another core. `core` is the
+    /// short core name to show in the notice.
+    case needsCore(String)
     /// The game has no rule yet.
     case unavailable
 }
@@ -21,9 +23,24 @@ final class FacingRuleStore {
     /// The core that the extracted rules were verified against.
     static let facingCoreID = "fbneo_libretro"
 
-    /// True when the core exposes the same 68K RAM layout as FBNeo.
-    static func coreSupportsFacing(_ coreID: String) -> Bool {
-        coreID.lowercased().replacingOccurrences(of: "_libretro", with: "") == "fbneo"
+    /// True when the core exposes the same RAM layout as the one the rule
+    /// was verified against. Arcade rules require FBNeo. A console rule
+    /// names its core in `verifiedCore`.
+    static func coreSupportsFacing(_ coreID: String, for rules: FacingGameRules?) -> Bool {
+        let normalized = normalizedCoreID(coreID)
+        guard let verified = rules?.verifiedCore, !verified.isEmpty else {
+            return normalized == normalizedCoreID(facingCoreID)
+        }
+        return normalized == normalizedCoreID(verified)
+    }
+
+    /// Short core name for a notice, without the `_libretro` suffix.
+    static func shortCoreName(_ coreID: String) -> String {
+        normalizedCoreID(coreID)
+    }
+
+    private static func normalizedCoreID(_ coreID: String) -> String {
+        coreID.lowercased().replacingOccurrences(of: "_libretro", with: "")
     }
 
     private var index: FacingIndex?
@@ -42,9 +59,18 @@ final class FacingRuleStore {
             return arcadeRules(forShortName: rom.shortNameForMAME)
         }
 
-        let key = rom.filenameWithoutExtension.lowercased()
-        guard !key.isEmpty else { return nil }
+        guard let key = Self.consoleKey(for: rom), !key.isEmpty else { return nil }
         return index.console?[key]
+    }
+
+    /// File stem of a console ROM, lowercased. `filenameWithoutExtension`
+    /// keeps extensions such as `.smc` on direct files, so use the path
+    /// instead of the cached field.
+    private static func consoleKey(for rom: ROM) -> String? {
+        if let inner = rom.innerROMPath, !inner.isEmpty {
+            return URL(fileURLWithPath: inner).deletingPathExtension().lastPathComponent.lowercased()
+        }
+        return rom.path.deletingPathExtension().lastPathComponent.lowercased()
     }
 
     /// True when a facing rule exists for the MAME short name. Used by the

@@ -2513,6 +2513,7 @@
   "movelist.facing.available": "El posicionamiento del jugador está activo. Los comandos siguen la dirección a la que mira tu jugador.",
   "movelist.facing.needsFBNeo": "El posicionamiento del jugador para este juego necesita el núcleo FBNeo. Instala FBNeo y ejecuta el juego con él.",
   "movelist.facing.switchToFBNeo": "El posicionamiento del jugador para este juego necesita el núcleo FBNeo. Ejecuta este juego con FBNeo para activarlo.",
+  "movelist.facing.needsCore": "El posicionamiento del jugador para este juego necesita el núcleo %@. Ejecuta este juego con %@ para activarlo.",
   "movelist.facing.unavailable": "Todavía no hay posicionamiento del jugador para este juego.",
   "settings.moveList.addCharacterPrompt": "Introduce un nombre para el nuevo personaje.",
   "settings.moveList.addMovePrompt": "Añadir un movimiento personalizado a este personaje.",

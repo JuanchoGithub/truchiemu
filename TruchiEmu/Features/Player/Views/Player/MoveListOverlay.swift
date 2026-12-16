@@ -508,6 +508,12 @@ Text(loc.localized("movelist.saveAndSelect"))
                     : "movelist.facing.needsFBNeo"),
                 tint: .yellow
             )
+        case .needsCore(let core):
+            facingNoticeRow(
+                icon: "exclamationmark.triangle.fill",
+                text: loc.localized("movelist.facing.needsCore").replacingOccurrences(of: "%@", with: core),
+                tint: .yellow
+            )
         case .unavailable:
             facingNoticeRow(
                 icon: "info.circle",
