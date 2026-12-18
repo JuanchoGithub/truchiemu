@@ -1408,6 +1408,21 @@
     }
   },
   "console": {
+    "mortal kombat 3": {
+      "p1": {
+        "addr": 8258339,
+        "mask": 64,
+        "eq": 0
+      },
+      "p2": {
+        "addr": 8258331,
+        "mask": 64,
+        "eq": 0
+      },
+      "byteSwap": false,
+      "ramMask": 131071,
+      "verifiedCore": "snes9x_libretro"
+    },
     "street fighter ii - the world warrior": {
       "p1": {
         "addr": 8260628,
@@ -1424,6 +1439,115 @@
       "byteSwap": false,
       "ramMask": 131071,
       "verifiedCore": "snes9x_libretro"
+    },
+    "street fighter ii turbo - hyper fighting": {
+      "p1": {
+        "addr": 8258836,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 8259348,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": false,
+      "ramMask": 131071,
+      "verifiedCore": "snes9x_libretro"
+    },
+    "street fighters ii super": {
+      "p1": {
+        "addr": 8258836,
+        "left": [
+          0
+        ]
+      },
+      "p2": {
+        "addr": 8259412,
+        "left": [
+          0
+        ]
+      },
+      "byteSwap": false,
+      "ramMask": 131071,
+      "verifiedCore": "snes9x_libretro"
+    },
+    "ultimate mortal kombat 3": {
+      "p1": {
+        "addr": 50418,
+        "mask": 8,
+        "eq": 8
+      },
+      "p2": {
+        "addr": 50494,
+        "mask": 8,
+        "eq": 8
+      },
+      "byteSwap": false,
+      "ramMask": 65535,
+      "verifiedCore": "picodrive_libretro"
+    },
+    "street fighter 2 special champion edition": {
+      "p1": {
+        "addr": 32792,
+        "mask": 8,
+        "eq": 0
+      },
+      "p2": {
+        "addr": 33432,
+        "mask": 8,
+        "eq": 0
+      },
+      "byteSwap": false,
+      "ramMask": 65535,
+      "verifiedCore": "picodrive_libretro"
+    },
+    "street fighter 2 turbo": {
+      "p1": {
+        "addr": 32792,
+        "mask": 8,
+        "eq": 0
+      },
+      "p2": {
+        "addr": 33432,
+        "mask": 8,
+        "eq": 0
+      },
+      "byteSwap": false,
+      "ramMask": 65535,
+      "verifiedCore": "picodrive_libretro"
+    },
+    "super street fighter ii - the new challengers": {
+      "p1": {
+        "addr": 32792,
+        "mask": 8,
+        "eq": 0
+      },
+      "p2": {
+        "addr": 33560,
+        "mask": 8,
+        "eq": 0
+      },
+      "byteSwap": false,
+      "ramMask": 65535,
+      "verifiedCore": "picodrive_libretro"
+    },
+    "ultimate mortal kombat trilogy v4696 (hack)": {
+      "p1": {
+        "addr": 50418,
+        "mask": 8,
+        "eq": 8
+      },
+      "p2": {
+        "addr": 50494,
+        "mask": 8,
+        "eq": 8
+      },
+      "byteSwap": false,
+      "ramMask": 65535,
+      "verifiedCore": "picodrive_libretro"
     }
   }
 }
