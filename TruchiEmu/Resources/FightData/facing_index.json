@@ -1474,6 +1474,21 @@
       "ramMask": 131071,
       "verifiedCore": "snes9x_libretro"
     },
+    "street fighter alpha 2": {
+      "p1": {
+        "addr": 8259347,
+        "mask": 64,
+        "eq": 0
+      },
+      "p2": {
+        "addr": 8259987,
+        "mask": 64,
+        "eq": 0
+      },
+      "byteSwap": false,
+      "ramMask": 131071,
+      "verifiedCore": "snes9x_libretro"
+    },
     "ultimate mortal kombat 3": {
       "p1": {
         "addr": 50418,
