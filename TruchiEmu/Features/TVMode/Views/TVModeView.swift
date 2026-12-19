@@ -516,19 +516,15 @@ struct TVModeView: View {
                         countFor: { viewModel.count(for: $0.filter) }
                     )
 
-                    VStack(spacing: 0) {
-                        titleBlock(palette)
-                        TVModeHeroPanel(
-                            rom: viewModel.selectedGame,
-                            page: viewModel.page,
-                            theme: viewModel.theme,
-                            emptyMessage: loc.localized("tvMode.empty.noGames")
-                        )
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .opacity(viewModel.page == .row1 ? 0.80 : 1)
-                        .animation(.easeInOut(duration: 0.2), value: viewModel.page)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    TVModeHeroPanel(
+                        rom: viewModel.selectedGame,
+                        page: viewModel.page,
+                        theme: viewModel.theme,
+                        emptyMessage: loc.localized("tvMode.empty.noGames")
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .opacity(viewModel.page == .row1 ? 0.80 : 1)
+                    .animation(.easeInOut(duration: 0.2), value: viewModel.page)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -542,26 +538,48 @@ struct TVModeView: View {
         .animation(.easeInOut(duration: 0.10), value: viewModel.page)
     }
 
+    /// Top bar. The system or collection name is the screen's primary
+    /// heading and sits at the top-left, topmost on the page. The TV Mode
+    /// brand, zone chip and appearance controls stack at the top-right so
+    /// they no longer push the title down the page.
     private func header(_ palette: TVModePalette) -> some View {
-        HStack(spacing: 12 * scale) {
-            HStack(spacing: 8 * scale) {
-                Circle()
-                    .fill(palette.accent)
-                    .frame(width: 6 * scale, height: 6 * scale)
-                Text(verbatim: loc.localized("tvMode.title").uppercased())
-                    .font(.system(size: 11 * scale, weight: .semibold))
-                    .tracking(2.4 * scale)
+        HStack(alignment: .center, spacing: 16 * scale) {
+            HStack(alignment: .firstTextBaseline, spacing: 18 * scale) {
+                Text(verbatim: pageTitle)
+                    .font(.system(size: 54 * scale, weight: .bold))
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+
+                Text(verbatim: gameCountLabel(viewModel.displayedGames.count))
+                    .font(.system(size: 14 * scale, weight: .medium))
                     .foregroundStyle(palette.textSecondary)
             }
 
-            zoneChip(palette)
+            Spacer(minLength: 20 * scale)
 
-            Spacer()
+            VStack(alignment: .trailing, spacing: 8 * scale) {
+                HStack(spacing: 8 * scale) {
+                    HStack(spacing: 8 * scale) {
+                        Circle()
+                            .fill(palette.accent)
+                            .frame(width: 6 * scale, height: 6 * scale)
+                        Text(verbatim: loc.localized("tvMode.title").uppercased())
+                            .font(.system(size: 11 * scale, weight: .semibold))
+                            .tracking(2.4 * scale)
+                            .foregroundStyle(palette.textSecondary)
+                    }
 
-            themeToggle(palette)
-            settingsButton(palette)
+                    zoneChip(palette)
+                }
+
+                HStack(spacing: 10 * scale) {
+                    themeToggle(palette)
+                    settingsButton(palette)
+                }
+            }
         }
-        .padding(.bottom, 16 * scale)
+        .padding(.bottom, 14 * scale)
     }
 
     private func themeToggle(_ palette: TVModePalette) -> some View {
@@ -606,36 +624,11 @@ struct TVModeView: View {
         .buttonStyle(.plain)
     }
 
-    private func titleBlock(_ palette: TVModePalette) -> some View {
+    private var pageTitle: String {
         let entry = viewModel.selectedEntry
-        let isSystem = entry?.system != nil
-        let title = viewModel.searchResults == nil
+        return viewModel.searchResults == nil
             ? (entry?.displayName ?? loc.localized("tvMode.page.games"))
             : (searchModel.query.isEmpty ? loc.localized("tvMode.search.results") : searchModel.query)
-        return VStack(alignment: .leading, spacing: 3 * scale) {
-            Text(verbatim: loc.localized(isSystem ? "tvMode.eyebrow.system" : "tvMode.eyebrow.collection"))
-                .font(.system(size: 10 * scale, weight: .bold))
-                .tracking(2 * scale)
-                .foregroundStyle(palette.accent)
-
-            // The count shares the title's baseline. As a separate top-right
-            // block it read as a detached header label, far from the title it
-            // counts.
-            HStack(alignment: .firstTextBaseline, spacing: 24 * scale) {
-                Text(verbatim: title)
-                    .font(.system(size: 42 * scale, weight: .bold))
-                    .foregroundStyle(palette.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.55)
-
-                Spacer(minLength: 20 * scale)
-
-                Text(verbatim: gameCountLabel(viewModel.displayedGames.count))
-                    .font(.system(size: 12 * scale, weight: .medium))
-                    .foregroundStyle(palette.textSecondary)
-            }
-        }
-        .padding(.bottom, 8 * scale)
     }
 
     private func zoneChip(_ palette: TVModePalette) -> some View {

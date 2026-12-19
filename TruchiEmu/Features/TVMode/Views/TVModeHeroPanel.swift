@@ -17,11 +17,18 @@ struct TVModeHeroPanel: View {
     @Environment(\.tvModeScale) private var scale
     @ObservedObject private var loc = LocalizationManager.shared
 
+    /// Aspect of the image the hero actually loaded. Keyed by ROM id so a
+    /// previous game's cover never sizes the next game's stage. Lets
+    /// `.adaptive` systems and title-screen fallbacks fit their real shape
+    /// instead of the system's declared box type.
+    @State private var measuredArt: (romID: UUID, aspect: CGFloat)?
+
     var body: some View {
         GeometryReader { geo in
             let palette = TVModePalette(theme: theme, colorScheme: colorScheme)
             if let rom {
-                let hero = heroSize(in: geo.size, aspect: boxAspect(for: rom))
+                let aspect = heroAspect(for: rom)
+                let hero = heroSize(in: geo.size, aspect: aspect)
                 HStack(alignment: .center, spacing: 44 * scale) {
                     TVModeHeroArt(
                         rom: rom,
@@ -31,7 +38,10 @@ struct TVModeHeroPanel: View {
                         // foil light and card pivot must keep running on the
                         // systems rail too. Only the detail page covers the
                         // stage, so only then is the animation paused.
-                        animate: page != .detail
+                        animate: page != .detail,
+                        onAspectMeasured: { measured in
+                            measuredArt = (rom.id, measured)
+                        }
                     )
                     infoColumn(rom: rom, palette: palette)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -51,10 +61,18 @@ struct TVModeHeroPanel: View {
         return boxType.aspectRatio
     }
 
-    /// Fits the cover's declared aspect inside the stage. The hero takes at
-    /// most 38% of the stage width so the info column always has room.
+    private func heroAspect(for rom: ROM) -> CGFloat {
+        if let measuredArt, measuredArt.romID == rom.id, measuredArt.aspect > 0 {
+            return measuredArt.aspect
+        }
+        return boxAspect(for: rom)
+    }
+
+    /// Fits the cover's aspect into the stage. The cover fills the stage
+    /// height; wide art may claim up to 58% of the stage width, which still
+    /// leaves the info column room for a two-line title.
     private func heroSize(in available: CGSize, aspect: CGFloat) -> CGSize {
-        let maxWidth = available.width * 0.38
+        let maxWidth = available.width * 0.58
         let maxHeight = available.height
         let byHeight = CGSize(width: maxHeight * aspect, height: maxHeight)
         if byHeight.width <= maxWidth { return byHeight }
@@ -64,24 +82,24 @@ struct TVModeHeroPanel: View {
     // MARK: - Info column
 
     private func infoColumn(rom: ROM, palette: TVModePalette) -> some View {
-        VStack(alignment: .leading, spacing: 16 * scale) {
+        VStack(alignment: .leading, spacing: 18 * scale) {
             Text(verbatim: systemName(for: rom).uppercased())
-                .font(.system(size: 11 * scale, weight: .bold))
-                .tracking(2.2 * scale)
+                .font(.system(size: 12 * scale, weight: .bold))
+                .tracking(2.4 * scale)
                 .foregroundStyle(palette.accent)
 
             Text(verbatim: rom.displayName)
-                .font(.system(size: 40 * scale, weight: .bold))
+                .font(.system(size: 54 * scale, weight: .bold))
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(2)
-                .minimumScaleFactor(0.65)
+                .minimumScaleFactor(0.6)
                 .fixedSize(horizontal: false, vertical: true)
 
             metaChips(rom: rom, palette: palette)
 
             if let description = rom.metadata?.description, !description.isEmpty {
                 Text(verbatim: description)
-                    .font(.system(size: 14 * scale))
+                    .font(.system(size: 15 * scale))
                     .foregroundStyle(palette.textSecondary)
                     .lineSpacing(2.5 * scale)
                     .lineLimit(3)
@@ -134,7 +152,7 @@ struct TVModeHeroPanel: View {
                     .foregroundStyle(palette.textTertiary)
             }
             Text(verbatim: text)
-                .font(.system(size: 11 * scale, weight: .semibold))
+                .font(.system(size: 12 * scale, weight: .semibold))
                 .foregroundStyle(palette.textSecondary)
         }
         .padding(.horizontal, 10 * scale)
@@ -166,7 +184,7 @@ struct TVModeHeroPanel: View {
             Text(verbatim: glyph)
                 .font(.system(size: glyph.count > 1 ? 8 * scale : 10 * scale, weight: .heavy, design: .rounded))
                 .foregroundStyle(primary ? AppColors.textOnAccent(for: palette.accent, colorScheme: colorScheme) : palette.textPrimary)
-                .frame(width: glyph.count == 1 ? 20 * scale : nil, height: 20 * scale)
+                .frame(width: glyph.count == 1 ? 22 * scale : nil, height: 22 * scale)
                 .padding(.horizontal, glyph.count > 1 ? 7 * scale : 0)
                 .background {
                     if glyph.count == 1 {
@@ -176,7 +194,7 @@ struct TVModeHeroPanel: View {
                     }
                 }
             Text(verbatim: label)
-                .font(.system(size: 12 * scale, weight: .semibold))
+                .font(.system(size: 13 * scale, weight: .semibold))
                 .foregroundStyle(primary ? palette.textPrimary : palette.textSecondary)
         }
         .padding(.horizontal, 12 * scale)
@@ -225,6 +243,7 @@ private struct TVModeHeroArt: View {
     let size: CGSize
     let theme: TVModeSettings.Theme
     let animate: Bool
+    var onAspectMeasured: ((CGFloat) -> Void)? = nil
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.tvModeScale) private var scale
@@ -282,6 +301,14 @@ private struct TVModeHeroArt: View {
     }
 
     @MainActor
+    private func apply(_ image: NSImage) {
+        self.image = image
+        if image.size.width > 0, image.size.height > 0 {
+            onAspectMeasured?(image.size.width / image.size.height)
+        }
+    }
+
+    @MainActor
     private func loadArt() async {
         guard let path = artPath else {
             image = nil
@@ -290,19 +317,19 @@ private struct TVModeHeroArt: View {
         // Immediate pass: memory only. The poster rail usually has this thumb
         // resident, so the hero tracks the selection without a disk read.
         if let cached = ImageCache.shared.thumbnailCachedOrPregen(for: path, preferredSize: .medium) {
-            image = cached
+            apply(cached)
         }
 
         // Quiet-period upgrade to a full-size cover.
         try? await Task.sleep(nanoseconds: 150_000_000)
         guard !Task.isCancelled else { return }
         if let large = ImageCache.shared.thumbnailSyncPregen(for: path, preferredSize: .large) {
-            image = large
+            apply(large)
             return
         }
         if let large = await ImageCache.shared.thumbnail(for: path, preferredSize: .large) {
             guard !Task.isCancelled else { return }
-            image = large
+            apply(large)
         }
     }
 }
