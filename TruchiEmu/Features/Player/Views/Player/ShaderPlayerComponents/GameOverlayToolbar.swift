@@ -827,7 +827,6 @@ private struct FullscreenToolbarButton: View {
     @ObservedObject var windowController: StandaloneGameWindowController
     @ObservedObject private var loc = LocalizationManager.shared
     @Environment(\.colorScheme) private var colorScheme
-    @State private var showAutoFullscreen = false
 
     private var presentation: GameToolbarPresentation {
         GameToolbarPresentationResolver.resolve(
@@ -847,7 +846,7 @@ private struct FullscreenToolbarButton: View {
                 active: info.active,
                 action: { windowController.performToolbarItem(.fullscreen) }
             )
-            HoverButton(action: { showAutoFullscreen.toggle() }) {
+            HoverButton(action: { windowController.isAutoFullscreenPopoverShown.toggle() }) {
                 Image(systemName: "chevron.up")
                     .font(.system(size: 8, weight: .bold))
                     .foregroundColor(AppColors.textSecondary(colorScheme))
@@ -856,11 +855,11 @@ private struct FullscreenToolbarButton: View {
             }
             .help(loc.localized("toolbar.autoFullscreen"))
             .accessibilityLabel(loc.localized("toolbar.autoFullscreen"))
-            .popover(isPresented: $showAutoFullscreen, arrowEdge: .top) {
+            .popover(isPresented: $windowController.isAutoFullscreenPopoverShown, arrowEdge: .top) {
                 AutoFullscreenPopover(windowController: windowController)
             }
         }
-        .onChange(of: showAutoFullscreen) { _, shown in
+        .onChange(of: windowController.isAutoFullscreenPopoverShown) { _, shown in
             if shown {
                 windowController.cancelToolbarAutoHide()
             } else {
@@ -875,6 +874,7 @@ private struct AutoFullscreenPopover: View {
     @ObservedObject private var loc = LocalizationManager.shared
     @ObservedObject private var themeManager = ThemeManager.shared
     @Environment(\.colorScheme) private var colorScheme
+    @StateObject private var navContext = GamepadCustomNavContext(priority: 110)
 
     var body: some View {
         Button {
@@ -903,6 +903,26 @@ private struct AutoFullscreenPopover: View {
         .frame(width: 240)
         .padding(6)
         .background(AppColors.windowBackground(colorScheme, tinted: themeManager.tintedSurfacesEnabled))
+        .overlay {
+            if navContext.focusIndex == 0 {
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                    .padding(-2)
+            }
+        }
+        .onAppear {
+            navContext.onDismiss = { windowController.toggleAutoFullscreen() }
+            navContext.onAction = { action, _ in
+                switch action {
+                case .select:
+                    windowController.toggleAutoFullscreen()
+                    return true
+                default:
+                    return false
+                }
+            }
+        }
+        .gamepadNavContext(navContext)
     }
 }
 

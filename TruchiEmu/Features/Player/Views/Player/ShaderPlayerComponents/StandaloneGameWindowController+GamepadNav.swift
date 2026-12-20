@@ -19,6 +19,7 @@ extension StandaloneGameWindowController {
         isSlotPickerShown = false
         isRecordStreamPickerShown = false
         isToolbarMoreShown = false
+        isAutoFullscreenPopoverShown = false
 
         let itemIDs = activeToolbarItemIDs
         let itemCount = itemIDs.count + (toolbarHasMore ? 1 : 0)
@@ -38,6 +39,9 @@ extension StandaloneGameWindowController {
             if ctx.focusIndex != 0 {
                 self.isStopConfirmArmed = false
             }
+        }
+        ctx.onContextMenu = { [weak self] in
+            self?.gamepadToolbarOpenContextAction()
         }
         gameToolbarNavContext = ctx
         GamepadNavContextStack.shared.push(ctx)
@@ -65,6 +69,7 @@ extension StandaloneGameWindowController {
         GamepadNavigationManager.shared.suppressGameInputsUntil = CACurrentMediaTime() + 0.25
         isStopConfirmArmed = false
         isToolbarMoreShown = false
+        isAutoFullscreenPopoverShown = false
 
         if let ctx = gameToolbarNavContext {
             GamepadNavContextStack.shared.remove(ctx)
@@ -78,6 +83,20 @@ extension StandaloneGameWindowController {
             r.setPaused(wasPausedBeforeGamepadToolbar)
         }
         scheduleHideToolbar()
+    }
+
+    @MainActor
+    func gamepadToolbarOpenContextAction() {
+        guard isGamepadToolbarMode, let idx = gamepadToolbarFocusedIndex else { return }
+        let itemIDs = activeToolbarItemIDs
+        guard idx < itemIDs.count, itemIDs[idx] == .fullscreen else { return }
+        isAutoFullscreenPopoverShown = true
+    }
+
+    @MainActor
+    func exitGamepadToolbarModeForOverlay() {
+        guard isGamepadToolbarMode else { return }
+        exitGamepadToolbarMode()
     }
 
     @MainActor

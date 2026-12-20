@@ -118,6 +118,7 @@ class StandaloneGameWindowController: NSWindowController, NSWindowDelegate, Obse
     @MainActor @Published var isRecordStreamPickerShown: Bool = false
     @MainActor @Published var isCheatPickerShown: Bool = false
     @MainActor @Published var isToolbarMoreShown: Bool = false
+    @MainActor @Published var isAutoFullscreenPopoverShown: Bool = false
     @MainActor @Published var toolbarInlineItemIDs: [GameToolbarItemID] = []
     @MainActor @Published var toolbarHasMore: Bool = false
     @MainActor var isToolbarHovered: Bool = false

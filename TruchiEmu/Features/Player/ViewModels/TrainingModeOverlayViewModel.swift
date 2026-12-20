@@ -10,6 +10,8 @@ class TrainingModeOverlayViewModel: ObservableObject {
     @Published var activeCardInfo: String? = nil
     @Published var p2JoinPhase: Int = 0
     @Published var enabledCharacterName: String? = nil
+    @Published var showsReversalPicker = false
+    @Published var showsMovePicker = false
 
     private let storageService = MoveListStorageService.shared
     private var joinPhaseTimer: Timer?

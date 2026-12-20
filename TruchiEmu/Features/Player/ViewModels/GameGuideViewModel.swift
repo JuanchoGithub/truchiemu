@@ -430,6 +430,10 @@ final class GameGuideViewModel: ObservableObject {
     }
 
     func controllerSelectItem() {
+        if errorMessage != nil && guideSource == .uhs {
+            tryGameFAQsFallback()
+            return
+        }
         guard let index = controllerSelectedIndex else { return }
         if let question = currentQuestion {
             if hasMoreHints(for: question) {
@@ -529,7 +533,12 @@ final class GameGuideViewModel: ObservableObject {
         lastAPressed = aPressed
 
         if bPressed && !lastBPressed {
-            controllerGoBack()
+            if navigationStack.count == 1 {
+                GamepadNavigationManager.shared.suppressGameInputsUntil = CACurrentMediaTime() + 0.25
+                NotificationCenter.default.post(name: .toggleGuideSidebar, object: nil)
+            } else {
+                controllerGoBack()
+            }
         }
         lastBPressed = bPressed
 

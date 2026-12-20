@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreGraphics
+import QuartzCore
 import Combine
 
 @MainActor
@@ -32,14 +33,39 @@ final class GamepadNavContextStack {
     private init() {}
 
     func push(_ context: GamepadNavContext) {
+        let wasSuppressing = hasGameInputSuppressor
         if !contexts.contains(where: { $0 === context }) {
             contexts.append(context)
         }
         contexts.sort { $0.priority > $1.priority }
+        refreshGameInputSuppression(previous: wasSuppressing)
     }
 
     func remove(_ context: GamepadNavContext) {
+        let wasSuppressing = hasGameInputSuppressor
         contexts.removeAll { $0 === context }
+        refreshGameInputSuppression(previous: wasSuppressing)
+    }
+
+    /// Keeps the runner's controller-input gate aligned with overlay contexts.
+    /// A toolbar or in-game overlay owns the controller; without this the game
+    /// still receives A/B/d-pad while the user navigates the overlay.
+    private var hasGameInputSuppressor: Bool {
+        contexts.contains {
+            $0.isActive && ($0 is GamepadGameToolbarContext || $0.bypassesGameplaySuppression)
+        }
+    }
+
+    private func refreshGameInputSuppression(previous: Bool) {
+        let isSuppressing = hasGameInputSuppressor
+        GamepadNavigationManager.shared.isGamepadToolbarActive = isSuppressing
+        if previous && !isSuppressing && RunningGamesTracker.shared.isGameRunning {
+            let until = CACurrentMediaTime() + 0.25
+            GamepadNavigationManager.shared.suppressGameInputsUntil = max(
+                GamepadNavigationManager.shared.suppressGameInputsUntil,
+                until
+            )
+        }
     }
 
     func topActive() -> GamepadNavContext? {
@@ -167,6 +193,7 @@ final class GamepadGameToolbarContext: GamepadNavContext {
     var onSelect: ((Int) -> Void)?
     var onDismiss: (() -> Void)?
     var onNavigate: (() -> Void)?
+    var onContextMenu: (() -> Void)?
 
     init(itemCount: Int = 0) {
         self.itemCount = itemCount
@@ -197,6 +224,43 @@ final class GamepadGameToolbarContext: GamepadNavContext {
         case .select:
             onSelect?(focusIndex)
         case .cancel:
+            onDismiss?()
+        case .contextMenu:
+            onContextMenu?()
+        default:
+            break
+        }
+    }
+}
+
+/// Configurable context for in-game overlays and sidebars that are not a
+/// simple sheet list. The owning view installs `onAction` and updates
+/// `focusIndex` to match its own focusable controls.
+@MainActor
+final class GamepadCustomNavContext: GamepadNavContext {
+    private let priorityValue: Int
+    override var priority: Int { priorityValue }
+    override var bypassesGameplaySuppression: Bool { true }
+
+    @Published var focusIndex: Int = 0 {
+        didSet {
+            if oldValue != focusIndex {
+                GamepadNavContextStack.shared.focusPublisher.send()
+            }
+        }
+    }
+    var onAction: ((GamepadNavAction, Int) -> Bool)?
+    var onDismiss: (() -> Void)?
+
+    init(priority: Int = 100) {
+        self.priorityValue = priority
+        super.init()
+    }
+
+    override func handleAction(_ action: GamepadNavAction) {
+        if onAction?(action, focusIndex) == true { return }
+        switch action {
+        case .cancel, .focusSearch:
             onDismiss?()
         default:
             break

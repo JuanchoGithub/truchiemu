@@ -218,6 +218,8 @@ struct HardcoreViolationAlert: View {
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var loc = LocalizationManager.shared
 
+    @StateObject private var navContext = GamepadCustomNavContext(priority: 110)
+
     var body: some View {
         Group {
             if hardcoreManager.pendingViolation != nil {
@@ -252,6 +254,13 @@ struct HardcoreViolationAlert: View {
                                     .cornerRadius(AppRadius.md)
                             }
                             .buttonStyle(.plain)
+                            .overlay {
+                                if navContext.focusIndex == 0 {
+                                    RoundedRectangle(cornerRadius: AppRadius.md)
+                                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                                        .padding(-2)
+                                }
+                            }
 
                             Button {
                                 hardcoreManager.confirmViolation()
@@ -266,6 +275,13 @@ struct HardcoreViolationAlert: View {
                                     .cornerRadius(AppRadius.md)
                             }
                             .buttonStyle(.plain)
+                            .overlay {
+                                if navContext.focusIndex == 1 {
+                                    RoundedRectangle(cornerRadius: AppRadius.md)
+                                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                                        .padding(-2)
+                                }
+                            }
                         }
                     }
                     .padding(AppSpacing.xl)
@@ -275,6 +291,31 @@ struct HardcoreViolationAlert: View {
                     .frame(maxWidth: 400)
                     Spacer()
                 }
+                .onAppear {
+                    configureNavContext()
+                }
+                .gamepadNavContext(navContext)
+            }
+        }
+    }
+
+    private func configureNavContext() {
+        navContext.focusIndex = 1
+        navContext.onDismiss = { hardcoreManager.cancelViolation() }
+        navContext.onAction = { action, index in
+            switch action {
+            case .navigateLeft, .navigateRight:
+                navContext.focusIndex = index == 0 ? 1 : 0
+                return true
+            case .select:
+                if index == 0 {
+                    hardcoreManager.cancelViolation()
+                } else {
+                    hardcoreManager.confirmViolation()
+                }
+                return true
+            default:
+                return false
             }
         }
     }

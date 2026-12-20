@@ -75,15 +75,18 @@ struct ShaderParameterSliders: View {
     let uniforms: [ShaderUniform]
     @Binding var uniformValues: [String: Float]
 	var onUpdate: ((String, Float) -> Void)?
+    var focusedUniform: String? = nil
 	@ObservedObject private var loc = LocalizationManager.shared
 	@Environment(\.colorScheme) private var colorScheme
 
     init(uniforms: [ShaderUniform],
          uniformValues: Binding<[String: Float]>,
-         onUpdate: ((String, Float) -> Void)? = nil) {
+         onUpdate: ((String, Float) -> Void)? = nil,
+         focusedUniform: String? = nil) {
         self.uniforms = uniforms
         self._uniformValues = uniformValues
         self.onUpdate = onUpdate
+        self.focusedUniform = focusedUniform
     }
 
     /// Groups uniforms by their category (when present), preserving first-seen order.
@@ -112,26 +115,35 @@ struct ShaderParameterSliders: View {
 
              Divider()
 
-             ScrollView {
-                 VStack(spacing: 12) {
-                     ForEach(groupedSections, id: \.category) { section in
-                         VStack(alignment: .leading, spacing: 8) {
-                             if let category = section.category {
-                                 Text(category.uppercased())
-                                     .font(.caption)
-                                     .fontWeight(.semibold)
-                                     .foregroundColor(AppColors.textSecondaryNeutral(colorScheme))
-                                     .padding(.leading, 2)
-                             }
-                             VStack(spacing: 12) {
-                                 ForEach(section.uniforms) { uniform in
-                                     parameterSliderRow(for: uniform)
+             ScrollViewReader { proxy in
+                 ScrollView {
+                     VStack(spacing: 12) {
+                         ForEach(groupedSections, id: \.category) { section in
+                             VStack(alignment: .leading, spacing: 8) {
+                                 if let category = section.category {
+                                     Text(category.uppercased())
+                                         .font(.caption)
+                                         .fontWeight(.semibold)
+                                         .foregroundColor(AppColors.textSecondaryNeutral(colorScheme))
+                                         .padding(.leading, 2)
+                                 }
+                                 VStack(spacing: 12) {
+                                     ForEach(section.uniforms) { uniform in
+                                         parameterSliderRow(for: uniform)
+                                             .id(uniform.name)
+                                     }
                                  }
                              }
                          }
                      }
+                     .padding(.vertical, 4)
                  }
-                 .padding(.vertical, 4)
+                 .onChange(of: focusedUniform) { _, name in
+                     guard let name else { return }
+                     withAnimation(.easeInOut(duration: 0.15)) {
+                         proxy.scrollTo(name, anchor: .center)
+                     }
+                 }
              }
          }
          .padding(10)
@@ -290,6 +302,13 @@ private func parameterSliderRow(for uniform: ShaderUniform) -> some View {
                     }
                 }
            }
+            .overlay {
+                if focusedUniform == uniform.name {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-3)
+                }
+            }
        }
 
     private func currentUniformValue(for uniform: ShaderUniform) -> Float {
@@ -1546,6 +1565,7 @@ struct UnsavedConfirmationView: View {
     var isCompact: Bool = false
 
     @State private var contextImage: NSImage?
+    @StateObject private var navContext = GamepadCustomNavContext(priority: 110)
 
     var body: some View {
         ZStack {
@@ -1571,9 +1591,57 @@ struct UnsavedConfirmationView: View {
         }
         .onAppear {
             loadContextImage()
+            configureNavContext()
         }
         .onExitCommand {
             settings.showUnsavedConfirmation = false
+        }
+        .gamepadNavContext(navContext)
+    }
+
+    private func configureNavContext() {
+        navContext.onDismiss = { cancel() }
+        navContext.onAction = { action, index in
+            switch action {
+            case .navigateLeft:
+                navContext.focusIndex = max(0, index - 1)
+                return true
+            case .navigateRight:
+                navContext.focusIndex = min(2, index + 1)
+                return true
+            case .select:
+                switch index {
+                case 0: cancel()
+                case 1: discard()
+                default: applyAndClose()
+                }
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    private func cancel() {
+        settings.showUnsavedConfirmation = false
+    }
+
+    private func discard() {
+        settings.showUnsavedConfirmation = false
+        if let onDiscard {
+            onDiscard()
+        } else {
+            ShaderWindowController.shared?.close()
+        }
+    }
+
+    private func applyAndClose() {
+        settings.showUnsavedConfirmation = false
+        if let onApplyAndClose {
+            onApplyAndClose()
+        } else {
+            ShaderWindowController.shared?.onPresetChanged?(settings.shaderPresetID, settings.uniformValues, [])
+            ShaderWindowController.shared?.close()
         }
     }
 
@@ -1674,37 +1742,40 @@ struct UnsavedConfirmationView: View {
     private var buttonRow: some View {
         HStack {
             Button {
-                settings.showUnsavedConfirmation = false
+                cancel()
             } label: {
                 Text(loc.localized("shader.cancel"))
                     .frame(minWidth: isCompact ? 64 : 80)
             }
             .controlSize(.regular)
             .keyboardShortcut(.escape)
+            .overlay {
+                if navContext.focusIndex == 0 {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-3)
+                }
+            }
 
             Spacer()
 
             Button(role: .destructive) {
-                settings.showUnsavedConfirmation = false
-                if let onDiscard {
-                    onDiscard()
-                } else {
-                    ShaderWindowController.shared?.close()
-                }
+                discard()
             } label: {
                 Text(loc.localized("shader.discardChanges"))
                     .frame(minWidth: isCompact ? 64 : 80)
             }
             .controlSize(.regular)
+            .overlay {
+                if navContext.focusIndex == 1 {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-3)
+                }
+            }
 
             Button {
-                settings.showUnsavedConfirmation = false
-                if let onApplyAndClose {
-                    onApplyAndClose()
-                } else {
-                    ShaderWindowController.shared?.onPresetChanged?(settings.shaderPresetID, settings.uniformValues, [])
-                    ShaderWindowController.shared?.close()
-                }
+                applyAndClose()
             } label: {
                 Text(loc.localized("shader.applyAndClose"))
                     .frame(minWidth: isCompact ? 72 : 100)
@@ -1712,6 +1783,13 @@ struct UnsavedConfirmationView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.regular)
             .keyboardShortcut(.defaultAction)
+            .overlay {
+                if navContext.focusIndex == 2 {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-3)
+                }
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

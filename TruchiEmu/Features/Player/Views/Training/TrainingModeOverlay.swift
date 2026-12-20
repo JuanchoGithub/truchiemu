@@ -6,6 +6,51 @@ struct TrainingModeOverlay: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     @Environment(\.colorScheme) private var colorScheme
 
+    @StateObject private var navContext = GamepadCustomNavContext()
+    @State private var focusedKey: String?
+
+    private enum FocusKey {
+        static let p2Join = "p2Join"
+        static let toggleTraining = "toggleTraining"
+        static let close = "close"
+        static let controlMode = "controlMode"
+        static let stance = "stance"
+        static let guardMode = "guard"
+        static let facing = "facing"
+        static let genesisThreeButton = "genesisThreeButton"
+        static let wakeUpTech = "wakeUpTech"
+        static let reversalSelect = "reversalSelect"
+        static let reversalClear = "reversalClear"
+        static let sequenceTrigger = "sequenceTrigger"
+        static let frameProfile = "frameProfile"
+        static let autoInvert = "autoInvert"
+        static let addMove = "addMove"
+        static let addDelay = "addDelay"
+        static let addTape = "addTape"
+        static let activeTapeSlot = "activeTapeSlot"
+        static let record = "record"
+        static let resetPosition = "resetPosition"
+        static let resetNow = "resetNow"
+        static let savePoint = "savePoint"
+        static let overlayReset = "overlayReset"
+        static let healthRegen = "healthRegen"
+        static let superMeter = "superMeter"
+        static let showMoveNames = "showMoveNames"
+        static let buttonDisplayMode = "buttonDisplayMode"
+
+        static func tab(_ tab: TrainingModeOverlayViewModel.TrainingTab) -> String { "tab:\(tab.rawValue)" }
+        static func card(_ index: Int) -> String { "card:\(index)" }
+        static func tapeSlot(_ slot: Int) -> String { "tapeSlot:\(slot)" }
+        static func movesCharacter(_ id: String) -> String { "movesCharacter:\(id)" }
+        static func movesSet(_ id: String) -> String { "movesSet:\(id)" }
+        static func movesSection(_ characterID: String, _ section: String) -> String {
+            "movesSection:\(characterID):\(section)"
+        }
+        static func movesEnableAll(_ id: String) -> String { "movesEnableAll:\(id)" }
+        static func movesDisableAll(_ id: String) -> String { "movesDisableAll:\(id)" }
+        static func movesSaveAndSelect(_ id: String) -> String { "movesSaveAndSelect:\(id)" }
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             Color.clear
@@ -30,6 +75,344 @@ struct TrainingModeOverlay: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(viewModel.isMenuVisible)
+        .onAppear {
+            configureNavContext()
+        }
+        .onReceive(navContext.$focusIndex) { index in
+            let items = focusItems
+            focusedKey = items.indices.contains(index) ? items[index] : nil
+        }
+        .onChange(of: focusItems) { _, items in
+            if items.isEmpty {
+                focusedKey = nil
+            } else if navContext.focusIndex >= items.count {
+                navContext.focusIndex = items.count - 1
+                focusedKey = items[items.count - 1]
+            } else if focusedKey == nil || !items.contains(focusedKey ?? "") {
+                focusedKey = items[min(navContext.focusIndex, items.count - 1)]
+            }
+        }
+        .gamepadNavContext(navContext)
+    }
+
+    // MARK: - Gamepad navigation
+
+    private func isFocused(_ key: String) -> Bool {
+        focusedKey == key
+    }
+
+    private var focusItems: [String] {
+        var items: [String] = []
+        if viewModel.isTrainingEnabled && !viewModel.isP2Joining {
+            items.append(FocusKey.p2Join)
+        }
+        items.append(FocusKey.toggleTraining)
+        items.append(FocusKey.close)
+        items += TrainingModeOverlayViewModel.TrainingTab.allCases.map { FocusKey.tab($0) }
+
+        switch viewModel.selectedTab {
+        case .dummy:
+            if viewModel.isTrainingEnabled {
+                items.append(FocusKey.controlMode)
+                items.append(FocusKey.stance)
+                items.append(FocusKey.guardMode)
+                items.append(FocusKey.facing)
+                if viewModel.isGenesisSystem { items.append(FocusKey.genesisThreeButton) }
+                items.append(FocusKey.wakeUpTech)
+                items.append(FocusKey.reversalSelect)
+                if viewModel.reversalMoveId != nil { items.append(FocusKey.reversalClear) }
+            }
+        case .sequence:
+            items.append(FocusKey.sequenceTrigger)
+            items.append(FocusKey.frameProfile)
+            items.append(FocusKey.autoInvert)
+            items.append(FocusKey.addMove)
+            items.append(FocusKey.addDelay)
+            items.append(FocusKey.addTape)
+            items += (0..<viewModel.config.sequenceCards.count).map { FocusKey.card($0) }
+        case .recording:
+            items.append(FocusKey.activeTapeSlot)
+            for slot in 0..<TapeDeck.maxSlots where viewModel.manager.tapeDeck.slots[slot] != nil {
+                items.append(FocusKey.tapeSlot(slot))
+            }
+            items.append(FocusKey.record)
+        case .settings:
+            items.append(FocusKey.resetPosition)
+            items.append(FocusKey.resetNow)
+            if viewModel.resetPosition == .custom
+                || viewModel.resetPosition == .leftCorner
+                || viewModel.resetPosition == .rightCorner {
+                items.append(FocusKey.savePoint)
+            }
+            items.append(FocusKey.overlayReset)
+            items.append(FocusKey.healthRegen)
+            items.append(FocusKey.superMeter)
+            items.append(FocusKey.showMoveNames)
+            items.append(FocusKey.buttonDisplayMode)
+        case .display:
+            break
+        case .moves:
+            if let game = viewModel.manager.currentGameData {
+                for character in game.characters {
+                    items.append(FocusKey.movesCharacter(character.id))
+                    items.append(FocusKey.movesSet(character.id))
+                    if viewModel.expandedCharacterId == character.id {
+                        for section in viewModel.sectionsForCharacter(character) {
+                            items.append(FocusKey.movesSection(character.id, section))
+                        }
+                        items.append(FocusKey.movesEnableAll(character.id))
+                        items.append(FocusKey.movesDisableAll(character.id))
+                        items.append(FocusKey.movesSaveAndSelect(character.id))
+                    }
+                }
+            }
+        }
+
+        return items
+    }
+
+    private func configureNavContext() {
+        navContext.onAction = { action, index in
+            handleNavAction(action, index: index)
+        }
+        navContext.onDismiss = {
+            viewModel.closeOverlay()
+        }
+        if focusedKey == nil {
+            syncFocus(to: focusItems.first)
+        }
+    }
+
+    private func syncFocus(to key: String?) {
+        let items = focusItems
+        guard !items.isEmpty else {
+            focusedKey = nil
+            return
+        }
+        let index = key.flatMap { items.firstIndex(of: $0) } ?? 0
+        navContext.focusIndex = index
+        focusedKey = items[index]
+    }
+
+    private func handleNavAction(_ action: GamepadNavAction, index: Int) -> Bool {
+        let items = focusItems
+        guard items.indices.contains(index) else {
+            syncFocus(to: items.first)
+            return true
+        }
+        let key = items[index]
+        switch action {
+        case .navigateUp:
+            moveFocus(by: -1, items: items)
+            return true
+        case .navigateDown:
+            moveFocus(by: 1, items: items)
+            return true
+        case .navigateLeft, .navigateRight:
+            handleHorizontal(action == .navigateRight ? 1 : -1, key: key)
+            return true
+        case .select:
+            activate(key)
+            return true
+        case .cancel:
+            viewModel.closeOverlay()
+            return true
+        case .focusSearch:
+            return true
+        case .scrollUp:
+            moveFocus(by: -3, items: items)
+            return true
+        case .scrollDown:
+            moveFocus(by: 3, items: items)
+            return true
+        case .pageUp:
+            moveFocus(by: -8, items: items)
+            return true
+        case .pageDown:
+            moveFocus(by: 8, items: items)
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func moveFocus(by delta: Int, items: [String]) {
+        guard !items.isEmpty else { return }
+        let next = min(max(navContext.focusIndex + delta, 0), items.count - 1)
+        if next == navContext.focusIndex {
+            focusedKey = items[next]
+        } else {
+            navContext.focusIndex = next
+        }
+    }
+
+    private func handleHorizontal(_ delta: Int, key: String) {
+        if key.hasPrefix("tab:") {
+            let tabs = TrainingModeOverlayViewModel.TrainingTab.allCases
+            guard let current = tabs.firstIndex(where: { FocusKey.tab($0) == key }) else { return }
+            let next = (current + delta + tabs.count) % tabs.count
+            viewModel.selectedTab = tabs[next]
+            syncFocus(to: FocusKey.tab(tabs[next]))
+        } else if key == FocusKey.p2Join {
+            viewModel.triggerP2Join()
+        } else if key == FocusKey.controlMode {
+            cycle(viewModel.controlMode, by: delta) { viewModel.controlMode = $0 }
+        } else if key == FocusKey.stance {
+            cycle(viewModel.stance, by: delta) { viewModel.stance = $0 }
+        } else if key == FocusKey.guardMode {
+            cycle(viewModel.guardMode, by: delta) { viewModel.guardMode = $0 }
+        } else if key == FocusKey.facing {
+            viewModel.p2FacesRight = delta > 0
+        } else if key == FocusKey.genesisThreeButton {
+            viewModel.genesisThreeButtonMode = delta > 0
+        } else if key == FocusKey.wakeUpTech {
+            cycle(viewModel.wakeUpTech, by: delta) { viewModel.wakeUpTech = $0 }
+        } else if key == FocusKey.sequenceTrigger {
+            cycle(viewModel.sequenceTrigger, by: delta) { viewModel.sequenceTrigger = $0 }
+        } else if key == FocusKey.frameProfile {
+            cycle(viewModel.frameProfile, by: delta) { viewModel.frameProfile = $0 }
+        } else if key == FocusKey.activeTapeSlot {
+            let next = min(max(viewModel.activeTapeSlot + delta, 0), TapeDeck.maxSlots - 1)
+            viewModel.activeTapeSlot = next
+        } else if key == FocusKey.resetPosition {
+            cycle(viewModel.resetPosition, by: delta) { viewModel.resetPosition = $0 }
+        } else if key == FocusKey.healthRegen {
+            cycle(viewModel.healthRegen, by: delta) { viewModel.healthRegen = $0 }
+        } else if key == FocusKey.superMeter {
+            cycle(viewModel.superMeter, by: delta) { viewModel.superMeter = $0 }
+        } else if key == FocusKey.buttonDisplayMode {
+            cycle(ButtonDisplayMode.current, by: delta) { mode in
+                AppSettings.set(ButtonDisplayMode.settingsKey, value: mode.rawValue)
+                viewModel.onMoveListSettingsChanged?()
+            }
+        }
+    }
+
+    private func cycle<T: CaseIterable & Equatable>(_ current: T, by delta: Int, set: (T) -> Void) {
+        let cases = Array(T.allCases)
+        guard !cases.isEmpty, let currentIndex = cases.firstIndex(of: current) else { return }
+        let nextIndex = (currentIndex + delta + cases.count) % cases.count
+        set(cases[nextIndex])
+    }
+
+    private func activate(_ key: String) {
+        switch key {
+        case FocusKey.p2Join:
+            viewModel.triggerP2Join()
+        case FocusKey.toggleTraining:
+            viewModel.toggleTraining()
+        case FocusKey.close:
+            viewModel.closeOverlay()
+        case FocusKey.controlMode:
+            cycle(viewModel.controlMode, by: 1) { viewModel.controlMode = $0 }
+        case FocusKey.stance:
+            cycle(viewModel.stance, by: 1) { viewModel.stance = $0 }
+        case FocusKey.guardMode:
+            cycle(viewModel.guardMode, by: 1) { viewModel.guardMode = $0 }
+        case FocusKey.facing:
+            viewModel.p2FacesRight.toggle()
+        case FocusKey.genesisThreeButton:
+            viewModel.genesisThreeButtonMode.toggle()
+        case FocusKey.wakeUpTech:
+            cycle(viewModel.wakeUpTech, by: 1) { viewModel.wakeUpTech = $0 }
+        case FocusKey.reversalSelect:
+            viewModel.showsReversalPicker = true
+        case FocusKey.reversalClear:
+            viewModel.clearReversalMove()
+        case FocusKey.sequenceTrigger:
+            cycle(viewModel.sequenceTrigger, by: 1) { viewModel.sequenceTrigger = $0 }
+        case FocusKey.frameProfile:
+            cycle(viewModel.frameProfile, by: 1) { viewModel.frameProfile = $0 }
+        case FocusKey.autoInvert:
+            viewModel.autoInvert.toggle()
+        case FocusKey.addMove:
+            viewModel.showsMovePicker = true
+        case FocusKey.addDelay:
+            viewModel.addSequenceCard(.delay(frames: 10))
+        case FocusKey.addTape:
+            viewModel.addSequenceCard(.tape(slot: viewModel.activeTapeSlot))
+        case FocusKey.activeTapeSlot:
+            let next = (viewModel.activeTapeSlot + 1 + TapeDeck.maxSlots) % TapeDeck.maxSlots
+            viewModel.activeTapeSlot = next
+        case FocusKey.record:
+            viewModel.toggleRecording()
+        case FocusKey.resetPosition:
+            cycle(viewModel.resetPosition, by: 1) { viewModel.resetPosition = $0 }
+        case FocusKey.resetNow:
+            viewModel.performReset()
+        case FocusKey.savePoint:
+            if viewModel.resetPosition == .custom {
+                viewModel.saveResetPoint()
+            } else {
+                viewModel.saveCornerResetPoint()
+            }
+        case FocusKey.overlayReset:
+            viewModel.onResetOverlayPosition?()
+        case FocusKey.healthRegen:
+            cycle(viewModel.healthRegen, by: 1) { viewModel.healthRegen = $0 }
+        case FocusKey.superMeter:
+            cycle(viewModel.superMeter, by: 1) { viewModel.superMeter = $0 }
+        case FocusKey.showMoveNames:
+            let newValue = !AppSettings.getBool("moveListShowMoveNames", defaultValue: false)
+            AppSettings.setBool("moveListShowMoveNames", value: newValue)
+            viewModel.onMoveListSettingsChanged?()
+        case FocusKey.buttonDisplayMode:
+            cycle(ButtonDisplayMode.current, by: 1) { mode in
+                AppSettings.set(ButtonDisplayMode.settingsKey, value: mode.rawValue)
+                viewModel.onMoveListSettingsChanged?()
+            }
+        default:
+            activateTabSpecific(key)
+        }
+    }
+
+    private func activateTabSpecific(_ key: String) {
+        if key.hasPrefix("card:") {
+            let index = Int(key.dropFirst("card:".count)) ?? -1
+            if index >= 0 {
+                viewModel.removeSequenceCard(at: index)
+            }
+        } else if key.hasPrefix("tapeSlot:") {
+            let slot = Int(key.dropFirst("tapeSlot:".count)) ?? -1
+            if slot >= 0 {
+                viewModel.clearTapeSlot(slot)
+            }
+        } else if key.hasPrefix("movesCharacter:") {
+            let id = String(key.dropFirst("movesCharacter:".count))
+            if let character = viewModel.manager.currentGameData?.characters.first(where: { $0.id == id }) {
+                viewModel.selectCharacterAndShowMoves(character)
+            }
+        } else if key.hasPrefix("movesSet:") {
+            let id = String(key.dropFirst("movesSet:".count))
+            if let character = viewModel.manager.currentGameData?.characters.first(where: { $0.id == id }) {
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    viewModel.toggleExpandCharacter(character)
+                }
+                syncFocus(to: key)
+            }
+        } else if key.hasPrefix("movesSection:") {
+            let rest = String(key.dropFirst("movesSection:".count))
+            guard let separatorIndex = rest.firstIndex(of: ":") else { return }
+            let characterID = String(rest[..<separatorIndex])
+            let section = String(rest[rest.index(after: separatorIndex)...])
+            guard let character = viewModel.manager.currentGameData?.characters.first(where: { $0.id == characterID }) else { return }
+            viewModel.toggleSection(characterName: character.name, section: section)
+        } else if key.hasPrefix("movesEnableAll:") {
+            let id = String(key.dropFirst("movesEnableAll:".count))
+            if let character = viewModel.manager.currentGameData?.characters.first(where: { $0.id == id }) {
+                viewModel.enableAllSections(characterName: character.name, sections: viewModel.sectionsForCharacter(character))
+            }
+        } else if key.hasPrefix("movesDisableAll:") {
+            let id = String(key.dropFirst("movesDisableAll:".count))
+            if let character = viewModel.manager.currentGameData?.characters.first(where: { $0.id == id }) {
+                viewModel.disableAllSections(characterName: character.name, sections: viewModel.sectionsForCharacter(character))
+            }
+        } else if key.hasPrefix("movesSaveAndSelect:") {
+            let id = String(key.dropFirst("movesSaveAndSelect:".count))
+            if let character = viewModel.manager.currentGameData?.characters.first(where: { $0.id == id }) {
+                viewModel.selectCharacterAndShowMoves(character)
+            }
+        }
     }
 
     private var headerBar: some View {
@@ -71,6 +454,13 @@ struct TrainingModeOverlay: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(viewModel.isP2Joining)
+                .overlay {
+                    if isFocused(FocusKey.p2Join) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
 
             Button {
@@ -86,6 +476,13 @@ struct TrainingModeOverlay: View {
                     .foregroundColor(viewModel.isTrainingEnabled ? .white : AppColors.textOnAccent(colorScheme))
                 }
                 .buttonStyle(.plain)
+                .overlay {
+                    if isFocused(FocusKey.toggleTraining) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
 
             Button {
                 viewModel.closeOverlay()
@@ -95,6 +492,13 @@ struct TrainingModeOverlay: View {
             }
             .buttonStyle(.plain)
             .padding(.leading, 8)
+            .overlay {
+                if isFocused(FocusKey.close) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
@@ -147,23 +551,39 @@ struct TrainingModeOverlay: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .id(FocusKey.tab(tab))
+                .overlay {
+                    if isFocused(FocusKey.tab(tab)) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
         }
         .padding(.horizontal, 8)
     }
 
     private var tabContent: some View {
-        ScrollView {
-            switch viewModel.selectedTab {
-            case .dummy: TrainingDummyTab(viewModel: viewModel)
-            case .sequence: TrainingSequenceTab(viewModel: viewModel)
-            case .recording: TrainingRecordingTab(viewModel: viewModel)
-            case .settings: TrainingSettingsTab(viewModel: viewModel)
-            case .display: TrainingDisplayTab(viewModel: viewModel)
-            case .moves: TrainingMovesTab(viewModel: viewModel)
+        ScrollViewReader { proxy in
+            ScrollView {
+                switch viewModel.selectedTab {
+                case .dummy: TrainingDummyTab(viewModel: viewModel, focusedKey: focusedKey)
+                case .sequence: TrainingSequenceTab(viewModel: viewModel, focusedKey: focusedKey)
+                case .recording: TrainingRecordingTab(viewModel: viewModel, focusedKey: focusedKey)
+                case .settings: TrainingSettingsTab(viewModel: viewModel, focusedKey: focusedKey)
+                case .display: TrainingDisplayTab(viewModel: viewModel)
+                case .moves: TrainingMovesTab(viewModel: viewModel, focusedKey: focusedKey)
+                }
+            }
+            .padding(16)
+            .onChange(of: focusedKey) { _, key in
+                guard let key else { return }
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    proxy.scrollTo(key, anchor: .center)
+                }
             }
         }
-        .padding(16)
     }
 
     private func tabIcon(_ tab: TrainingModeOverlayViewModel.TrainingTab) -> String {
@@ -191,9 +611,10 @@ struct TrainingModeOverlay: View {
 
 struct TrainingDummyTab: View {
     @ObservedObject var viewModel: TrainingModeOverlayViewModel
+    var focusedKey: String? = nil
     @ObservedObject private var loc = LocalizationManager.shared
     @Environment(\.colorScheme) private var colorScheme
-    @State private var showingReversalPicker = false
+
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -228,6 +649,14 @@ struct TrainingDummyTab: View {
             }
             .pickerStyle(.segmented)
             .disabled(!viewModel.isTrainingEnabled)
+            .id("controlMode")
+            .overlay {
+                if focusedKey == "controlMode" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -247,6 +676,14 @@ struct TrainingDummyTab: View {
             }
             .pickerStyle(.segmented)
             .disabled(!viewModel.isTrainingEnabled)
+            .id("stance")
+            .overlay {
+                if focusedKey == "stance" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -266,6 +703,14 @@ struct TrainingDummyTab: View {
             }
             .pickerStyle(.segmented)
             .disabled(!viewModel.isTrainingEnabled)
+            .id("guard")
+            .overlay {
+                if focusedKey == "guard" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -303,6 +748,14 @@ struct TrainingDummyTab: View {
             }
             .pickerStyle(.segmented)
             .disabled(!viewModel.isTrainingEnabled)
+            .id("facing")
+            .overlay {
+                if focusedKey == "facing" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -321,6 +774,14 @@ struct TrainingDummyTab: View {
             }
             .pickerStyle(.segmented)
             .disabled(!viewModel.isTrainingEnabled)
+            .id("genesisThreeButton")
+            .overlay {
+                if focusedKey == "genesisThreeButton" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -340,6 +801,14 @@ struct TrainingDummyTab: View {
             }
             .pickerStyle(.segmented)
             .disabled(!viewModel.isTrainingEnabled)
+            .id("wakeUpTech")
+            .overlay {
+                if focusedKey == "wakeUpTech" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -360,13 +829,21 @@ struct TrainingDummyTab: View {
                     Spacer()
 
                     Button {
-                        showingReversalPicker = true
+                        viewModel.showsReversalPicker = true
                     } label: {
                         Image(systemName: "arrow.2.squarepath")
                             .font(.system(size: 10))
                             .foregroundColor(AppColors.textSecondaryNeutral(colorScheme))
                     }
                     .buttonStyle(.plain)
+                    .id("reversalSelect")
+                    .overlay {
+                        if focusedKey == "reversalSelect" {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-2)
+                        }
+                    }
 
                     Button {
                         viewModel.clearReversalMove()
@@ -376,6 +853,14 @@ struct TrainingDummyTab: View {
                             .foregroundColor(.red.opacity(0.7))
                     }
                     .buttonStyle(.plain)
+                    .id("reversalClear")
+                    .overlay {
+                        if focusedKey == "reversalClear" {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-2)
+                        }
+                    }
                 }
                 .padding(.vertical, 4)
                 .padding(.horizontal, 8)
@@ -383,7 +868,7 @@ struct TrainingDummyTab: View {
                 .cornerRadius(6)
             } else {
                 Button {
-                    showingReversalPicker = true
+                    viewModel.showsReversalPicker = true
                 } label: {
                     HStack {
                         Image(systemName: "plus.circle")
@@ -395,11 +880,19 @@ struct TrainingDummyTab: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(viewModel.availableMovesForReversal.isEmpty)
+                .id("reversalSelect")
+                .overlay {
+                    if focusedKey == "reversalSelect" {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
         }
-        .sheet(isPresented: $showingReversalPicker) {
+        .sheet(isPresented: $viewModel.showsReversalPicker) {
             ReversalMovePickerSheet(viewModel: viewModel)
-                .gamepadDismissable { showingReversalPicker = false }
+                .onDisappear { viewModel.showsReversalPicker = false }
         }
     }
 
@@ -444,6 +937,14 @@ struct ReversalMovePickerSheet: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @State private var searchText = ""
+    @StateObject private var navContext = GamepadCustomNavContext(priority: 110)
+    @State private var focusedKey: String?
+
+    private enum FocusKey {
+        static let close = "close"
+        static let clearSearch = "clearSearch"
+        static func move(_ index: Int) -> String { "move:\(index)" }
+    }
 
     private var filteredMoves: [FightDataMove] {
         let moves = viewModel.availableMovesForReversal
@@ -468,13 +969,41 @@ struct ReversalMovePickerSheet: View {
                         .foregroundColor(AppColors.textSecondaryNeutral(colorScheme))
                 }
                 .buttonStyle(.plain)
+                .id(FocusKey.close)
+                .overlay {
+                    if isFocused(FocusKey.close) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
             .padding(16)
 
-            TextField(loc.localized("training.reversalAction.search"), text: $searchText)
-                .textFieldStyle(.roundedBorder)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+            HStack(spacing: 8) {
+                TextField(loc.localized("training.reversalAction.search"), text: $searchText)
+                    .textFieldStyle(.roundedBorder)
+
+                if !searchText.isEmpty {
+                    Button {
+                        searchText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(AppColors.textSecondaryNeutral(colorScheme))
+                    }
+                    .buttonStyle(.plain)
+                    .id(FocusKey.clearSearch)
+                    .overlay {
+                        if isFocused(FocusKey.clearSearch) {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-2)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
 
             if filteredMoves.isEmpty {
                 Text(loc.localized("training.reversalAction.noMoves"))
@@ -482,44 +1011,171 @@ struct ReversalMovePickerSheet: View {
                     .foregroundColor(AppColors.textTertiary(colorScheme))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 2) {
-                        ForEach(filteredMoves) { move in
-                            Button {
-                                viewModel.selectReversalMove(move)
-                                dismiss()
-                            } label: {
-                                HStack {
-                                    Text(move.name ?? move.input ?? "—")
-                                        .font(.system(size: 12, weight: .medium))
-                                        .foregroundColor(AppColors.textPrimary(colorScheme))
-                                        .lineLimit(1)
-                                    Spacer()
-                                    if let input = move.input {
-                                        Text(input)
-                                            .font(.system(size: 10, design: .monospaced))
-                                            .foregroundColor(AppColors.textTertiary(colorScheme))
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(Array(filteredMoves.enumerated()), id: \.element.id) { index, move in
+                                Button {
+                                    viewModel.selectReversalMove(move)
+                                    dismiss()
+                                } label: {
+                                    HStack {
+                                        Text(move.name ?? move.input ?? "—")
+                                            .font(.system(size: 12, weight: .medium))
+                                            .foregroundColor(AppColors.textPrimary(colorScheme))
                                             .lineLimit(1)
+                                        Spacer()
+                                        if let input = move.input {
+                                            Text(input)
+                                                .font(.system(size: 10, design: .monospaced))
+                                                .foregroundColor(AppColors.textTertiary(colorScheme))
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                    .padding(.vertical, 6)
+                                    .padding(.horizontal, 12)
+                                    .background(
+                                        viewModel.reversalMoveId == move.id
+                                        ? AppColors.brandAccent.opacity(0.15)
+                                        : Color.clear
+                                    )
+                                    .cornerRadius(4)
+                                }
+                                .buttonStyle(.plain)
+                                .id(FocusKey.move(index))
+                                .overlay {
+                                    if isFocused(FocusKey.move(index)) {
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .stroke(AppColors.brandAccent, lineWidth: 2)
                                     }
                                 }
-                                .padding(.vertical, 6)
-                                .padding(.horizontal, 12)
-                                .background(
-                                    viewModel.reversalMoveId == move.id
-                                    ? AppColors.brandAccent.opacity(0.15)
-                                    : Color.clear
-                                )
-                                .cornerRadius(4)
                             }
-                            .buttonStyle(.plain)
+                        }
+                        .padding(.horizontal, 8)
+                    }
+                    .onChange(of: focusedKey) { _, key in
+                        guard let key, key.hasPrefix("move:") else { return }
+                        withAnimation(.easeInOut(duration: 0.15)) {
+                            proxy.scrollTo(key, anchor: .center)
                         }
                     }
-                    .padding(.horizontal, 8)
                 }
             }
         }
         .frame(width: 320, height: 400)
         .background(AppColors.cardBackground(colorScheme))
+        .onAppear {
+            configureNavContext()
+        }
+        .onReceive(navContext.$focusIndex) { index in
+            let items = focusItems
+            focusedKey = items.indices.contains(index) ? items[index] : nil
+        }
+        .onChange(of: focusItems) { _, items in
+            if items.isEmpty {
+                focusedKey = nil
+            } else if navContext.focusIndex >= items.count {
+                navContext.focusIndex = items.count - 1
+                focusedKey = items[items.count - 1]
+            } else if focusedKey == nil || !items.contains(focusedKey ?? "") {
+                focusedKey = items[min(navContext.focusIndex, items.count - 1)]
+            }
+        }
+        .gamepadNavContext(navContext)
+    }
+
+    // MARK: - Gamepad navigation
+
+    private func isFocused(_ key: String) -> Bool {
+        focusedKey == key
+    }
+
+    private var focusItems: [String] {
+        var items = [FocusKey.close]
+        if !searchText.isEmpty { items.append(FocusKey.clearSearch) }
+        items += (0..<filteredMoves.count).map { FocusKey.move($0) }
+        return items
+    }
+
+    private func configureNavContext() {
+        navContext.onAction = { action, index in
+            handleNavAction(action, index: index)
+        }
+        navContext.onDismiss = { dismiss() }
+        if focusedKey == nil {
+            syncFocus(to: focusItems.first)
+        }
+    }
+
+    private func syncFocus(to key: String?) {
+        let items = focusItems
+        guard !items.isEmpty else {
+            focusedKey = nil
+            return
+        }
+        let index = key.flatMap { items.firstIndex(of: $0) } ?? 0
+        navContext.focusIndex = index
+        focusedKey = items[index]
+    }
+
+    private func moveFocus(by delta: Int, items: [String]) {
+        guard !items.isEmpty else { return }
+        let next = min(max(navContext.focusIndex + delta, 0), items.count - 1)
+        if next == navContext.focusIndex {
+            focusedKey = items[next]
+        } else {
+            navContext.focusIndex = next
+        }
+    }
+
+    private func handleNavAction(_ action: GamepadNavAction, index: Int) -> Bool {
+        let items = focusItems
+        guard items.indices.contains(index) else {
+            syncFocus(to: items.first)
+            return true
+        }
+        let key = items[index]
+        switch action {
+        case .navigateUp:
+            moveFocus(by: -1, items: items)
+            return true
+        case .navigateDown:
+            moveFocus(by: 1, items: items)
+            return true
+        case .select:
+            activate(key)
+            return true
+        case .cancel, .focusSearch:
+            dismiss()
+            return true
+        case .scrollUp:
+            moveFocus(by: -3, items: items)
+            return true
+        case .scrollDown:
+            moveFocus(by: 3, items: items)
+            return true
+        case .pageUp:
+            moveFocus(by: -8, items: items)
+            return true
+        case .pageDown:
+            moveFocus(by: 8, items: items)
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func activate(_ key: String) {
+        if key == FocusKey.close {
+            dismiss()
+        } else if key == FocusKey.clearSearch {
+            searchText = ""
+        } else if key.hasPrefix("move:") {
+            let index = Int(key.dropFirst("move:".count)) ?? -1
+            guard filteredMoves.indices.contains(index) else { return }
+            viewModel.selectReversalMove(filteredMoves[index])
+            dismiss()
+        }
     }
 }
 
@@ -530,6 +1186,15 @@ struct SequenceMovePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var searchText = ""
     @State private var selectedCharacterName: String?
+    @StateObject private var navContext = GamepadCustomNavContext(priority: 110)
+    @State private var focusedKey: String?
+
+    private enum FocusKey {
+        static let close = "close"
+        static let characterPicker = "characterPicker"
+        static let clearSearch = "clearSearch"
+        static func move(_ index: Int) -> String { "move:\(index)" }
+    }
 
     private var characters: [FightDataCharacter] {
         viewModel.manager.currentGameData?.characters ?? []
@@ -569,6 +1234,14 @@ struct SequenceMovePickerSheet: View {
                         .foregroundColor(AppColors.textSecondaryNeutral(colorScheme))
                 }
                 .buttonStyle(.plain)
+                .id(FocusKey.close)
+                .overlay {
+                    if isFocused(FocusKey.close) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
             .padding(16)
 
@@ -583,12 +1256,40 @@ struct SequenceMovePickerSheet: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
+                .id(FocusKey.characterPicker)
+                .overlay {
+                    if isFocused(FocusKey.characterPicker) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
 
-            TextField(loc.localized("training.reversalAction.search"), text: $searchText)
-                .textFieldStyle(.roundedBorder)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+            HStack(spacing: 8) {
+                TextField(loc.localized("training.reversalAction.search"), text: $searchText)
+                    .textFieldStyle(.roundedBorder)
+
+                if !searchText.isEmpty {
+                    Button {
+                        searchText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(AppColors.textSecondaryNeutral(colorScheme))
+                    }
+                    .buttonStyle(.plain)
+                    .id(FocusKey.clearSearch)
+                    .overlay {
+                        if isFocused(FocusKey.clearSearch) {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-2)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
 
             if filteredMoves.isEmpty {
                 Text(loc.localized("training.reversalAction.noMoves"))
@@ -596,35 +1297,48 @@ struct SequenceMovePickerSheet: View {
                     .foregroundColor(AppColors.textTertiary(colorScheme))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 2) {
-                        ForEach(filteredMoves) { move in
-                            Button {
-                                let charName = selectedCharacterName ?? characters.first?.name ?? ""
-                                viewModel.addFMDCard(move, characterName: charName)
-                                dismiss()
-                            } label: {
-                                HStack {
-                                    Text(move.name ?? move.input ?? "—")
-                                        .font(.system(size: 12, weight: .medium))
-                                        .foregroundColor(AppColors.textPrimary(colorScheme))
-                                        .lineLimit(1)
-                                    Spacer()
-                                    if let input = move.input {
-                                        Text(input)
-                                            .font(.system(size: 10, design: .monospaced))
-                                            .foregroundColor(AppColors.textTertiary(colorScheme))
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(Array(filteredMoves.enumerated()), id: \.element.id) { index, move in
+                                Button {
+                                    addSelectedMove(move)
+                                } label: {
+                                    HStack {
+                                        Text(move.name ?? move.input ?? "—")
+                                            .font(.system(size: 12, weight: .medium))
+                                            .foregroundColor(AppColors.textPrimary(colorScheme))
                                             .lineLimit(1)
+                                        Spacer()
+                                        if let input = move.input {
+                                            Text(input)
+                                                .font(.system(size: 10, design: .monospaced))
+                                                .foregroundColor(AppColors.textTertiary(colorScheme))
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                    .padding(.vertical, 6)
+                                    .padding(.horizontal, 12)
+                                    .cornerRadius(4)
+                                }
+                                .buttonStyle(.plain)
+                                .id(FocusKey.move(index))
+                                .overlay {
+                                    if isFocused(FocusKey.move(index)) {
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .stroke(AppColors.brandAccent, lineWidth: 2)
                                     }
                                 }
-                                .padding(.vertical, 6)
-                                .padding(.horizontal, 12)
-                                .cornerRadius(4)
                             }
-                            .buttonStyle(.plain)
+                        }
+                        .padding(.horizontal, 8)
+                    }
+                    .onChange(of: focusedKey) { _, key in
+                        guard let key, key.hasPrefix("move:") else { return }
+                        withAnimation(.easeInOut(duration: 0.15)) {
+                            proxy.scrollTo(key, anchor: .center)
                         }
                     }
-                    .padding(.horizontal, 8)
                 }
             }
         }
@@ -634,15 +1348,146 @@ struct SequenceMovePickerSheet: View {
             if selectedCharacterName == nil {
                 selectedCharacterName = characters.first?.name
             }
+            configureNavContext()
+        }
+        .onReceive(navContext.$focusIndex) { index in
+            let items = focusItems
+            focusedKey = items.indices.contains(index) ? items[index] : nil
+        }
+        .onChange(of: focusItems) { _, items in
+            if items.isEmpty {
+                focusedKey = nil
+            } else if navContext.focusIndex >= items.count {
+                navContext.focusIndex = items.count - 1
+                focusedKey = items[items.count - 1]
+            } else if focusedKey == nil || !items.contains(focusedKey ?? "") {
+                focusedKey = items[min(navContext.focusIndex, items.count - 1)]
+            }
+        }
+        .gamepadNavContext(navContext)
+    }
+
+    private func addSelectedMove(_ move: FightDataMove) {
+        let charName = selectedCharacterName ?? characters.first?.name ?? ""
+        viewModel.addFMDCard(move, characterName: charName)
+        dismiss()
+    }
+
+    // MARK: - Gamepad navigation
+
+    private func isFocused(_ key: String) -> Bool {
+        focusedKey == key
+    }
+
+    private var focusItems: [String] {
+        var items = [FocusKey.close]
+        if characters.count > 1 { items.append(FocusKey.characterPicker) }
+        if !searchText.isEmpty { items.append(FocusKey.clearSearch) }
+        items += (0..<filteredMoves.count).map { FocusKey.move($0) }
+        return items
+    }
+
+    private func configureNavContext() {
+        navContext.onAction = { action, index in
+            handleNavAction(action, index: index)
+        }
+        navContext.onDismiss = { dismiss() }
+        if focusedKey == nil {
+            syncFocus(to: focusItems.first)
+        }
+    }
+
+    private func syncFocus(to key: String?) {
+        let items = focusItems
+        guard !items.isEmpty else {
+            focusedKey = nil
+            return
+        }
+        let index = key.flatMap { items.firstIndex(of: $0) } ?? 0
+        navContext.focusIndex = index
+        focusedKey = items[index]
+    }
+
+    private func moveFocus(by delta: Int, items: [String]) {
+        guard !items.isEmpty else { return }
+        let next = min(max(navContext.focusIndex + delta, 0), items.count - 1)
+        if next == navContext.focusIndex {
+            focusedKey = items[next]
+        } else {
+            navContext.focusIndex = next
+        }
+    }
+
+    private func handleNavAction(_ action: GamepadNavAction, index: Int) -> Bool {
+        let items = focusItems
+        guard items.indices.contains(index) else {
+            syncFocus(to: items.first)
+            return true
+        }
+        let key = items[index]
+        switch action {
+        case .navigateUp:
+            moveFocus(by: -1, items: items)
+            return true
+        case .navigateDown:
+            moveFocus(by: 1, items: items)
+            return true
+        case .navigateLeft, .navigateRight:
+            if key == FocusKey.characterPicker {
+                cycleCharacter(delta: action == .navigateRight ? 1 : -1)
+            }
+            return true
+        case .select:
+            activate(key)
+            return true
+        case .cancel, .focusSearch:
+            dismiss()
+            return true
+        case .scrollUp:
+            moveFocus(by: -3, items: items)
+            return true
+        case .scrollDown:
+            moveFocus(by: 3, items: items)
+            return true
+        case .pageUp:
+            moveFocus(by: -8, items: items)
+            return true
+        case .pageDown:
+            moveFocus(by: 8, items: items)
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func cycleCharacter(delta: Int) {
+        guard characters.count > 1 else { return }
+        let currentIndex = characters.firstIndex(where: { $0.name == selectedCharacterName }) ?? 0
+        let nextIndex = (currentIndex + delta + characters.count) % characters.count
+        selectedCharacterName = characters[nextIndex].name
+    }
+
+    private func activate(_ key: String) {
+        if key == FocusKey.close {
+            dismiss()
+        } else if key == FocusKey.characterPicker {
+            cycleCharacter(delta: 1)
+        } else if key == FocusKey.clearSearch {
+            searchText = ""
+        } else if key.hasPrefix("move:") {
+            let index = Int(key.dropFirst("move:".count)) ?? -1
+            guard filteredMoves.indices.contains(index) else { return }
+            addSelectedMove(filteredMoves[index])
         }
     }
 }
 
 struct TrainingSequenceTab: View {
     @ObservedObject var viewModel: TrainingModeOverlayViewModel
+    var focusedKey: String? = nil
     @ObservedObject private var loc = LocalizationManager.shared
     @Environment(\.colorScheme) private var colorScheme
-    @State private var showingMovePicker = false
+
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -651,9 +1496,9 @@ struct TrainingSequenceTab: View {
             autoInvertSection
             cardListSection
         }
-        .sheet(isPresented: $showingMovePicker) {
+        .sheet(isPresented: $viewModel.showsMovePicker) {
             SequenceMovePickerSheet(viewModel: viewModel)
-                .gamepadDismissable { showingMovePicker = false }
+                .onDisappear { viewModel.showsMovePicker = false }
         }
     }
 
@@ -672,6 +1517,14 @@ struct TrainingSequenceTab: View {
                 EmptyView()
             }
             .pickerStyle(.segmented)
+            .id("sequenceTrigger")
+            .overlay {
+                if focusedKey == "sequenceTrigger" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -690,6 +1543,14 @@ struct TrainingSequenceTab: View {
                 EmptyView()
             }
             .pickerStyle(.segmented)
+            .id("frameProfile")
+            .overlay {
+                if focusedKey == "frameProfile" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -698,6 +1559,14 @@ struct TrainingSequenceTab: View {
             Text(loc.localized("training.autoInvert"))
                 .font(.subheadline)
                 .foregroundColor(AppColors.textPrimary(colorScheme))
+        }
+        .id("autoInvert")
+        .overlay {
+            if focusedKey == "autoInvert" {
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                    .padding(-2)
+            }
         }
     }
 
@@ -712,7 +1581,7 @@ struct TrainingSequenceTab: View {
                 Spacer()
 
         Menu {
-            Button(loc.localized("training.addFMDMove")) { showingMovePicker = true }
+            Button(loc.localized("training.addFMDMove")) { viewModel.showsMovePicker = true }
             Button(loc.localized("training.addDelay")) {
                 viewModel.addSequenceCard(.delay(frames: 10))
             }
@@ -724,6 +1593,13 @@ struct TrainingSequenceTab: View {
                         .foregroundColor(AppColors.brandAccent)
                 }
                 .menuStyle(.borderlessButton)
+                .overlay {
+                    if focusedKey == "addMove" || focusedKey == "addDelay" || focusedKey == "addTape" {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
 
             if viewModel.config.sequenceCards.isEmpty {
@@ -733,8 +1609,15 @@ struct TrainingSequenceTab: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
             } else {
-                ForEach(viewModel.config.sequenceCards) { card in
+                ForEach(Array(viewModel.config.sequenceCards.enumerated()), id: \.element.id) { index, card in
                     cardRow(card)
+                        .id("card:\(index)")
+                        .overlay {
+                            if focusedKey == "card:\(index)" {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                            }
+                        }
                 }
             }
         }
@@ -811,12 +1694,14 @@ struct TrainingSequenceTab: View {
 
 struct TrainingRecordingTab: View {
     @ObservedObject var viewModel: TrainingModeOverlayViewModel
+    var focusedKey: String? = nil
     @ObservedObject private var tapeDeck: TapeDeck
     @ObservedObject private var loc = LocalizationManager.shared
     @Environment(\.colorScheme) private var colorScheme
 
-    init(viewModel: TrainingModeOverlayViewModel) {
+    init(viewModel: TrainingModeOverlayViewModel, focusedKey: String? = nil) {
         self.viewModel = viewModel
+        self.focusedKey = focusedKey
         self.tapeDeck = viewModel.manager.tapeDeck
     }
 
@@ -843,6 +1728,14 @@ struct TrainingRecordingTab: View {
                 EmptyView()
             }
             .pickerStyle(.segmented)
+            .id("activeTapeSlot")
+            .overlay {
+                if focusedKey == "activeTapeSlot" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -881,6 +1774,13 @@ struct TrainingRecordingTab: View {
                 .padding(.horizontal, 8)
                 .background(AppColors.cardBackground(colorScheme).opacity(0.5))
                 .cornerRadius(6)
+                .id("tapeSlot:\(slot)")
+                .overlay {
+                    if focusedKey == "tapeSlot:\(slot)" {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                    }
+                }
             }
         }
     }
@@ -900,6 +1800,14 @@ struct TrainingRecordingTab: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .id("record")
+            .overlay {
+                if focusedKey == "record" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
 
             if tapeDeck.isCountingDown {
                 Text("3…2…1")
@@ -916,10 +1824,9 @@ struct TrainingRecordingTab: View {
 
 struct TrainingSettingsTab: View {
     @ObservedObject var viewModel: TrainingModeOverlayViewModel
+    var focusedKey: String? = nil
     @ObservedObject private var loc = LocalizationManager.shared
     @Environment(\.colorScheme) private var colorScheme
-    @State private var buttonDisplayMode: ButtonDisplayMode = ButtonDisplayMode.current
-    @State private var showMoveNames: Bool = AppSettings.getBool("moveListShowMoveNames", defaultValue: false)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -939,13 +1846,29 @@ struct TrainingSettingsTab: View {
                 .fontWeight(.semibold)
                 .foregroundColor(AppColors.textPrimary(colorScheme))
 
-            Toggle(loc.localized("settings.moveList.showMoveNames"), isOn: $showMoveNames)
-                .onChange(of: showMoveNames) { _, newValue in
+            Toggle(loc.localized("settings.moveList.showMoveNames"), isOn: Binding(
+                get: { AppSettings.getBool("moveListShowMoveNames", defaultValue: false) },
+                set: { newValue in
                     AppSettings.setBool("moveListShowMoveNames", value: newValue)
                     viewModel.onMoveListSettingsChanged?()
                 }
+            ))
+            .id("showMoveNames")
+            .overlay {
+                if focusedKey == "showMoveNames" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
 
-            Picker(loc.localized("settings.moveList.buttonDisplayMode"), selection: $buttonDisplayMode) {
+            Picker(loc.localized("settings.moveList.buttonDisplayMode"), selection: Binding(
+                get: { ButtonDisplayMode.current },
+                set: { newValue in
+                    AppSettings.set(ButtonDisplayMode.settingsKey, value: newValue.rawValue)
+                    viewModel.onMoveListSettingsChanged?()
+                }
+            )) {
                 Text(loc.localized("settings.moveList.buttonDisplay.symbol"))
                     .tag(ButtonDisplayMode.symbol)
                 Text(loc.localized("settings.moveList.buttonDisplay.consoleButton"))
@@ -955,9 +1878,13 @@ struct TrainingSettingsTab: View {
             }
             .pickerStyle(.menu)
             .tint(AppColors.brandAccent)
-            .onChange(of: buttonDisplayMode) { _, newValue in
-                AppSettings.set(ButtonDisplayMode.settingsKey, value: newValue.rawValue)
-                viewModel.onMoveListSettingsChanged?()
+            .id("buttonDisplayMode")
+            .overlay {
+                if focusedKey == "buttonDisplayMode" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
             }
             Text(loc.localized("settings.moveList.buttonDisplayModeDesc"))
                 .font(.caption)
@@ -980,6 +1907,14 @@ struct TrainingSettingsTab: View {
                 EmptyView()
             }
             .pickerStyle(.segmented)
+            .id("resetPosition")
+            .overlay {
+                if focusedKey == "resetPosition" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
 
         HStack(spacing: 8) {
             Button {
@@ -990,6 +1925,14 @@ struct TrainingSettingsTab: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .id("resetNow")
+            .overlay {
+                if focusedKey == "resetNow" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
 
             if viewModel.resetPosition == .custom
                 || viewModel.resetPosition == .leftCorner
@@ -1006,6 +1949,14 @@ struct TrainingSettingsTab: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                .id("savePoint")
+                .overlay {
+                    if focusedKey == "savePoint" {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
         }
         }
@@ -1026,6 +1977,14 @@ struct TrainingSettingsTab: View {
                 EmptyView()
             }
             .pickerStyle(.segmented)
+            .id("healthRegen")
+            .overlay {
+                if focusedKey == "healthRegen" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -1044,6 +2003,14 @@ struct TrainingSettingsTab: View {
                 EmptyView()
             }
             .pickerStyle(.segmented)
+            .id("superMeter")
+            .overlay {
+                if focusedKey == "superMeter" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -1089,6 +2056,14 @@ struct TrainingSettingsTab: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .id("overlayReset")
+            .overlay {
+                if focusedKey == "overlayReset" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
     }
 
@@ -1285,6 +2260,7 @@ struct TrainingDisplayTab: View {
 
 struct TrainingMovesTab: View {
     @ObservedObject var viewModel: TrainingModeOverlayViewModel
+    var focusedKey: String? = nil
     @ObservedObject private var loc = LocalizationManager.shared
     @Environment(\.colorScheme) private var colorScheme
 
@@ -1360,6 +2336,14 @@ struct TrainingMovesTab: View {
                 }
                 .buttonStyle(.plain)
                 .allowsHitTesting(true)
+                .id("movesSet:\(character.id)")
+                .overlay {
+                    if focusedKey == "movesSet:\(character.id)" {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 12)
@@ -1369,6 +2353,13 @@ struct TrainingMovesTab: View {
             }
             .background(isEnabled ? AppColors.brandAccent.opacity(0.15) : AppColors.cardBackground(colorScheme).opacity(0.3))
             .cornerRadius(6)
+            .id("movesCharacter:\(character.id)")
+            .overlay {
+                if focusedKey == "movesCharacter:\(character.id)" {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                }
+            }
 
             if isExpanded {
                 characterSectionsView(character)
@@ -1400,6 +2391,14 @@ struct TrainingMovesTab: View {
                     .toggleStyle(.switch)
                     .controlSize(.mini)
                     .tint(AppColors.brandAccent)
+                    .id("movesSection:\(character.id):\(section)")
+                    .overlay {
+                        if focusedKey == "movesSection:\(character.id):\(section)" {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-2)
+                        }
+                    }
 
                     Spacer()
                 }
@@ -1422,6 +2421,14 @@ struct TrainingMovesTab: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .id("movesEnableAll:\(character.id)")
+                .overlay {
+                    if focusedKey == "movesEnableAll:\(character.id)" {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
 
                 Button {
                     viewModel.disableAllSections(characterName: character.name, sections: sections)
@@ -1437,6 +2444,14 @@ struct TrainingMovesTab: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .id("movesDisableAll:\(character.id)")
+                .overlay {
+                    if focusedKey == "movesDisableAll:\(character.id)" {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
 
                 Spacer()
 
@@ -1454,6 +2469,14 @@ struct TrainingMovesTab: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .id("movesSaveAndSelect:\(character.id)")
+                .overlay {
+                    if focusedKey == "movesSaveAndSelect:\(character.id)" {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)

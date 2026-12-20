@@ -4,6 +4,7 @@ struct BezelSelectorSheet: View {
     let rom: ROM
     let systemID: String
     let onBezelSelected: ((String) -> Void)?
+    let onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var library: ROMLibrary
     
@@ -27,6 +28,26 @@ struct BezelSelectorSheet: View {
     @State private var errorMessage: String?
     @State private var showFilePicker = false
     @State private var activeTab: BezelTab = .local
+
+    @StateObject private var navContext = GamepadCustomNavContext()
+    @State private var focusedKey: String?
+    @State private var showControllerActions = false
+
+    private enum FocusKey {
+        static let tabs = "tabs"
+        static let clearSearch = "clearSearch"
+        static let retry = "retry"
+        static let previewAction = "previewAction"
+        static let toolbarCancel = "toolbarCancel"
+        static let toolbarMenu = "toolbarMenu"
+        static let actionImport = "actionImport"
+        static let actionClear = "actionClear"
+        static let actionDisable = "actionDisable"
+        static let actionCancel = "actionCancel"
+
+        static func local(_ id: String) -> String { "local:\(id)" }
+        static func remote(_ id: String) -> String { "remote:\(id)" }
+    }
     
     enum BezelTab: String, Identifiable, CaseIterable, Hashable {
         case local = "Local Bezels"
@@ -77,6 +98,14 @@ struct BezelSelectorSheet: View {
                     .pickerStyle(.segmented)
                     .padding(.horizontal)
                     .padding(.top, 8)
+                    .overlay {
+                        if isFocused(FocusKey.tabs) {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(.horizontal, 12)
+                                .padding(.top, 4)
+                        }
+                    }
                     
                     HStack {
             Image(systemName: "magnifyingglass")
@@ -85,6 +114,13 @@ struct BezelSelectorSheet: View {
                             .textFieldStyle(.plain)
                         if !searchQuery.isEmpty {
                             AppIconButton(icon: "xmark.circle.fill") { searchQuery = "" }
+                                .overlay {
+                                    if isFocused(FocusKey.clearSearch) {
+                                        RoundedRectangle(cornerRadius: 6)
+                                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                                            .padding(-2)
+                                    }
+                                }
                         }
                     }
                     .padding(8)
@@ -129,7 +165,14 @@ struct BezelSelectorSheet: View {
             .navigationTitle("\(loc.localized("bezel.selectBezelFor")) \(rom.displayName)")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(loc.localized("bezel.cancel")) { dismiss() }
+                    Button(loc.localized("bezel.cancel")) { closeSheet() }
+                        .overlay {
+                            if isFocused(FocusKey.toolbarCancel) {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                                    .padding(-3)
+                            }
+                        }
                 }
                 
                 ToolbarItem(placement: .primaryAction) {
@@ -140,13 +183,13 @@ struct BezelSelectorSheet: View {
                         }
                         Button(role: .destructive) {
                             clearBezel()
-                            dismiss()
+                            closeSheet()
                         } label: {
                             Label(loc.localized("bezel.clearBezel"), systemImage: "trash")
                         }
                         Button(role: .destructive) {
                             disableBezel()
-                            dismiss()
+                            closeSheet()
                         } label: {
                             Label(loc.localized("bezel.disableBezels"), systemImage: "eye.slash")
                         }
@@ -155,14 +198,28 @@ struct BezelSelectorSheet: View {
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
+                    .overlay {
+                        if isFocused(FocusKey.toolbarMenu) {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-3)
+                        }
+                    }
                 }
                 
                 if selectedEntry != nil {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(action: { applySelectedBezel(); dismiss() }) {
+                        Button(action: { applySelectedBezel(); closeSheet() }) {
                             Label(loc.localized("bezel.apply"), systemImage: "checkmark")
                         }
                         .disabled(isDownloading)
+                        .overlay {
+                            if isFocused(FocusKey.previewAction) {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                                    .padding(-3)
+                            }
+                        }
                     }
                 }
             }
@@ -187,10 +244,338 @@ struct BezelSelectorSheet: View {
                 }
             }
         }
+        .overlay {
+            if showControllerActions {
+                controllerActionsOverlay
+            }
+        }
         .background(AppColors.windowBackground(colorScheme, tinted: themeManager.tintedSurfacesEnabled))
         .frame(width: 800, height: 550)
+        .onAppear {
+            configureNavContext()
+        }
+        .onReceive(navContext.$focusIndex) { index in
+            let items = focusItems
+            let key = items.indices.contains(index) ? items[index] : nil
+            focusedKey = key
+            if let key { focusDidChange(to: key) }
+        }
+        .onChange(of: focusItems) { _, items in
+            if items.isEmpty {
+                focusedKey = nil
+            } else if navContext.focusIndex >= items.count {
+                navContext.focusIndex = items.count - 1
+                focusedKey = items[items.count - 1]
+            } else if focusedKey == nil || !items.contains(focusedKey ?? "") {
+                focusedKey = items[min(navContext.focusIndex, items.count - 1)]
+            }
+        }
+        .gamepadNavContext(navContext)
+        .gamepadNavWindowOwner(navContext)
     }
     
+    // MARK: - Gamepad navigation
+
+    private func closeSheet() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
+    }
+
+    private func isFocused(_ key: String) -> Bool {
+        focusedKey == key
+    }
+
+    private var focusItems: [String] {
+        if showControllerActions {
+            return [
+                FocusKey.actionImport,
+                FocusKey.actionClear,
+                FocusKey.actionDisable,
+                FocusKey.actionCancel
+            ]
+        }
+
+        var items: [String] = [FocusKey.tabs]
+        if !searchQuery.isEmpty { items.append(FocusKey.clearSearch) }
+
+        switch activeTab {
+        case .local:
+            if !isLoadingLocal {
+                items += filteredLocalBezels.map { FocusKey.local($0.id) }
+            }
+        case .online:
+            if isLoadingRemote {
+                break
+            } else if errorMessage != nil {
+                items.append(FocusKey.retry)
+            } else {
+                items += filteredRemoteBezels.map { FocusKey.remote($0.id) }
+            }
+        }
+
+        if selectedEntry != nil {
+            items.append(FocusKey.previewAction)
+        }
+        items.append(FocusKey.toolbarCancel)
+        items.append(FocusKey.toolbarMenu)
+        return items
+    }
+
+    private func configureNavContext() {
+        navContext.onAction = { action, index in
+            handleNavAction(action, index: index)
+        }
+        navContext.onDismiss = { closeSheet() }
+        if focusedKey == nil {
+            syncFocus(to: FocusKey.tabs)
+        }
+    }
+
+    private func syncFocus(to key: String?) {
+        let items = focusItems
+        guard !items.isEmpty else {
+            focusedKey = nil
+            return
+        }
+        let index = key.flatMap { items.firstIndex(of: $0) } ?? 0
+        navContext.focusIndex = index
+        focusedKey = items[index]
+        focusDidChange(to: focusedKey ?? key ?? "")
+    }
+
+    private func focusDidChange(to key: String) {
+        if key.hasPrefix("local:") {
+            let id = String(key.dropFirst("local:".count))
+            guard let entry = filteredLocalBezels.first(where: { $0.id == id }) else { return }
+            if selectedLocalEntry?.id != entry.id {
+                selectedLocalEntry = entry
+                selectedRemoteEntry = nil
+            }
+        } else if key.hasPrefix("remote:") {
+            let id = String(key.dropFirst("remote:".count))
+            guard let entry = filteredRemoteBezels.first(where: { $0.id == id }) else { return }
+            if selectedRemoteEntry?.id != entry.id {
+                selectedRemoteEntry = entry
+                selectedLocalEntry = nil
+            }
+            if !entry.isDownloaded && downloadingBezelID != entry.id {
+                downloadRemoteBezel(entry)
+            }
+        }
+    }
+
+    private func handleNavAction(_ action: GamepadNavAction, index: Int) -> Bool {
+        let items = focusItems
+        guard items.indices.contains(index) else {
+            syncFocus(to: items.first)
+            return true
+        }
+        let key = items[index]
+        switch action {
+        case .navigateUp:
+            moveFocus(by: -1, items: items)
+            return true
+        case .navigateDown:
+            moveFocus(by: 1, items: items)
+            return true
+        case .navigateLeft:
+            if key == FocusKey.tabs {
+                switchTab(to: activeTab == .local ? .online : .local)
+            }
+            return true
+        case .navigateRight:
+            if key == FocusKey.tabs {
+                switchTab(to: activeTab == .local ? .online : .local)
+            }
+            return true
+        case .select:
+            activate(key)
+            return true
+        case .cancel:
+            if showControllerActions {
+                closeControllerActions()
+            } else {
+                closeSheet()
+            }
+            return true
+        case .contextMenu:
+            if showControllerActions {
+                closeControllerActions()
+            } else {
+                showControllerActions = true
+                syncFocus(to: FocusKey.actionImport)
+            }
+            return true
+        case .focusSearch:
+            if !searchQuery.isEmpty { searchQuery = "" }
+            return true
+        case .scrollUp:
+            moveFocus(by: -3, items: items)
+            return true
+        case .scrollDown:
+            moveFocus(by: 3, items: items)
+            return true
+        case .pageUp:
+            moveFocus(by: -8, items: items)
+            return true
+        case .pageDown:
+            moveFocus(by: 8, items: items)
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func moveFocus(by delta: Int, items: [String]) {
+        guard !items.isEmpty else { return }
+        let next = min(max(navContext.focusIndex + delta, 0), items.count - 1)
+        if next == navContext.focusIndex {
+            focusedKey = items[next]
+        } else {
+            navContext.focusIndex = next
+        }
+    }
+
+    private func activate(_ key: String) {
+        switch key {
+        case FocusKey.tabs:
+            switchTab(to: activeTab == .local ? .online : .local)
+        case FocusKey.clearSearch:
+            searchQuery = ""
+        case FocusKey.retry:
+            Task { await loadRemoteBezels() }
+        case FocusKey.previewAction:
+            if let entry = selectedEntry {
+                switch entry {
+                case .local(let local):
+                    saveBezelFileName(local.id)
+                    closeSheet()
+                case .remote(let remote):
+                    if remote.isDownloaded {
+                        applyRemoteBezel(remote)
+                        closeSheet()
+                    } else {
+                        downloadAndApply(remote)
+                    }
+                }
+            }
+        case FocusKey.toolbarCancel:
+            closeSheet()
+        case FocusKey.toolbarMenu:
+            showControllerActions = true
+            syncFocus(to: FocusKey.actionImport)
+        case FocusKey.actionImport:
+            showControllerActions = false
+            showFilePicker = true
+        case FocusKey.actionClear:
+            clearBezel()
+            closeSheet()
+        case FocusKey.actionDisable:
+            disableBezel()
+            closeSheet()
+        case FocusKey.actionCancel:
+            closeControllerActions()
+        default:
+            if key.hasPrefix("local:") {
+                let id = String(key.dropFirst("local:".count))
+                if filteredLocalBezels.contains(where: { $0.id == id }) {
+                    saveBezelFileName(id)
+                    closeSheet()
+                }
+            } else if key.hasPrefix("remote:") {
+                let id = String(key.dropFirst("remote:".count))
+                guard let entry = filteredRemoteBezels.first(where: { $0.id == id }) else { return }
+                if entry.isDownloaded {
+                    applyRemoteBezel(entry)
+                    closeSheet()
+                } else {
+                    downloadAndApply(entry)
+                }
+            }
+        }
+    }
+
+    private func switchTab(to tab: BezelTab) {
+        withAnimation {
+            activeTab = tab
+        }
+        syncFocus(to: FocusKey.tabs)
+    }
+
+    private func closeControllerActions() {
+        showControllerActions = false
+        syncFocus(to: FocusKey.toolbarMenu)
+    }
+
+    private var controllerActionsOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.35)
+                .ignoresSafeArea()
+                .onTapGesture { closeControllerActions() }
+
+            VStack(spacing: 8) {
+                controllerActionRow(
+                    title: loc.localized("bezel.importCustomBezel"),
+                    icon: "plus",
+                    key: FocusKey.actionImport
+                )
+                controllerActionRow(
+                    title: loc.localized("bezel.clearBezel"),
+                    icon: "trash",
+                    key: FocusKey.actionClear
+                )
+                controllerActionRow(
+                    title: loc.localized("bezel.disableBezels"),
+                    icon: "eye.slash",
+                    key: FocusKey.actionDisable
+                )
+                controllerActionRow(
+                    title: loc.localized("bezel.cancel"),
+                    icon: "xmark",
+                    key: FocusKey.actionCancel
+                )
+            }
+            .padding(16)
+            .frame(width: 300)
+            .background(AppColors.cardBackground(colorScheme))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .shadow(color: .black.opacity(0.25), radius: 20)
+        }
+    }
+
+    private func controllerActionRow(title: String, icon: String, key: String) -> some View {
+        Button {
+            activate(key)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.subheadline)
+                    .foregroundColor(AppColors.brandAccent)
+                Text(title)
+                    .font(.subheadline)
+                    .foregroundColor(AppColors.textPrimary(colorScheme))
+                Spacer()
+            }
+            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(isFocused(key) ? AppColors.brandAccent.opacity(0.15) : AppColors.cardBackgroundSubtle(colorScheme))
+            )
+            .overlay {
+                if isFocused(key) {
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - Selection helpers
     
     // Unified selected entry (either local or remote).
@@ -292,6 +677,13 @@ struct BezelSelectorSheet: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(AppColors.brandAccentSecondary)
+            .overlay {
+                if isFocused(FocusKey.retry) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-3)
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -299,47 +691,79 @@ struct BezelSelectorSheet: View {
     // MARK: - List Views
     
     private var localBezelListView: some View {
-        List(selection: $selectedLocalEntry) {
-            ForEach(filteredLocalBezels) { entry in
-                LocalBezelListRow(entry: entry, isSelected: selectedLocalEntry?.id == entry.id)
-                    .tag(entry)
-                    .onTapGesture {
-                        selectedLocalEntry = entry
-                        selectedRemoteEntry = nil
-                    }
-                    .onDoubleClick {
-                        selectedLocalEntry = entry
-                        selectedRemoteEntry = nil
-                        saveBezelFileName(entry.id)
-                        dismiss()
-                    }
+        ScrollViewReader { proxy in
+            List(selection: $selectedLocalEntry) {
+                ForEach(filteredLocalBezels) { entry in
+                    LocalBezelListRow(entry: entry, isSelected: selectedLocalEntry?.id == entry.id)
+                        .tag(entry)
+                        .id(FocusKey.local(entry.id))
+                        .overlay {
+                            if isFocused(FocusKey.local(entry.id)) {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                            }
+                        }
+                        .onTapGesture {
+                            selectedLocalEntry = entry
+                            selectedRemoteEntry = nil
+                            syncFocus(to: FocusKey.local(entry.id))
+                        }
+                        .onDoubleClick {
+                            selectedLocalEntry = entry
+                            selectedRemoteEntry = nil
+                            saveBezelFileName(entry.id)
+                            closeSheet()
+                        }
+                }
+            }
+            .listStyle(.inset)
+            .onChange(of: focusedKey) { _, key in
+                guard let key, key.hasPrefix("local:") else { return }
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    proxy.scrollTo(key, anchor: .center)
+                }
             }
         }
-        .listStyle(.inset)
     }
     
     private var remoteBezelListView: some View {
-        List(selection: $selectedRemoteEntry) {
-            ForEach(filteredRemoteBezels, id: \.id) { entry in
-                RemoteBezelListRow(entry: entry, isSelected: selectedRemoteEntry?.id == entry.id)
-                    .tag(entry)
-                    .onTapGesture {
-                        selectedRemoteEntry = entry
-                        selectedLocalEntry = nil
-                        // Auto-download bezel when tapped in online tab
-                        if !entry.isDownloaded {
-                            downloadRemoteBezel(entry)
+        ScrollViewReader { proxy in
+            List(selection: $selectedRemoteEntry) {
+                ForEach(filteredRemoteBezels, id: \.id) { entry in
+                    RemoteBezelListRow(entry: entry, isSelected: selectedRemoteEntry?.id == entry.id)
+                        .tag(entry)
+                        .id(FocusKey.remote(entry.id))
+                        .overlay {
+                            if isFocused(FocusKey.remote(entry.id)) {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                            }
                         }
-                    }
-                    .onDoubleClick {
-                        selectedRemoteEntry = entry
-                        selectedLocalEntry = nil
-                        applyRemoteBezel(entry)
-                        dismiss()
-                    }
+                        .onTapGesture {
+                            selectedRemoteEntry = entry
+                            selectedLocalEntry = nil
+                            // Auto-download bezel when tapped in online tab
+                            if !entry.isDownloaded {
+                                downloadRemoteBezel(entry)
+                            }
+                            syncFocus(to: FocusKey.remote(entry.id))
+                        }
+                        .onDoubleClick {
+                            selectedRemoteEntry = entry
+                            selectedLocalEntry = nil
+                            applyRemoteBezel(entry)
+                            closeSheet()
+                        }
+                }
+            }
+            .listStyle(.inset)
+            .onChange(of: focusedKey) { _, key in
+                guard let key, key.hasPrefix("remote:") else { return }
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    proxy.scrollTo(key, anchor: .center)
+                }
             }
         }
-        .listStyle(.inset)
     }
     
     // MARK: - Preview Panel
@@ -424,22 +848,36 @@ struct BezelSelectorSheet: View {
             VStack(spacing: 8) {
                 switch entry {
                 case .local:
-                    Button(action: { saveBezelFileName(entry.id); dismiss() }) {
+                    Button(action: { saveBezelFileName(entry.id); closeSheet() }) {
                         Label(loc.localized("bezel.apply"), systemImage: "checkmark")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(AppColors.brandAccentSecondary)
                     .controlSize(.large)
+                    .overlay {
+                        if isFocused(FocusKey.previewAction) {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-3)
+                        }
+                    }
                 case .remote(let remote):
                     if remote.isDownloaded {
-                        Button(action: { applyRemoteBezel(remote); dismiss() }) {
+                        Button(action: { applyRemoteBezel(remote); closeSheet() }) {
                             Label(loc.localized("bezel.apply"), systemImage: "checkmark")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(AppColors.brandAccentSecondary)
                         .controlSize(.large)
+                        .overlay {
+                            if isFocused(FocusKey.previewAction) {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                                    .padding(-3)
+                            }
+                        }
                     } else {
                         Button(action: { downloadAndApply(remote) }) {
                             if isDownloading {
@@ -453,6 +891,13 @@ struct BezelSelectorSheet: View {
                         .tint(AppColors.brandAccentSecondary)
                         .controlSize(.large)
                         .disabled(isDownloading)
+                        .overlay {
+                            if isFocused(FocusKey.previewAction) {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                                    .padding(-3)
+                            }
+                        }
                     }
                 }
             }
@@ -582,7 +1027,7 @@ struct BezelSelectorSheet: View {
                 // Also refresh local bezels since this one is now local
                 await loadLocalBezels()
                 saveBezelFileName(entry.id)
-                dismiss()
+                closeSheet()
             } catch {
                 errorMessage = error.localizedDescription
             }

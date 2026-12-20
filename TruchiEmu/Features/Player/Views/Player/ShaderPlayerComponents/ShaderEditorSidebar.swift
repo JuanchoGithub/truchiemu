@@ -39,6 +39,36 @@ struct ShaderEditorSidebar: View {
     @State private var showSaveDialog = false
     @State private var savePresetName = ""
 
+    @StateObject private var navContext = GamepadCustomNavContext(priority: 101)
+    @StateObject private var saveDialogContext = GamepadCustomNavContext(priority: 110)
+    @State private var focusedKey: String?
+
+    private enum FocusKey {
+        static let reset = "reset"
+        static let parameters = "parameters"
+        static let clearSearch = "clearSearch"
+        static let adjustBack = "adjustBack"
+        static let adjustClose = "adjustClose"
+        static let statusCancel = "statusCancel"
+        static let statusApply = "statusApply"
+
+        static func category(_ token: String) -> String { "cat:\(token)" }
+        static func group(_ name: String) -> String { "group:\(name)" }
+        static func builtin(_ id: String) -> String { "builtin:\(id)" }
+        static func saved(_ id: UUID) -> String { "saved:\(id.uuidString)" }
+        static func slang(_ path: String) -> String { "slang:\(path)" }
+        static func uniform(_ name: String) -> String { "uniform:\(name)" }
+
+        static func categoryToken(for filter: CategoryFilter) -> String {
+            switch filter {
+            case .all: return "all"
+            case .builtin(let type): return "builtin-\(type.rawValue)"
+            case .saved: return "saved"
+            case .slang: return "slang"
+            }
+        }
+    }
+
     enum CategoryFilter: Hashable {
         case all
         case builtin(ShaderType)
@@ -106,10 +136,26 @@ struct ShaderEditorSidebar: View {
         .onAppear {
             savedPresets = ShaderPresetStorageService.shared.savedPresets
             backfillSelectedReflection()
+            configureNavContext()
         }
         .onReceive(ShaderPresetStorageService.shared.$savedPresets) { presets in
             savedPresets = presets
         }
+        .onReceive(navContext.$focusIndex) { index in
+            let items = focusItems
+            focusedKey = items.indices.contains(index) ? items[index] : nil
+        }
+        .onChange(of: focusItems) { _, items in
+            if items.isEmpty {
+                focusedKey = nil
+            } else if navContext.focusIndex >= items.count {
+                navContext.focusIndex = items.count - 1
+                focusedKey = items[items.count - 1]
+            } else if focusedKey == nil || !items.contains(focusedKey ?? "") {
+                focusedKey = items[min(navContext.focusIndex, items.count - 1)]
+            }
+        }
+        .gamepadNavContext(navContext)
         .sheet(isPresented: $showSaveDialog) {
             VStack(spacing: 16) {
                 Text(loc.localized("shader.saveShaderPreset"))
@@ -122,22 +168,26 @@ struct ShaderEditorSidebar: View {
                     .frame(width: 240)
                 HStack(spacing: 12) {
                     Button(loc.localized("shader.cancel")) { showSaveDialog = false }
+                        .overlay {
+                            if saveDialogContext.focusIndex == 0 {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                                    .padding(-3)
+                            }
+                        }
                     Button(loc.localized("shader.save")) {
-                        let saved = SavedShaderPreset(
-                            name: savePresetName,
-                            basePresetID: settings.shaderPresetID,
-                            uniformValues: settings.uniformValues
-                        )
-                        ShaderPresetStorageService.shared.save(preset: saved)
-                        savedPresets = ShaderPresetStorageService.shared.savedPresets
-                        settings.shaderPresetID = saved.id.uuidString
-                        settings.markApplied()
-                        savePresetName = ""
-                        showSaveDialog = false
+                        savePreset()
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(AppColors.brandAccentSecondary)
                     .disabled(savePresetName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .overlay {
+                        if saveDialogContext.focusIndex == 1 {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-3)
+                        }
+                    }
                 }
             }
             .padding(24)
@@ -146,6 +196,7 @@ struct ShaderEditorSidebar: View {
                 AppColors.windowBackground(colorScheme, tinted: themeManager.tintedSurfacesEnabled)
                     .ignoresSafeArea()
             }
+            .gamepadNavContext(saveDialogContext)
         }
     }
 
@@ -177,17 +228,16 @@ struct ShaderEditorSidebar: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .overlay {
+                if isFocused(FocusKey.statusCancel) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-3)
+                }
+            }
 
             Button {
-                if paramsChanged {
-                    savePresetName = "\(shaderName) Custom"
-                    showSaveDialog = true
-                } else if shaderChanged {
-                    onApply(settings.shaderPresetID, settings.uniformValues)
-                    settings.markApplied()
-                } else {
-                    applyAndSave()
-                }
+                performStatusApply()
             } label: {
                 Label(
                     paramsChanged ? loc.localized("shader.saveAs") :
@@ -202,6 +252,13 @@ struct ShaderEditorSidebar: View {
             .controlSize(.small)
             .tint(AppColors.brandAccentSecondary)
             .disabled(!hasChanges)
+            .overlay {
+                if isFocused(FocusKey.statusApply) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-3)
+                }
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -213,13 +270,65 @@ struct ShaderEditorSidebar: View {
         settings.markApplied()
     }
 
+    private func performStatusApply() {
+        let shaderChanged = settings.shaderPresetID != settings.originalPresetID
+        let paramsChanged = uniformsDifferFromDefaults
+        if paramsChanged {
+            savePresetName = "\(shaderName) Custom"
+            presentSaveDialog()
+        } else if shaderChanged {
+            onApply(settings.shaderPresetID, settings.uniformValues)
+            settings.markApplied()
+        } else {
+            applyAndSave()
+        }
+    }
+
+    private func savePreset() {
+        let name = savePresetName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        let saved = SavedShaderPreset(
+            name: name,
+            basePresetID: settings.shaderPresetID,
+            uniformValues: settings.uniformValues
+        )
+        ShaderPresetStorageService.shared.save(preset: saved)
+        savedPresets = ShaderPresetStorageService.shared.savedPresets
+        settings.shaderPresetID = saved.id.uuidString
+        settings.markApplied()
+        savePresetName = ""
+        showSaveDialog = false
+    }
+
+    private func presentSaveDialog() {
+        saveDialogContext.focusIndex = 1
+        saveDialogContext.onDismiss = { showSaveDialog = false }
+        saveDialogContext.onAction = { action, index in
+            switch action {
+            case .navigateLeft, .navigateRight:
+                saveDialogContext.focusIndex = index == 0 ? 1 : 0
+                return true
+            case .select:
+                if index == 0 {
+                    showSaveDialog = false
+                } else {
+                    savePreset()
+                }
+                return true
+            default:
+                return false
+            }
+        }
+        showSaveDialog = true
+    }
+
     // MARK: - Step 2: Adjust parameters
 
     private var adjustView: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Button(action: {
-                    withAnimation(.easeInOut(duration: 0.2)) { step = .pick }
+                    returnToPicker()
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.backward")
@@ -232,6 +341,13 @@ struct ShaderEditorSidebar: View {
                     .padding(.horizontal, 4)
                 }
                 .buttonStyle(.plain)
+                .overlay {
+                    if isFocused(FocusKey.adjustBack) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-3)
+                    }
+                }
 
                 Spacer()
 
@@ -240,6 +356,13 @@ struct ShaderEditorSidebar: View {
                         .font(.caption.weight(.bold))
                 }
                 .buttonStyle(.plain)
+                .overlay {
+                    if isFocused(FocusKey.adjustClose) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-3)
+                    }
+                }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -270,7 +393,8 @@ struct ShaderEditorSidebar: View {
                         uniformValues: $settings.uniformValues,
                         onUpdate: { name, value in
                             applyUniformLive(name, value)
-                        }
+                        },
+                        focusedUniform: focusedUniformName
                     )
                     .padding(.horizontal, 8)
                     .padding(.vertical, 8)
@@ -311,11 +435,7 @@ struct ShaderEditorSidebar: View {
                     }
                     Spacer()
                     Button {
-                        if !settings.shaderPresetID.isEmpty {
-                            ShaderManager.shared.resetToDefault()
-                            settings.shaderPresetID = ShaderPreset.defaultPreset.id
-                            settings.uniformValues.removeAll()
-                        }
+                        performReset()
                     } label: {
                         Image(systemName: "arrow.counterclockwise")
                     }
@@ -323,6 +443,13 @@ struct ShaderEditorSidebar: View {
                     .controlSize(.small)
                     .help(loc.localized("shader.reset"))
                     .disabled(settings.shaderPresetID.isEmpty || settings.shaderPresetID == ShaderPreset.defaultPreset.id)
+                    .overlay {
+                        if isFocused(FocusKey.reset) {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-3)
+                        }
+                    }
                 }
 
                 Button(action: advanceToAdjust) {
@@ -334,6 +461,13 @@ struct ShaderEditorSidebar: View {
                 .controlSize(.small)
                 .tint(AppColors.brandAccentSecondary)
                 .disabled(settings.shaderPresetID.isEmpty)
+                .overlay {
+                    if isFocused(FocusKey.parameters) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-3)
+                    }
+                }
             }
             .padding(8)
 
@@ -375,6 +509,9 @@ struct ShaderEditorSidebar: View {
                             withAnimation(nil) { proxy.scrollTo(id, anchor: .center) }
                         }
                     }
+                    .onChange(of: focusedKey) { _, _ in
+                        scrollToFocused(proxy)
+                    }
                 }
             }
         }
@@ -392,6 +529,13 @@ struct ShaderEditorSidebar: View {
                     searchText = ""
                 }
                 .buttonStyle(.plain)
+                .overlay {
+                    if isFocused(FocusKey.clearSearch) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
         }
         .padding(6)
@@ -404,15 +548,15 @@ struct ShaderEditorSidebar: View {
     private var categoryTabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                categoryChip(title: loc.localized("shader.all"), filter: .all, isActive: selectedCategory == .all)
+                categoryChip(title: loc.localized("shader.all"), filter: .all, isActive: selectedCategory == .all, isFocused: isFocused(FocusKey.category(FocusKey.categoryToken(for: .all))))
                 ForEach(ShaderType.allCases, id: \.self) { type in
                     if !builtinPresets(for: type).isEmpty {
-                        categoryChip(title: type.displayName, filter: .builtin(type), isActive: selectedCategory == .builtin(type))
+                        categoryChip(title: type.displayName, filter: .builtin(type), isActive: selectedCategory == .builtin(type), isFocused: isFocused(FocusKey.category(FocusKey.categoryToken(for: .builtin(type)))))
                     }
                 }
-                categoryChip(title: loc.localized("shader.saved"), filter: .saved, isActive: selectedCategory == .saved)
+                categoryChip(title: loc.localized("shader.saved"), filter: .saved, isActive: selectedCategory == .saved, isFocused: isFocused(FocusKey.category(FocusKey.categoryToken(for: .saved))))
                 if !slangDiscovery.presets.isEmpty {
-                    categoryChip(title: "Slang", filter: .slang, isActive: selectedCategory == .slang)
+                    categoryChip(title: "Slang", filter: .slang, isActive: selectedCategory == .slang, isFocused: isFocused(FocusKey.category(FocusKey.categoryToken(for: .slang))))
                 }
             }
             .padding(.horizontal, 8)
@@ -420,7 +564,7 @@ struct ShaderEditorSidebar: View {
         }
     }
 
-    private func categoryChip(title: String, filter: CategoryFilter, isActive: Bool) -> some View {
+    private func categoryChip(title: String, filter: CategoryFilter, isActive: Bool, isFocused: Bool = false) -> some View {
         Button {
             withAnimation { selectedCategory = filter }
         } label: {
@@ -433,6 +577,13 @@ struct ShaderEditorSidebar: View {
                 .cornerRadius(12)
         }
         .buttonStyle(.plain)
+        .overlay {
+            if isFocused {
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                    .padding(-2)
+            }
+        }
     }
 
     private var allRows: some View {
@@ -554,6 +705,15 @@ struct ShaderEditorSidebar: View {
         }
         .buttonStyle(.plain)
         .foregroundColor(AppColors.textPrimary(colorScheme))
+        .id(FocusKey.group(group))
+        .overlay {
+            if isFocused(FocusKey.group(group)) {
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(AppColors.brandAccent, lineWidth: 2)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
+            }
+        }
     }
 
     private func groupDisplayName(_ group: String) -> String {
@@ -578,6 +738,12 @@ struct ShaderEditorSidebar: View {
             ) {
                 selectBuiltin(preset)
             }
+            .overlay {
+                if isFocused(FocusKey.builtin(preset.id)) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                }
+            }
             Divider()
                 .padding(.leading, 40)
                 .opacity(0.5)
@@ -597,6 +763,12 @@ struct ShaderEditorSidebar: View {
                     savedPresets = ShaderPresetStorageService.shared.savedPresets
                 }
             )
+            .overlay {
+                if isFocused(FocusKey.saved(preset.id)) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                }
+            }
             Divider()
                 .padding(.leading, 40)
                 .opacity(0.5)
@@ -643,6 +815,12 @@ struct ShaderEditorSidebar: View {
             .contentShape(Rectangle())
             .help(preset.rawFileName)
             .onTapGesture { selectSlang(preset) }
+            .overlay {
+                if isFocused(FocusKey.slang(preset.path.path)) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                }
+            }
 
             Divider()
                 .padding(.leading, 40)
@@ -742,6 +920,27 @@ struct ShaderEditorSidebar: View {
 
     private func advanceToAdjust() {
         withAnimation(.easeInOut(duration: 0.2)) { step = .adjust }
+        if let firstUniform = activeUniforms.first(where: { !$0.disabled }) {
+            syncFocus(to: FocusKey.uniform(firstUniform.name))
+        } else {
+            syncFocus(to: FocusKey.adjustBack)
+        }
+    }
+
+    private func returnToPicker() {
+        withAnimation(.easeInOut(duration: 0.2)) { step = .pick }
+        if focusItems.contains(FocusKey.parameters) {
+            syncFocus(to: FocusKey.parameters)
+        } else {
+            syncFocus(to: focusItems.first)
+        }
+    }
+
+    private func performReset() {
+        guard !settings.shaderPresetID.isEmpty else { return }
+        ShaderManager.shared.resetToDefault()
+        settings.shaderPresetID = ShaderPreset.defaultPreset.id
+        settings.uniformValues.removeAll()
     }
 
     private func applyUniformLive(_ name: String, _ value: Float) {
@@ -788,6 +987,316 @@ struct ShaderEditorSidebar: View {
         guard isSlangPresetSelected else { return nil }
         return SlangPresetDiscoveryService.shared.presets
             .first { $0.path.path == settings.shaderPresetID }?.group
+    }
+
+    // MARK: - Gamepad navigation
+
+    private var statusHasChanges: Bool {
+        settings.shaderPresetID != settings.originalPresetID || uniformsDifferFromDefaults
+    }
+
+    private var categoryFilters: [CategoryFilter] {
+        var filters: [CategoryFilter] = [.all]
+        for type in ShaderType.allCases where !builtinPresets(for: type).isEmpty {
+            filters.append(.builtin(type))
+        }
+        filters.append(.saved)
+        if !slangDiscovery.presets.isEmpty {
+            filters.append(.slang)
+        }
+        return filters
+    }
+
+    private var focusItems: [String] {
+        if step == .adjust {
+            var items: [String] = [FocusKey.adjustBack, FocusKey.adjustClose]
+            items += activeUniforms.filter { !$0.disabled }.map { FocusKey.uniform($0.name) }
+            items.append(FocusKey.statusCancel)
+            if statusHasChanges { items.append(FocusKey.statusApply) }
+            return items
+        }
+
+        var items: [String] = []
+        let canReset = !settings.shaderPresetID.isEmpty
+            && settings.shaderPresetID != ShaderPreset.defaultPreset.id
+        if canReset { items.append(FocusKey.reset) }
+        if !settings.shaderPresetID.isEmpty { items.append(FocusKey.parameters) }
+        items += categoryFilters.map { FocusKey.category(FocusKey.categoryToken(for: $0)) }
+        if !searchText.isEmpty { items.append(FocusKey.clearSearch) }
+
+        switch selectedCategory {
+        case .saved:
+            items += visibleSavedPresets.map { FocusKey.saved($0.id) }
+        case .builtin:
+            items += visibleBuiltinPresets.map { FocusKey.builtin($0.id) }
+        case .slang:
+            if searchText.isEmpty {
+                let curated = slangDiscovery.curatedPresets
+                if !curated.isEmpty {
+                    items.append(FocusKey.group("curated"))
+                    if expandedSlangGroups.contains("curated") {
+                        items += curated.map { FocusKey.slang($0.path.path) }
+                    }
+                }
+                for section in slangDiscovery.presetsByGroup()
+                where !curated.contains(where: { $0.group == section.group }) {
+                    items.append(FocusKey.group(section.group))
+                    if expandedSlangGroups.contains(section.group) {
+                        items += section.presets.map { FocusKey.slang($0.path.path) }
+                    }
+                }
+            } else {
+                items += visibleSlangPresets.map { FocusKey.slang($0.path.path) }
+            }
+        case .all:
+            items += visibleSavedPresets.map { FocusKey.saved($0.id) }
+            items += visibleBuiltinPresets.map { FocusKey.builtin($0.id) }
+            items += visibleSlangPresets.map { FocusKey.slang($0.path.path) }
+        }
+
+        items.append(FocusKey.statusCancel)
+        if statusHasChanges { items.append(FocusKey.statusApply) }
+        return items
+    }
+
+    private var focusedUniformName: String? {
+        guard let key = focusedKey, key.hasPrefix("uniform:") else { return nil }
+        return String(key.dropFirst("uniform:".count))
+    }
+
+    private func isFocused(_ key: String) -> Bool {
+        focusedKey == key
+    }
+
+    private func configureNavContext() {
+        navContext.onAction = { action, index in
+            handleNavAction(action, index: index)
+        }
+        navContext.onDismiss = { requestDismiss() }
+        if focusedKey == nil {
+            syncFocus(to: focusItems.first)
+        }
+    }
+
+    private func syncFocus(to key: String?) {
+        let items = focusItems
+        guard !items.isEmpty else {
+            focusedKey = nil
+            return
+        }
+        let index = key.flatMap { items.firstIndex(of: $0) } ?? 0
+        navContext.focusIndex = index
+        focusedKey = items[index]
+    }
+
+    private func moveFocus(by delta: Int, items: [String]) {
+        guard !items.isEmpty else { return }
+        let next = min(max(navContext.focusIndex + delta, 0), items.count - 1)
+        if next == navContext.focusIndex {
+            focusedKey = items[next]
+        } else {
+            navContext.focusIndex = next
+        }
+    }
+
+    private func handleNavAction(_ action: GamepadNavAction, index: Int) -> Bool {
+        let items = focusItems
+        guard items.indices.contains(index) else {
+            syncFocus(to: items.first)
+            return true
+        }
+        let key = items[index]
+        switch action {
+        case .navigateUp:
+            moveFocus(by: -1, items: items)
+            return true
+        case .navigateDown:
+            moveFocus(by: 1, items: items)
+            return true
+        case .navigateLeft:
+            handleHorizontal(delta: -1, key: key)
+            return true
+        case .navigateRight:
+            handleHorizontal(delta: 1, key: key)
+            return true
+        case .select:
+            activate(key)
+            return true
+        case .cancel:
+            if step == .adjust {
+                returnToPicker()
+            } else {
+                requestDismiss()
+            }
+            return true
+        case .focusSearch:
+            if !searchText.isEmpty { searchText = "" }
+            return true
+        case .scrollUp:
+            moveFocus(by: -3, items: items)
+            return true
+        case .scrollDown:
+            moveFocus(by: 3, items: items)
+            return true
+        case .pageUp:
+            moveFocus(by: -8, items: items)
+            return true
+        case .pageDown:
+            moveFocus(by: 8, items: items)
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func handleHorizontal(delta: Int, key: String) {
+        if key.hasPrefix("cat:") {
+            let categories = categoryFilters
+            guard !categories.isEmpty,
+                  let current = categories.firstIndex(where: {
+                      FocusKey.category(FocusKey.categoryToken(for: $0)) == key
+                  }) else { return }
+            let next = (current + delta + categories.count) % categories.count
+            withAnimation { selectedCategory = categories[next] }
+            syncFocus(to: FocusKey.category(FocusKey.categoryToken(for: categories[next])))
+            return
+        }
+        if key.hasPrefix("uniform:") {
+            adjustUniform(String(key.dropFirst("uniform:".count)), delta: delta)
+            return
+        }
+        if key == FocusKey.statusCancel || key == FocusKey.statusApply {
+            if statusHasChanges {
+                navContext.focusIndex = key == FocusKey.statusCancel
+                    ? (focusItems.firstIndex(of: FocusKey.statusApply) ?? navContext.focusIndex)
+                    : (focusItems.firstIndex(of: FocusKey.statusCancel) ?? navContext.focusIndex)
+                focusedKey = focusItems[navContext.focusIndex]
+            }
+        }
+    }
+
+    private func activate(_ key: String) {
+        if key == FocusKey.reset {
+            performReset()
+        } else if key == FocusKey.parameters {
+            advanceToAdjust()
+        } else if key.hasPrefix("cat:") {
+            if let filter = categoryFilters.first(where: {
+                FocusKey.category(FocusKey.categoryToken(for: $0)) == key
+            }) {
+                withAnimation { selectedCategory = filter }
+            }
+        } else if key == FocusKey.clearSearch {
+            searchText = ""
+        } else if key.hasPrefix("group:") {
+            let group = String(key.dropFirst("group:".count))
+            withAnimation(.easeInOut(duration: 0.15)) {
+                if expandedSlangGroups.contains(group) {
+                    expandedSlangGroups.remove(group)
+                } else {
+                    expandedSlangGroups.insert(group)
+                }
+            }
+        } else if key.hasPrefix("builtin:") {
+            let id = String(key.dropFirst("builtin:".count))
+            if let preset = ShaderPreset.allPresets.first(where: { $0.id == id }) {
+                selectBuiltin(preset)
+            }
+        } else if key.hasPrefix("saved:") {
+            let raw = String(key.dropFirst("saved:".count))
+            if let uuid = UUID(uuidString: raw),
+               let preset = savedPresets.first(where: { $0.id == uuid }) {
+                selectSaved(preset)
+            }
+        } else if key.hasPrefix("slang:") {
+            let path = String(key.dropFirst("slang:".count))
+            if let preset = SlangPresetDiscoveryService.shared.presets.first(where: { $0.path.path == path }) {
+                selectSlang(preset)
+            }
+        } else if key == FocusKey.adjustBack {
+            returnToPicker()
+        } else if key == FocusKey.adjustClose {
+            requestDismiss()
+        } else if key.hasPrefix("uniform:") {
+            activateUniform(String(key.dropFirst("uniform:".count)))
+        } else if key == FocusKey.statusCancel {
+            requestDismiss()
+        } else if key == FocusKey.statusApply {
+            performStatusApply()
+        }
+    }
+
+    private func activateUniform(_ name: String) {
+        guard let uniform = activeUniforms.first(where: { $0.name == name }), !uniform.disabled else { return }
+        let current = settings.uniformValues[name] ?? uniform.defaultValue ?? 0
+        if uniform.type == .toggle {
+            let value: Float = current > 0.5 ? 0 : 1
+            settings.uniformValues[name] = value
+            applyUniformLive(name, value)
+        } else if uniform.type == .dropdown {
+            adjustUniform(name, delta: 1)
+        }
+    }
+
+    private func adjustUniform(_ name: String, delta: Int) {
+        guard let uniform = activeUniforms.first(where: { $0.name == name }), !uniform.disabled else { return }
+        let current = settings.uniformValues[name] ?? uniform.defaultValue ?? 0
+        if uniform.type == .toggle {
+            let value: Float = delta > 0 ? 1 : 0
+            settings.uniformValues[name] = value
+            applyUniformLive(name, value)
+            return
+        }
+        if uniform.type == .dropdown {
+            let options = uniform.options ?? []
+            guard !options.isEmpty else { return }
+            let currentIndex = options.firstIndex(where: { abs($0.value - current) < 0.0001 }) ?? 0
+            let nextIndex = (currentIndex + delta + options.count) % options.count
+            let value = options[nextIndex].value
+            settings.uniformValues[name] = value
+            applyUniformLive(name, value)
+            return
+        }
+        let range = uniform.maxValue - uniform.minValue
+        guard range > 0 else { return }
+        var value = current + Float(delta) * controllerStep(for: uniform, current: current, range: range)
+        if uniform.stepMode == .integerAboveOne {
+            value = value >= 1.0 ? value.rounded() : (value * 10).rounded() / 10
+        } else {
+            let safeStep = uniform.step > 0 ? uniform.step : range / 100
+            value = (value / safeStep).rounded() * safeStep
+        }
+        value = min(max(value, uniform.minValue), uniform.maxValue)
+        settings.uniformValues[name] = value
+        applyUniformLive(name, value)
+    }
+
+    private func controllerStep(for uniform: ShaderUniform, current: Float, range: Float) -> Float {
+        if uniform.stepMode == .integerAboveOne {
+            return current >= 1.0 ? 1.0 : 0.1
+        }
+        let safeStep = uniform.step > 0 ? uniform.step : range / 100
+        return max(safeStep, range / 100)
+    }
+
+    private func scrollToFocused(_ proxy: ScrollViewProxy) {
+        guard let key = focusedKey else { return }
+        let id: String?
+        if key.hasPrefix("group:") {
+            id = key
+        } else if key.hasPrefix("builtin:") {
+            id = String(key.dropFirst("builtin:".count))
+        } else if key.hasPrefix("saved:") {
+            id = String(key.dropFirst("saved:".count))
+        } else if key.hasPrefix("slang:") {
+            id = String(key.dropFirst("slang:".count))
+        } else {
+            id = nil
+        }
+        guard let id else { return }
+        withAnimation(.easeInOut(duration: 0.15)) {
+            proxy.scrollTo(id, anchor: .center)
+        }
     }
 
     // MARK: - Filtering

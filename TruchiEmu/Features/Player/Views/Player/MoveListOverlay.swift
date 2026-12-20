@@ -15,6 +15,27 @@ struct MoveListOverlay: View {
         height: AppSettings.getDouble("moveListPanelOffsetY")
     )
 
+    @StateObject private var navContext = GamepadCustomNavContext(priority: 105)
+    @State private var focusedKey: String?
+
+    private enum FocusKey {
+        static let buttonDisplay = "buttonDisplay"
+        static let moveBack = "moveBack"
+        static let moveClose = "moveClose"
+        static let selectedCharacter = "selectedCharacter"
+        static let cancel = "cancel"
+
+        static func character(_ id: String) -> String { "character:\(id)" }
+        static func set(_ id: String) -> String { "set:\(id)" }
+        static func section(_ characterID: String, _ section: String) -> String {
+            "section:\(characterID):\(section)"
+        }
+        static func enableAll(_ id: String) -> String { "enableAll:\(id)" }
+        static func disableAll(_ id: String) -> String { "disableAll:\(id)" }
+        static func saveAndSelect(_ id: String) -> String { "saveAndSelect:\(id)" }
+        static func move(_ index: Int) -> String { "move:\(index)" }
+    }
+
     /// The live input strip renders 30% smaller than the move rows so it
     /// stays narrow when a long motion is on screen.
     private static let inputStripScale: CGFloat = 0.7
@@ -35,6 +56,222 @@ struct MoveListOverlay: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            configureNavContext()
+        }
+        .onReceive(navContext.$focusIndex) { index in
+            let items = focusItems
+            focusedKey = items.indices.contains(index) ? items[index] : nil
+        }
+        .onChange(of: focusItems) { _, items in
+            if items.isEmpty {
+                focusedKey = nil
+            } else if navContext.focusIndex >= items.count {
+                navContext.focusIndex = items.count - 1
+                focusedKey = items[items.count - 1]
+            } else if focusedKey == nil || !items.contains(focusedKey ?? "") {
+                focusedKey = items[min(navContext.focusIndex, items.count - 1)]
+            }
+        }
+        .gamepadNavContext(navContext)
+    }
+
+    // MARK: - Gamepad navigation
+
+    private func isFocused(_ key: String) -> Bool {
+        focusedKey == key
+    }
+
+    private var focusItems: [String] {
+        var items: [String] = []
+
+        if viewModel.needsCharacterSelection {
+            for character in viewModel.characters {
+                items.append(FocusKey.character(character.id))
+                items.append(FocusKey.set(character.id))
+                if viewModel.expandedCharacterId == character.id {
+                    for section in viewModel.sectionsForCharacter(character) {
+                        items.append(FocusKey.section(character.id, section))
+                    }
+                    items.append(FocusKey.enableAll(character.id))
+                    items.append(FocusKey.disableAll(character.id))
+                    items.append(FocusKey.saveAndSelect(character.id))
+                }
+            }
+            if viewModel.enabledCharacterName != nil {
+                items.append(FocusKey.buttonDisplay)
+            }
+            items.append(FocusKey.cancel)
+        } else if viewModel.isOverlayVisible {
+            items.append(FocusKey.moveBack)
+            items.append(FocusKey.moveClose)
+            if viewModel.selectedCharacterName != nil,
+               viewModel.characters.contains(where: { $0.name == viewModel.selectedCharacterName }) {
+                items.append(FocusKey.selectedCharacter)
+            }
+            items += (0..<viewModel.filteredMoves.count).map { FocusKey.move($0) }
+        }
+
+        return items
+    }
+
+    private func configureNavContext() {
+        navContext.onAction = { action, index in
+            handleNavAction(action, index: index)
+        }
+        navContext.onDismiss = {
+            windowController.toggleMoveListOverlay()
+        }
+        if focusedKey == nil {
+            syncFocus(to: focusItems.first)
+        }
+    }
+
+    private func syncFocus(to key: String?) {
+        let items = focusItems
+        guard !items.isEmpty else {
+            focusedKey = nil
+            return
+        }
+        let index = key.flatMap { items.firstIndex(of: $0) } ?? 0
+        navContext.focusIndex = index
+        focusedKey = items[index]
+    }
+
+    private func handleNavAction(_ action: GamepadNavAction, index: Int) -> Bool {
+        let items = focusItems
+        guard items.indices.contains(index) else {
+            syncFocus(to: items.first)
+            return true
+        }
+        let key = items[index]
+        switch action {
+        case .navigateUp:
+            moveFocus(by: -1, items: items)
+            return true
+        case .navigateDown:
+            moveFocus(by: 1, items: items)
+            return true
+        case .navigateLeft:
+            if key == FocusKey.buttonDisplay {
+                cycleButtonDisplay(by: -1)
+            }
+            return true
+        case .navigateRight:
+            if key == FocusKey.buttonDisplay {
+                cycleButtonDisplay(by: 1)
+            }
+            return true
+        case .select:
+            activate(key)
+            return true
+        case .cancel:
+            if !viewModel.needsCharacterSelection {
+                viewModel.showCharacterSelection()
+                syncFocus(to: focusItems.first)
+            } else {
+                windowController.toggleMoveListOverlay()
+            }
+            return true
+        case .focusSearch:
+            return true
+        case .scrollUp:
+            moveFocus(by: -3, items: items)
+            return true
+        case .scrollDown:
+            moveFocus(by: 3, items: items)
+            return true
+        case .pageUp:
+            moveFocus(by: -8, items: items)
+            return true
+        case .pageDown:
+            moveFocus(by: 8, items: items)
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func moveFocus(by delta: Int, items: [String]) {
+        guard !items.isEmpty else { return }
+        let next = min(max(navContext.focusIndex + delta, 0), items.count - 1)
+        if next == navContext.focusIndex {
+            focusedKey = items[next]
+        } else {
+            navContext.focusIndex = next
+        }
+    }
+
+    private func activate(_ key: String) {
+        if key == FocusKey.buttonDisplay {
+            cycleButtonDisplay(by: 1)
+        } else if key == FocusKey.moveBack {
+            goBackToCharacterSelection()
+        } else if key == FocusKey.moveClose {
+            windowController.toggleMoveListOverlay()
+        } else if key == FocusKey.selectedCharacter {
+            windowController.deselectCurrentCharacter()
+        } else if key == FocusKey.cancel {
+            windowController.toggleMoveListOverlay()
+        } else if key.hasPrefix("character:") {
+            let id = String(key.dropFirst("character:".count))
+            if let character = viewModel.characters.first(where: { $0.id == id }) {
+                viewModel.toggleCharacter(character)
+                syncFocus(to: key)
+            }
+        } else if key.hasPrefix("set:") {
+            let id = String(key.dropFirst("set:".count))
+            if let character = viewModel.characters.first(where: { $0.id == id }) {
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    viewModel.toggleExpandCharacter(character)
+                }
+                syncFocus(to: key)
+            }
+        } else if key.hasPrefix("section:") {
+            let rest = String(key.dropFirst("section:".count))
+            guard let separatorIndex = rest.firstIndex(of: ":") else { return }
+            let characterID = String(rest[..<separatorIndex])
+            let section = String(rest[rest.index(after: separatorIndex)...])
+            guard let character = viewModel.characters.first(where: { $0.id == characterID }) else { return }
+            viewModel.toggleSection(characterName: character.name, section: section)
+        } else if key.hasPrefix("enableAll:") {
+            let id = String(key.dropFirst("enableAll:".count))
+            if let character = viewModel.characters.first(where: { $0.id == id }) {
+                viewModel.enableAllSections(
+                    characterName: character.name,
+                    sections: viewModel.sectionsForCharacter(character)
+                )
+            }
+        } else if key.hasPrefix("disableAll:") {
+            let id = String(key.dropFirst("disableAll:".count))
+            if let character = viewModel.characters.first(where: { $0.id == id }) {
+                viewModel.disableAllSections(
+                    characterName: character.name,
+                    sections: viewModel.sectionsForCharacter(character)
+                )
+            }
+        } else if key.hasPrefix("saveAndSelect:") {
+            let id = String(key.dropFirst("saveAndSelect:".count))
+            if let character = viewModel.characters.first(where: { $0.id == id }) {
+                windowController.confirmAndShowOverlay(character: character)
+                syncFocus(to: FocusKey.moveBack)
+            }
+        }
+    }
+
+    private func goBackToCharacterSelection() {
+        viewModel.showCharacterSelection()
+        syncFocus(to: focusItems.first)
+    }
+
+    private func cycleButtonDisplay(by delta: Int) {
+        let modes = ButtonDisplayMode.allCases
+        guard !modes.isEmpty else { return }
+        let currentIndex = modes.firstIndex(of: viewModel.buttonDisplayMode) ?? 0
+        let nextIndex = (currentIndex + delta + modes.count) % modes.count
+        let mode = modes[nextIndex]
+        AppSettings.set(ButtonDisplayMode.settingsKey, value: mode.rawValue)
+        viewModel.refreshButtonKeyLabels()
     }
 
     private var characterSelectionPanel: some View {
@@ -49,10 +286,18 @@ struct MoveListOverlay: View {
 
                     Divider()
 
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            ForEach(viewModel.characters) { character in
-                                characterRow(character)
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                ForEach(viewModel.characters) { character in
+                                    characterRow(character)
+                                }
+                            }
+                        }
+                        .onChange(of: focusedKey) { _, key in
+                            guard let key, key.hasPrefix("character:") else { return }
+                            withAnimation(.easeInOut(duration: 0.15)) {
+                                proxy.scrollTo(key, anchor: .center)
                             }
                         }
                     }
@@ -89,6 +334,13 @@ struct MoveListOverlay: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .overlay {
+                    if isFocused(FocusKey.cancel) {
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -140,6 +392,13 @@ struct MoveListOverlay: View {
             .controlSize(.small)
             .tint(AppColors.brandAccent)
             .fixedSize()
+            .overlay {
+                if isFocused(FocusKey.buttonDisplay) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
@@ -188,6 +447,13 @@ struct MoveListOverlay: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .overlay {
+                    if isFocused(FocusKey.set(character.id)) {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -198,6 +464,13 @@ struct MoveListOverlay: View {
             .contentShape(Rectangle())
             .onTapGesture {
                 viewModel.toggleCharacter(character)
+                syncFocus(to: FocusKey.character(character.id))
+            }
+            .overlay {
+                if isFocused(FocusKey.character(character.id)) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                }
             }
 
             if isExpanded {
@@ -230,6 +503,13 @@ struct MoveListOverlay: View {
                     .toggleStyle(.switch)
                     .controlSize(.mini)
                     .tint(AppColors.brandAccent)
+                    .overlay {
+                        if isFocused(FocusKey.section(character.id, section)) {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-2)
+                        }
+                    }
 
                     Spacer()
                 }
@@ -252,6 +532,13 @@ struct MoveListOverlay: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .overlay {
+                    if isFocused(FocusKey.enableAll(character.id)) {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
 
                 Button(action: {
                     viewModel.disableAllSections(characterName: character.name, sections: sections)
@@ -267,6 +554,13 @@ struct MoveListOverlay: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .overlay {
+                    if isFocused(FocusKey.disableAll(character.id)) {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
 
                 Spacer()
 
@@ -284,6 +578,13 @@ Text(loc.localized("movelist.saveAndSelect"))
                     )
                 }
                 .buttonStyle(.plain)
+                .overlay {
+                    if isFocused(FocusKey.saveAndSelect(character.id)) {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(AppColors.brandAccent, lineWidth: 2)
+                            .padding(-2)
+                    }
+                }
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 4)
@@ -409,8 +710,16 @@ Text(loc.localized("movelist.saveAndSelect"))
 
             facingNotice
 
-            ScrollView {
-                moveListSection
+            ScrollViewReader { proxy in
+                ScrollView {
+                    moveListSection
+                }
+                .onChange(of: focusedKey) { _, key in
+                    guard let key, key.hasPrefix("move:") else { return }
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        proxy.scrollTo(key, anchor: .center)
+                    }
+                }
             }
 
             inputSequenceSection
@@ -464,6 +773,13 @@ Text(loc.localized("movelist.saveAndSelect"))
             }
             .buttonStyle(.plain)
             .help(loc.localized("movelist.backToCharacters"))
+            .overlay {
+                if isFocused(FocusKey.moveBack) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
 
             Button(action: {
                 windowController.toggleMoveListOverlay()
@@ -473,6 +789,13 @@ Text(loc.localized("movelist.saveAndSelect"))
                     .foregroundColor(.white.opacity(0.5))
             }
             .buttonStyle(.plain)
+            .overlay {
+                if isFocused(FocusKey.moveClose) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(AppColors.brandAccent, lineWidth: 2)
+                        .padding(-2)
+                }
+            }
 
             if let charName = viewModel.selectedCharacterName, viewModel.characters.first(where: { $0.name == charName }) != nil {
                 Text(charName)
@@ -480,6 +803,13 @@ Text(loc.localized("movelist.saveAndSelect"))
                     .fontWeight(.medium)
                     .foregroundColor(AppColors.brandAccent)
                     .lineLimit(1)
+                    .padding(3)
+                    .overlay {
+                        if isFocused(FocusKey.selectedCharacter) {
+                            RoundedRectangle(cornerRadius: 4)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                        }
+                    }
                     .onTapGesture {
                         windowController.deselectCurrentCharacter()
                     }
@@ -542,12 +872,14 @@ Text(loc.localized("movelist.saveAndSelect"))
 
     private var moveListSection: some View {
         VStack(alignment: .leading, spacing: 3) {
-            ForEach(Array(viewModel.filteredMoves.enumerated()), id: \.offset) { _, move in
+            ForEach(Array(viewModel.filteredMoves.enumerated()), id: \.offset) { index, move in
                 MoveEntryRow(
                     move: move,
                     isMatched: viewModel.matchedMoveName == move.name,
-                    showMoveNames: viewModel.showMoveNames
+                    showMoveNames: viewModel.showMoveNames,
+                    isFocused: isFocused(FocusKey.move(index))
                 )
+                .id(FocusKey.move(index))
             }
 
             if viewModel.filteredMoves.isEmpty {
@@ -614,6 +946,7 @@ struct MoveEntryRow: View {
     let move: ResolvedMove
     let isMatched: Bool
     let showMoveNames: Bool
+    var isFocused: Bool = false
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -663,8 +996,8 @@ struct MoveEntryRow: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
                         .stroke(
-                            isMatched ? AppColors.brandAccent.opacity(0.6) : .clear,
-                            lineWidth: 1
+                            isFocused ? AppColors.brandAccent : (isMatched ? AppColors.brandAccent.opacity(0.6) : .clear),
+                            lineWidth: isFocused ? 2 : 1
                         )
                 )
         )

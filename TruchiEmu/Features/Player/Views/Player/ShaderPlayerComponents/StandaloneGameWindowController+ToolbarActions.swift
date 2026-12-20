@@ -73,14 +73,19 @@ extension StandaloneGameWindowController {
                 self?.runner?.toggleSlowMotion()
             }
         case .cheats:
+            if source == .gamepad { exitGamepadToolbarModeForOverlay() }
             showCheatManager(gamepad: source == .gamepad)
         case .training:
+            if source == .gamepad { exitGamepadToolbarModeForOverlay() }
             toggleTrainingModeOverlay()
         case .guide:
+            if source == .gamepad { exitGamepadToolbarModeForOverlay() }
             toggleGuideSidebar()
         case .shader:
+            if source == .gamepad { exitGamepadToolbarModeForOverlay() }
             openShaderEditorForRunningGame()
         case .bezel:
+            if source == .gamepad { exitGamepadToolbarModeForOverlay() }
             presentBezelSelectorForRunningGame()
         case .fullscreen:
             toggleFullscreen()

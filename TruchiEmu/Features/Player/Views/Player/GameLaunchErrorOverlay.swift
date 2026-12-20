@@ -39,6 +39,7 @@ struct GameLaunchErrorOverlay: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     @Environment(\.colorScheme) private var colorScheme
     @State private var boxArtImage: NSImage?
+    @StateObject private var navContext = GamepadCustomNavContext(priority: 110)
 
     var body: some View {
         ZStack {
@@ -100,6 +101,13 @@ struct GameLaunchErrorOverlay: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
+                    .overlay {
+                        if navContext.focusIndex == 0 {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(AppColors.brandAccent, lineWidth: 2)
+                                .padding(-3)
+                        }
+                    }
 
                     Spacer()
                 }
@@ -118,5 +126,20 @@ struct GameLaunchErrorOverlay: View {
             boxArtImage = await ImageCache.shared.thumbnail(for: artPath)
         }
         .animation(AppAnimations.smooth, value: windowController.launchError != nil)
+        .onAppear {
+            navContext.onDismiss = {
+                windowController.dismissErrorAndClose()
+            }
+            navContext.onAction = { action, _ in
+                switch action {
+                case .select:
+                    windowController.dismissErrorAndClose()
+                    return true
+                default:
+                    return false
+                }
+            }
+        }
+        .gamepadNavContext(navContext)
     }
 }
