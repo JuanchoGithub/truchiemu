@@ -1408,6 +1408,21 @@
     }
   },
   "console": {
+    "clay fighter 2 - judgment clay": {
+      "p1": {
+        "addr": 8263271,
+        "mask": 1,
+        "eq": 1
+      },
+      "p2": {
+        "addr": 8264019,
+        "mask": 1,
+        "eq": 1
+      },
+      "byteSwap": false,
+      "ramMask": 131071,
+      "verifiedCore": "snes9x_libretro"
+    },
     "mortal kombat 3": {
       "p1": {
         "addr": 8258339,
