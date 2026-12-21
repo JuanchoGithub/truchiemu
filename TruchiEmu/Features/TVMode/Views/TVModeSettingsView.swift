@@ -110,6 +110,47 @@ struct TVModeSettingsView: View {
                     .overlay(focusRing(active: nav.focusID == .resetScreen))
                 }
             }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 10 * scale) {
+                let _ = settingsGeneration  // drives re-eval on change
+                HStack {
+                    Text(loc.localized("tvMode.settings.uiSounds"))
+                    Spacer()
+                    Toggle("", isOn: Binding(
+                        get: { TVModeSettings.uiSounds },
+                        set: {
+                            TVModeSettings.setUISounds($0)
+                            NotificationCenter.default.post(name: .tvModeSettingsChanged, object: nil)
+                        }
+                    ))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                }
+                .overlay(focusRing(active: nav.focusID == .uiSounds))
+
+                HStack {
+                    Text(loc.localized("tvMode.settings.uiSoundsVolume"))
+                    Spacer()
+                    Picker("", selection: Binding(
+                        get: { TVModeSettings.uiSoundsVolume },
+                        set: {
+                            TVModeSettings.setUISoundsVolume($0)
+                            TVModeSoundPlayer.shared.play(.moveGame)
+                            NotificationCenter.default.post(name: .tvModeSettingsChanged, object: nil)
+                        }
+                    )) {
+                        ForEach(TVModeSettings.uiSoundsVolumeSteps, id: \.self) { step in
+                            Text(verbatim: "\(Int(step * 100))%").tag(step)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(width: 90 * scale)
+                }
+                .overlay(focusRing(active: nav.focusID == .uiSoundsVolume))
+            }
             Spacer()
         }
         .padding(28 * scale)
@@ -157,6 +198,8 @@ final class TVModeSettingsNav: ObservableObject {
         case showSystems
         case screenSelection
         case resetScreen
+        case uiSounds
+        case uiSoundsVolume
         case close
     }
 
@@ -172,6 +215,8 @@ final class TVModeSettingsNav: ObservableObject {
         ids.append(.showSystems)
         ids.append(.screenSelection)
         ids.append(.resetScreen)
+        ids.append(.uiSounds)
+        ids.append(.uiSoundsVolume)
         ids.append(.close)
         itemIDs = ids
 
@@ -225,6 +270,18 @@ final class TVModeSettingsNav: ObservableObject {
             NotificationCenter.default.post(name: .tvModeSettingsChanged, object: nil)
         case .resetScreen:
             TVModeSettings.resetRememberedScreen()
+            NotificationCenter.default.post(name: .tvModeSettingsChanged, object: nil)
+        case .uiSounds:
+            TVModeSettings.setUISounds(!TVModeSettings.uiSounds)
+            NotificationCenter.default.post(name: .tvModeSettingsChanged, object: nil)
+        case .uiSoundsVolume:
+            // Cycle the level on A so the gamepad flow can change it without
+            // dragging a slider (mirrors the screen-selection picker).
+            let steps = TVModeSettings.uiSoundsVolumeSteps
+            let current = TVModeSettings.uiSoundsVolume
+            let next = steps.first(where: { $0 > current + 0.01 }) ?? steps[0]
+            TVModeSettings.setUISoundsVolume(next)
+            TVModeSoundPlayer.shared.play(.moveGame)
             NotificationCenter.default.post(name: .tvModeSettingsChanged, object: nil)
         case .close:
             dismissAction?()

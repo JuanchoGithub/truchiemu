@@ -161,7 +161,10 @@ final class TVModeSearchModel: ObservableObject {
 
     func selectResult(offset: Int) {
         guard !results.isEmpty else { return }
-        selectedResultIndex = min(max(selectedResultIndex + offset, 0), results.count - 1)
+        let newIndex = min(max(selectedResultIndex + offset, 0), results.count - 1)
+        guard newIndex != selectedResultIndex else { return }
+        selectedResultIndex = newIndex
+        TVModeSoundPlayer.shared.play(.moveGame)
     }
 
     func selectResult(at index: Int) {

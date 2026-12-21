@@ -81,6 +81,11 @@ final class TVModeViewModel: ObservableObject {
     private var entryPending = 0
     private var gamePending = 0
     private var stepperRunning = false
+    /// Page sound armed by a fast move (±5/±10). Played once at the flight's
+    /// first step that actually moves the selection, so a flight clamped at a
+    /// rail end stays silent. Cleared when the flight drains.
+    private var entryFlightSound: TVModeSoundPlayer.Sound?
+    private var gameFlightSound: TVModeSoundPlayer.Sound?
     /// Set when game steps run while on the detail page. Hero art refreshes
     /// once at drain instead of strobing through every intermediate game.
     private var detailHeroStale = false
@@ -261,9 +266,12 @@ final class TVModeViewModel: ObservableObject {
     func selectEntryByOffset(_ delta: Int) {
         guard !row1Entries.isEmpty else { return }
         if abs(delta) == 1 {
-            unitStepEntry(delta, duration: 0.22)
+            if unitStepEntry(delta, duration: 0.22) {
+                TVModeSoundPlayer.shared.play(.moveSystem)
+            }
         } else {
             TVPerfTrace.log("flight-entry delta=\(delta)")
+            entryFlightSound = abs(delta) >= 10 ? .page10 : .page5
             entryPending += delta
             startStepper()
         }
@@ -272,9 +280,12 @@ final class TVModeViewModel: ObservableObject {
     func selectGameByOffset(_ delta: Int) {
         guard !displayedGames.isEmpty else { return }
         if abs(delta) == 1 {
-            unitStepGame(delta, duration: 0.22, deferHero: false)
+            if unitStepGame(delta, duration: 0.22, deferHero: false) {
+                TVModeSoundPlayer.shared.play(.moveGame)
+            }
         } else {
             TVPerfTrace.log("flight-game delta=\(delta)")
+            gameFlightSound = abs(delta) >= 10 ? .page10 : .page5
             gamePending += delta
             startStepper()
         }
@@ -284,15 +295,17 @@ final class TVModeViewModel: ObservableObject {
     /// `selectedEntryIndex` moves for animated navigation. When `deferGames`
     /// is set (fast-move flight steps), the games list refresh waits for the
     /// drain instead of churning through every intermediate system.
-    private func unitStepEntry(_ dir: Int, duration: Double, linear: Bool = false, deferGames: Bool = false) {
-        guard !row1Entries.isEmpty else { return }
+    /// Returns whether the selection actually moved (rail ends clamp).
+    @discardableResult
+    private func unitStepEntry(_ dir: Int, duration: Double, linear: Bool = false, deferGames: Bool = false) -> Bool {
+        guard !row1Entries.isEmpty else { return false }
         let count = row1Entries.count
         // The systems rail is a vertical list, not a carousel: clamp at the
         // ends instead of wrapping. Wrapping made the rail slide the whole
         // list from the last system back to the first, which reads as a glitch
         // in a vertical layout.
         let newIndex = min(max(selectedEntryIndex + dir, 0), count - 1)
-        guard newIndex != selectedEntryIndex else { return }
+        guard newIndex != selectedEntryIndex else { return false }
         clearSearchResults()
         let stepAnimation: Animation = linear ? .linear(duration: duration) : .easeOut(duration: duration)
         withAnimation(stepAnimation) {
@@ -306,17 +319,20 @@ final class TVModeViewModel: ObservableObject {
                 if entryPending == 0 { syncStateForMainWindow() }
             }
         }
+        return true
     }
 
     /// One single-slot step on the games row. When `deferHero` is set (fast
     /// moves on the detail page), the hero art refresh waits for the drain
     /// instead of strobing through every intermediate game.
-    private func unitStepGame(_ dir: Int, duration: Double, linear: Bool = false, deferHero: Bool) {
+    /// Returns whether the selection actually moved.
+    @discardableResult
+    private func unitStepGame(_ dir: Int, duration: Double, linear: Bool = false, deferHero: Bool) -> Bool {
         let games = displayedGames
-        guard !games.isEmpty else { return }
+        guard !games.isEmpty else { return false }
         let count = games.count
         let newIndex = (((selectedGameIndex + dir) % count) + count) % count
-        guard newIndex != selectedGameIndex else { return }
+        guard newIndex != selectedGameIndex else { return false }
         if deferHero && page == .detail { detailHeroStale = true }
 
         if page == .detail {
@@ -329,7 +345,7 @@ final class TVModeViewModel: ObservableObject {
             gameMove.delta = dir
             selectedGameIndex = newIndex
             if gamePending == 0 { syncStateForMainWindow() }
-            return
+            return true
         }
 
         let stepAnimation: Animation = linear ? .linear(duration: duration) : .easeOut(duration: duration)
@@ -338,6 +354,7 @@ final class TVModeViewModel: ObservableObject {
             selectedGameIndex = newIndex
             if gamePending == 0 { syncStateForMainWindow() }
         }
+        return true
     }
 
     // MARK: - Fast-move stepper
@@ -368,17 +385,28 @@ final class TVModeViewModel: ObservableObject {
             // 0.12s animation on a 60ms tick: consecutive steps always
             // overlap, so velocity never drops to zero between steps. A
             // shorter duration left dead gaps on slower ticks (staccato).
-            unitStepEntry(dir, duration: 0.12, linear: true, deferGames: true)
+            let moved = unitStepEntry(dir, duration: 0.12, linear: true, deferGames: true)
+            if moved, let sound = entryFlightSound {
+                entryFlightSound = nil
+                TVModeSoundPlayer.shared.play(sound)
+            }
         }
         if gamePending != 0 {
             let dir = gamePending > 0 ? 1 : -1
             gamePending -= dir
-            unitStepGame(dir, duration: 0.12, linear: true, deferHero: true)
+            let moved = unitStepGame(dir, duration: 0.12, linear: true, deferHero: true)
+            if moved, let sound = gameFlightSound {
+                gameFlightSound = nil
+                TVModeSoundPlayer.shared.play(sound)
+            }
         }
     }
 
     private func finishStepping() {
         stepperRunning = false
+        // A flight that never moved (clamped at a rail end) stays silent.
+        entryFlightSound = nil
+        gameFlightSound = nil
         TVPerfTrace.log("drain")
         TVPerfTrace.flush()
         if detailHeroStale {
@@ -428,6 +456,7 @@ final class TVModeViewModel: ObservableObject {
         let games = displayedGames
         if games.isEmpty { return }
         page = .row2
+        TVModeSoundPlayer.shared.play(.select)
         if !games.indices.contains(selectedGameIndex) { selectedGameIndex = 0 }
         syncStateForMainWindow()
     }
@@ -437,6 +466,7 @@ final class TVModeViewModel: ObservableObject {
         loadingDetailROM = rom
         downloadedDetailROM = rom
         page = .detail
+        TVModeSoundPlayer.shared.play(.select)
         refreshMostRecentSaveSlot(for: rom)
     }
 
@@ -453,7 +483,9 @@ final class TVModeViewModel: ObservableObject {
             guard newIndex != selectedGameIndex,
                   games.indices.contains(newIndex) else { return }
             let rom = games[newIndex]
-            unitStepGame(delta, duration: 0.22, deferHero: false)
+            if unitStepGame(delta, duration: 0.22, deferHero: false) {
+                TVModeSoundPlayer.shared.play(.moveGame)
+            }
             loadingDetailROM = rom
             downloadedDetailROM = rom
             refreshMostRecentSaveSlot(for: rom)
@@ -501,18 +533,23 @@ final class TVModeViewModel: ObservableObject {
         loadingDetailROM = rom
         downloadedDetailROM = rom
         page = .detail
+        TVModeSoundPlayer.shared.play(.select)
         refreshMostRecentSaveSlot(for: rom)
         syncStateForMainWindow()
     }
 
     func exitDetail() {
         page = .row2
+        TVModeSoundPlayer.shared.play(.cancel)
         downloadedDetailROM = nil
         loadingDetailROM = nil
         mostRecentSaveSlot = nil
     }
 
-    func exitRow2() { page = .row1 }
+    func exitRow2() {
+        page = .row1
+        TVModeSoundPlayer.shared.play(.cancel)
+    }
 
     // MARK: - Launch
 
@@ -550,6 +587,10 @@ final class TVModeViewModel: ObservableObject {
     ///     `saveState_autoLoadOnStart` enabled. Default `false` keeps every
     ///     other caller's behaviour unchanged.
     func launchSelected(slotToLoad: Int? = nil, progressiveVersion: Int? = nil, disableAutoLoad: Bool = false) async {
+        // Confirm blip for every launch path (A on the rail, A/Y on the
+        // detail page). Plays before the guards so a press that only opens
+        // the core-download sheet still gets its feedback.
+        TVModeSoundPlayer.shared.play(.select)
         guard let rom = (page == .detail ? downloadedDetailROM : selectedGame) ?? selectedGame else { return }
         guard let systemID = rom.systemID,
               let system = SystemDatabase.system(forID: systemID) else { return }
@@ -863,6 +904,7 @@ final class TVModeViewModel: ObservableObject {
     /// per cycle (cancel-and-replace: rapid R3 presses refresh the timer).
     private var sortHudWorkItem: DispatchWorkItem?
     private func flashSortHud() {
+        TVModeSoundPlayer.shared.play(.moveGame)
         let loc = LocalizationManager.shared
         sortHudLabel = loc.localized(sortMode.localizationKey)
         sortHudWorkItem?.cancel()

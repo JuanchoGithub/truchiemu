@@ -11,6 +11,8 @@ enum TVModeSettings {
     private static let screenSelectionModeKey = "tvMode_screenSelectionMode"
     private static let rememberedScreenIDKey = "tvMode_rememberedScreenID"
     private static let originScreenIDKey = "tvMode_originScreenID"
+    private static let uiSoundsKey = "tvMode_uiSounds"
+    private static let uiSoundsVolumeKey = "tvMode_uiSoundsVolume"
 
     // MARK: - Theme
 
@@ -115,6 +117,30 @@ enum TVModeSettings {
     static func setShowSystems(_ value: Bool) {
         AppSettings.setBool(showSystemsKey, value: value)
     }
+
+    // MARK: - Interface sounds
+
+    static var uiSounds: Bool {
+        AppSettings.getBool(uiSoundsKey, defaultValue: true)
+    }
+
+    static func setUISounds(_ value: Bool) {
+        AppSettings.setBool(uiSoundsKey, value: value)
+    }
+
+    /// Master level (0…1) for TV Mode's interface sounds. The per-sound
+    /// relative levels live in `TVModeSoundPlayer.Sound.volume`; this scales
+    /// them all. Defaults to 0.5.
+    static var uiSoundsVolume: Double {
+        min(1, max(0, AppSettings.getDouble(uiSoundsVolumeKey, defaultValue: 0.5)))
+    }
+
+    static func setUISoundsVolume(_ value: Double) {
+        AppSettings.setDouble(uiSoundsVolumeKey, value: min(1, max(0, value)))
+    }
+
+    /// Discrete steps the in-TV-mode overlay's volume picker cycles through.
+    static let uiSoundsVolumeSteps: [Double] = [0, 0.25, 0.5, 0.75, 1]
 
     // MARK: - Screen selection
 

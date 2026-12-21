@@ -15,6 +15,7 @@ struct TVModeMainSettingsView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
 
     @State private var tvModeSystemIconStyle: String = "default"
+    @State private var uiSoundsVolume: Double = 0.5
     @State private var showScreenPicker: Bool = false
     @State private var generation: Int = 0  // forces re-read of TVModeSettings getters
     @State private var expandedSections: Set<String> = []
@@ -43,6 +44,7 @@ struct TVModeMainSettingsView: View {
     private var hasMatchingSections: Bool {
         guard isSearching else { return true }
         return matchesSearch("launch TV Mode default startup systems sidebar")
+            || matchesSearch("sound sounds volume audio click blip mute interface navigation ticks")
             || matchesSearch("theme bold muted boxart style appearance")
             || matchesSearch("display screen external monitor multi display remember reset")
             || matchesSearch("collections smart entries favorites recent retro achievements hidden mame systems")
@@ -67,6 +69,41 @@ struct TVModeMainSettingsView: View {
                                 set: { TVModeSettings.setLaunchInTVMode($0) }
                             ))
                             Text(loc.localized("tvMode.settings.launchInTVModeDescription"))
+                                .font(.caption)
+                                .foregroundStyle(AppColors.textSecondary(colorScheme))
+                        }
+
+                        // ★ Interface sounds
+                        settingsCard(
+                            id: "section-tvModeSounds",
+                            title: loc.localized("tvMode.settings.uiSounds"),
+                            icon: "speaker.wave.2.fill",
+                            keywords: "sound sounds volume audio click blip mute interface navigation ticks"
+                        ) {
+                            Toggle(loc.localized("tvMode.settings.uiSounds"), isOn: Binding(
+                                get: { TVModeSettings.uiSounds },
+                                set: {
+                                    TVModeSettings.setUISounds($0)
+                                    NotificationCenter.default.post(name: .tvModeSettingsChanged, object: nil)
+                                }
+                            ))
+                            LabeledContent(loc.localized("tvMode.settings.uiSoundsVolume")) {
+                                HStack {
+                                    // Live local state while dragging; the
+                                    // value persists (and the running overlay
+                                    // re-reads it) when the drag ends.
+                                    Slider(value: $uiSoundsVolume, in: 0...1) { editing in
+                                        guard !editing else { return }
+                                        TVModeSettings.setUISoundsVolume(uiSoundsVolume)
+                                        NotificationCenter.default.post(name: .tvModeSettingsChanged, object: nil)
+                                    }
+                                    .frame(maxWidth: 280)
+                                    Text(verbatim: "\(Int(uiSoundsVolume * 100))%")
+                                        .font(.callout.monospacedDigit())
+                                        .frame(width: 44, alignment: .trailing)
+                                }
+                            }
+                            Text(loc.localized("settings.tvModeSoundsDescription"))
                                 .font(.caption)
                                 .foregroundStyle(AppColors.textSecondary(colorScheme))
                         }
@@ -215,6 +252,7 @@ struct TVModeMainSettingsView: View {
             .navigationTitle(loc.localized("settings.tvMode"))
             .onAppear {
                 tvModeSystemIconStyle = AppSettings.getString("tvMode_systemIconStyle", defaultValue: "default") ?? "default"
+                uiSoundsVolume = TVModeSettings.uiSoundsVolume
             }
         }
     }

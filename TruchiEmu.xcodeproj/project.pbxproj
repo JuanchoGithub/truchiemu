@@ -320,6 +320,7 @@
 		2D61E69C106B977772B1D173 /* NotificationPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E11C74001CE85E9C96E0269D /* NotificationPopoverView.swift */; };
 		2D900803F9CDA28C74E3BF6F /* fightdata_mk2.json in Resources */ = {isa = PBXBuildFile; fileRef = 663082132505D8BF64B9F883 /* fightdata_mk2.json */; };
 		2E8FB37D7C4E33AA2B2626C0 /* StandaloneGameWindowController+Toolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4AFED71ACBECD25C5CC55AF /* StandaloneGameWindowController+Toolbar.swift */; };
+		2E92490BF4098FF7A2CB3063 /* tvui_page10.wav in Resources */ = {isa = PBXBuildFile; fileRef = 7C0CA9A91679ECD4F1A65A20 /* tvui_page10.wav */; };
 		2EF6A067A516D23848FD4793 /* fightdata_doapp.json in Resources */ = {isa = PBXBuildFile; fileRef = E45DB7322B25EB3346B22045 /* fightdata_doapp.json */; };
 		2F33DBEAF7FACA2ACD40E0D4 /* RVVM.png in Resources */ = {isa = PBXBuildFile; fileRef = 2A37DAD334E0B6A58CC1D5FA /* RVVM.png */; };
 		2F67871A7ED8887C265C51D3 /* GAM4980.png in Resources */ = {isa = PBXBuildFile; fileRef = C7E62D7455C62810CED46627 /* GAM4980.png */; };
@@ -495,6 +496,7 @@
 		4EE08074291A366C1C7396DA /* fightdata_matrim.json in Resources */ = {isa = PBXBuildFile; fileRef = A0FB521B80CE9D31D380EF5A /* fightdata_matrim.json */; };
 		4F3969EB015D6B1606BBEE59 /* LibretroGlobals.mm in Sources */ = {isa = PBXBuildFile; fileRef = AE2C09D3C56810B2B9CCD08F /* LibretroGlobals.mm */; };
 		4F5D20FFA67634F67EDC299E /* SaveDirectoryBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512CBDD71A4FCF28803691E0 /* SaveDirectoryBridge.swift */; };
+		4F72E6E8EE8843807B0B4C45 /* tvui_move_game.wav in Resources */ = {isa = PBXBuildFile; fileRef = 327CCED8DFEC3BDD3D4D87BA /* tvui_move_game.wav */; };
 		4FD45C7AA22AA001EE024082 /* fightdata_64street.json in Resources */ = {isa = PBXBuildFile; fileRef = 2B279C5C9BBB3A01C3D99DB4 /* fightdata_64street.json */; };
 		4FDEA9026FB5EFBC88C1813C /* fightdata_primrage.json in Resources */ = {isa = PBXBuildFile; fileRef = 9D15314D0A6382738332BE8F /* fightdata_primrage.json */; };
 		501683EA49AE6969BC984752 /* MoveEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49D5412E3B0292CF1A549EC /* MoveEditorView.swift */; };
@@ -627,6 +629,7 @@
 		667BF4A1F43E1C78A69BD50A /* CRTPittman.metal in Sources */ = {isa = PBXBuildFile; fileRef = 4C54C12B5612E8D1855E9A0B /* CRTPittman.metal */; };
 		66C987B41A3E926DFEBD78CA /* fightdata_aof2.json in Resources */ = {isa = PBXBuildFile; fileRef = B05BA07B177F750792D78E4A /* fightdata_aof2.json */; };
 		6709589B4CB4AC79F3C17278 /* input_coreOverrides_mkxp-z.json in Resources */ = {isa = PBXBuildFile; fileRef = 48C98C7FCED4E670B826D7E7 /* input_coreOverrides_mkxp-z.json */; };
+		67461A2FEDA717178F90D638 /* tvui_cancel.wav in Resources */ = {isa = PBXBuildFile; fileRef = E33EBE00DA22F0D9A850F0C0 /* tvui_cancel.wav */; };
 		674D4683BC0F2CDAA199CF4B /* OpenCritic.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF4E53391BFE3DECE7B3CA42 /* OpenCritic.swift */; };
 		67638C1B3F4CF9B3EAB21AFD /* input_coreLabels_anarch.json in Resources */ = {isa = PBXBuildFile; fileRef = 40C08D7F3031AF1A55ADB404 /* input_coreLabels_anarch.json */; };
 		677E565E4FE7FA4E55160101 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B868CBCF190918C4BD72EA68 /* WhatsNewView.swift */; };
@@ -715,6 +718,7 @@
 		7283B053DC245FB74C2A55F6 /* input_systemLabels_3do.json in Resources */ = {isa = PBXBuildFile; fileRef = A9747E1374E8440042D0FF33 /* input_systemLabels_3do.json */; };
 		72ABDF783EDAAF4BDD1D793A /* fightdata_arabianm.json in Resources */ = {isa = PBXBuildFile; fileRef = 2D56ED71DDB9C818FE8EE657 /* fightdata_arabianm.json */; };
 		72AE97FE14866498426AF742 /* input_systemLabels_mame.json in Resources */ = {isa = PBXBuildFile; fileRef = 356DA337A39EEB272E9E98D7 /* input_systemLabels_mame.json */; };
+		72F6ED3CA30B3B959C62E1E6 /* tvui_page5.wav in Resources */ = {isa = PBXBuildFile; fileRef = 007884F4C52611CA6C26CE05 /* tvui_page5.wav */; };
 		72FFDF74366B768C017D6267 /* input_coreLabels_tgb_dual.json in Resources */ = {isa = PBXBuildFile; fileRef = D2FD611BC113FD1070D1927C /* input_coreLabels_tgb_dual.json */; };
 		73464B168559BEE8D9E0DE00 /* ngage.ico in Resources */ = {isa = PBXBuildFile; fileRef = CAAAD055E295BDBDFA7D49E1 /* ngage.ico */; };
 		734FB71A2F59BA69DBA777DD /* SaveStateReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADBC909387AEECE03562D7AA /* SaveStateReconciler.swift */; };
@@ -725,6 +729,7 @@
 		73C2E337511F9ACC2D0A6F56 /* input_coreOverrides_beetle_lynx.json in Resources */ = {isa = PBXBuildFile; fileRef = 46E0ED7A4E150D240018D6D4 /* input_coreOverrides_beetle_lynx.json */; };
 		73E0C3C634646228E56BE1DE /* PC88.png in Resources */ = {isa = PBXBuildFile; fileRef = A0711847170DFBC1FEDEEBF3 /* PC88.png */; };
 		73F224A76B719807FD6E5A8A /* StableIdentityMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 203A748B3ECD6676DEF1D804 /* StableIdentityMigration.swift */; };
+		7408D0E435A19A077408FDAE /* tvui_select.wav in Resources */ = {isa = PBXBuildFile; fileRef = 3F5ECD7250961DD11C783783 /* tvui_select.wav */; };
 		74100AC2C02167DC0C1DD7DB /* GBC.png in Resources */ = {isa = PBXBuildFile; fileRef = 1BACF16B239F4702E4A2B3E5 /* GBC.png */; };
 		7423A7CB00E324083BA6CD92 /* psp-cheats.zip in Resources */ = {isa = PBXBuildFile; fileRef = FEC33B6F7D0DC49EC29F2BF8 /* psp-cheats.zip */; };
 		7434085E6FF5A204AA202F19 /* SetupWizardState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 537B577BF88C9F9050CD1FCF /* SetupWizardState.swift */; };
@@ -1180,6 +1185,7 @@
 		B7C0A90BFE9AE1FA10D12E41 /* tyrquake@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = FBB6272DE1B86BF4C1FF61C8 /* tyrquake@132w.png */; };
 		B7EBBC071B31A977E69A0EEE /* input_coreLabels_redream.json in Resources */ = {isa = PBXBuildFile; fileRef = 97D3860BC46E0386B253BFA2 /* input_coreLabels_redream.json */; };
 		B80164A018E77C6A1CF3F1E1 /* WASM4.png in Resources */ = {isa = PBXBuildFile; fileRef = 506A5BC7E28DE6306AC608C9 /* WASM4.png */; };
+		B804DB6389DBD2DB80249357 /* tvui_move_system.wav in Resources */ = {isa = PBXBuildFile; fileRef = 304FF9D162654CC7AAF81EB4 /* tvui_move_system.wav */; };
 		B816633485D5FB0E14E44C87 /* fightdata_clayftr2.json in Resources */ = {isa = PBXBuildFile; fileRef = A5A64EEE69DC7C4D90D341E6 /* fightdata_clayftr2.json */; };
 		B8EFFAEAC58369E2C26D40A9 /* input_coreLabels_bluemsx.json in Resources */ = {isa = PBXBuildFile; fileRef = 777DF1A6A32231E6384B7DF4 /* input_coreLabels_bluemsx.json */; };
 		B92C279B92CA3EEE474DB163 /* LibretroGlobals.mm in Sources */ = {isa = PBXBuildFile; fileRef = AE2C09D3C56810B2B9CCD08F /* LibretroGlobals.mm */; };
@@ -1566,6 +1572,7 @@
 		F554BFFDE3B73BE6C45D014F /* HoloSaliencyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3106E014AE1B506B650D96BA /* HoloSaliencyService.swift */; };
 		F555AB9C5D57234DBE573822 /* fightdata_captcomm.json in Resources */ = {isa = PBXBuildFile; fileRef = 24CA44B3215148A4B9D3912B /* fightdata_captcomm.json */; };
 		F56E9E30C13014A97069EE60 /* holo_ancient.png in Resources */ = {isa = PBXBuildFile; fileRef = 94B97B593318B9C1F4557F51 /* holo_ancient.png */; };
+		F5F386457E02F9D6969570F6 /* TVModeSoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89420B4FF62B6AB9B7F72915 /* TVModeSoundPlayer.swift */; };
 		F62933F7B93123D3C48B2565 /* TVModeGameTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB9B612171274CE268934F30 /* TVModeGameTile.swift */; };
 		F63C72BAE0582C9EA6137677 /* swanstation_libretro_default.json in Resources */ = {isa = PBXBuildFile; fileRef = A15C813DB04B6B840363A592 /* swanstation_libretro_default.json */; };
 		F6487E3CD98C473D58ABBD61 /* fightdata_primrag2.json in Resources */ = {isa = PBXBuildFile; fileRef = C0349B304BE92D91285B9433 /* fightdata_primrag2.json */; };
@@ -1664,6 +1671,7 @@
 		0039E3F7684E48070E4FA7DF /* holo_trainerbg_alpha.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = holo_trainerbg_alpha.png; sourceTree = "<group>"; };
 		004F97308A215E27F9D8ED4E /* switch@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "switch@132w.png"; sourceTree = "<group>"; };
 		0068551BDB43512C3EE9D7EC /* input_coreLabels_ardens.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_ardens.json; sourceTree = "<group>"; };
+		007884F4C52611CA6C26CE05 /* tvui_page5.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tvui_page5.wav; sourceTree = "<group>"; };
 		007BD86CF8B519A328696079 /* VulkanLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VulkanLibraryService.swift; sourceTree = "<group>"; };
 		007D62D59B68855828E28A77 /* CoreOptionsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreOptionsManager.swift; sourceTree = "<group>"; };
 		00E666D1118167F817DB6B88 /* fightdata_sf.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_sf.json; sourceTree = "<group>"; };
@@ -1960,6 +1968,7 @@
 		3012D0236F04C7A549F9A098 /* ManualStatusController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualStatusController.swift; sourceTree = "<group>"; };
 		302B0A1EBB01D110481DB6DC /* input_systemLabels_2048.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_2048.json; sourceTree = "<group>"; };
 		303E1FAF3550AD545FFB1426 /* input_coreLabels_game_music_emu.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_game_music_emu.json; sourceTree = "<group>"; };
+		304FF9D162654CC7AAF81EB4 /* tvui_move_system.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tvui_move_system.wav; sourceTree = "<group>"; };
 		306AC1B1E929B069330A9356 /* fc@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fc@132w.png"; sourceTree = "<group>"; };
 		306B904C65BAE323C2D47343 /* gam4980@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "gam4980@132w.png"; sourceTree = "<group>"; };
 		3096FDE9747F1C356CCEA84B /* VulkanLibraryHelper.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = VulkanLibraryHelper.mm; sourceTree = "<group>"; };
@@ -1980,6 +1989,7 @@
 		322868EC58C4A5292280FAFC /* GameToolbarPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameToolbarPresentation.swift; sourceTree = "<group>"; };
 		3230EB435232A6B5AC4FBC1E /* ControllerSettingsViewGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerSettingsViewGroup.swift; sourceTree = "<group>"; };
 		32504A93EDF1A7CDECBA5C92 /* ZMACHINE.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ZMACHINE.png; sourceTree = "<group>"; };
+		327CCED8DFEC3BDD3D4D87BA /* tvui_move_game.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tvui_move_game.wav; sourceTree = "<group>"; };
 		329419E38C68F3AC2AE5C3D6 /* input_systemLabels_sms.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_systemLabels_sms.json; sourceTree = "<group>"; };
 		3307D4E5C3106806CF45492A /* AnalogMouse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalogMouse.swift; sourceTree = "<group>"; };
 		330E235C195F50B6F0145BE7 /* FacingRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FacingRule.swift; sourceTree = "<group>"; };
@@ -2074,6 +2084,7 @@
 		3F19F6DED869C2617DF45C55 /* fightdata_rumblef.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_rumblef.json; sourceTree = "<group>"; };
 		3F25989FE446271EC5E29EF1 /* input_coreLabels_openlara.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_openlara.json; sourceTree = "<group>"; };
 		3F31D1631DA8C12805D91493 /* CLILauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLILauncher.swift; sourceTree = "<group>"; };
+		3F5ECD7250961DD11C783783 /* tvui_select.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tvui_select.wav; sourceTree = "<group>"; };
 		3FE9A86B3E8DEBB7247CD073 /* ZXS.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ZXS.png; sourceTree = "<group>"; };
 		406CB0F3D830B409093D072F /* holo_illusion2_alpha.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = holo_illusion2_alpha.png; sourceTree = "<group>"; };
 		4077D568E47AFA32B755F967 /* StreamingMediaSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamingMediaSettingsView.swift; sourceTree = "<group>"; };
@@ -2466,6 +2477,7 @@
 		7BA27E493562B273F8D1C121 /* DOSJoystickSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DOSJoystickSettingsView.swift; sourceTree = "<group>"; };
 		7BB4D897239AF20C30DBDE57 /* input_coreLabels_reminiscence.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_reminiscence.json; sourceTree = "<group>"; };
 		7BE05BB15313DA90F5BFFC94 /* input_coreOverrides_mupen64plus.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreOverrides_mupen64plus.json; sourceTree = "<group>"; };
+		7C0CA9A91679ECD4F1A65A20 /* tvui_page10.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tvui_page10.wav; sourceTree = "<group>"; };
 		7CB0ABE98C0D5B96CBB80F67 /* doom3@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "doom3@132w.png"; sourceTree = "<group>"; };
 		7CC6E52ACF63E0F4B9AD638C /* 8bGameBoy.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = 8bGameBoy.metal; sourceTree = "<group>"; };
 		7CF13E8490C2F1A4A8DA38FB /* BundledControllerPresets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledControllerPresets.swift; sourceTree = "<group>"; };
@@ -2547,6 +2559,7 @@
 		88BC781A10F3CB0D2A5096D7 /* zelda_oot_usa_background.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = zelda_oot_usa_background.png; sourceTree = "<group>"; };
 		8905CF92C1478804E38BCB68 /* fds@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "fds@132w.png"; sourceTree = "<group>"; };
 		8938D4FC0C24D516AFA27CDA /* SharingTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharingTabView.swift; sourceTree = "<group>"; };
+		89420B4FF62B6AB9B7F72915 /* TVModeSoundPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVModeSoundPlayer.swift; sourceTree = "<group>"; };
 		895E4313F6A502B39E0267B1 /* PICO.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PICO.png; sourceTree = "<group>"; };
 		89BADA4F0CDD4DF426F11D33 /* LocalizationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationManager.swift; sourceTree = "<group>"; };
 		8A2E2704F5FE6300EED10653 /* POKEMINI.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = POKEMINI.png; sourceTree = "<group>"; };
@@ -3100,6 +3113,7 @@
 		E2040211263BC01B0D3C0F77 /* HoloVariantRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoloVariantRenderer.swift; sourceTree = "<group>"; };
 		E28C9FC682FA4AC974FC7375 /* satella@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "satella@132w.png"; sourceTree = "<group>"; };
 		E31FD522297D20DF9F6C466F /* col@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "col@132w.png"; sourceTree = "<group>"; };
+		E33EBE00DA22F0D9A850F0C0 /* tvui_cancel.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tvui_cancel.wav; sourceTree = "<group>"; };
 		E3B410A1CF0D976D206B9111 /* UW8.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = UW8.png; sourceTree = "<group>"; };
 		E3BFA1246A6786356AD01A21 /* SaveManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveManagerView.swift; sourceTree = "<group>"; };
 		E3C150E01CBBF7D5A8C71355 /* input_coreLabels_dosbox.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_dosbox.json; sourceTree = "<group>"; };
@@ -4279,6 +4293,7 @@
 				2C1F6F4977C3CAF4BED9345C /* HoloWeb */,
 				422DEDE00C8B12820B215CCB /* InputDescriptors */,
 				F2F9D2D336D78B5E9EA27424 /* LaunchBox */,
+				D4E2D91B8A143B15B23D4269 /* Sounds */,
 				00DD5E5610D92A41D1BD67D7 /* System */,
 				54FD9E210FE30BDD7A83138A /* ThumbnailManifests */,
 				8CF767EFEC1CCEE441EE1CFA /* Translations */,
@@ -4330,6 +4345,7 @@
 				C63329F8A5AAC634E147BB91 /* ExternalDisplayPromptManager.swift */,
 				F5F26EC044E2537040F0323F /* ScreenCatalog.swift */,
 				AB1B584EF2D58664FDD12C57 /* TVModeSettingsManager.swift */,
+				89420B4FF62B6AB9B7F72915 /* TVModeSoundPlayer.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -4450,6 +4466,19 @@
 				0B873503C4BB901E95538B1F /* screen.m3d */,
 			);
 			path = CRTPittman;
+			sourceTree = "<group>";
+		};
+		8921613A1A6CC9611730F109 /* TVMode */ = {
+			isa = PBXGroup;
+			children = (
+				E33EBE00DA22F0D9A850F0C0 /* tvui_cancel.wav */,
+				327CCED8DFEC3BDD3D4D87BA /* tvui_move_game.wav */,
+				304FF9D162654CC7AAF81EB4 /* tvui_move_system.wav */,
+				007884F4C52611CA6C26CE05 /* tvui_page5.wav */,
+				7C0CA9A91679ECD4F1A65A20 /* tvui_page10.wav */,
+				3F5ECD7250961DD11C783783 /* tvui_select.wav */,
+			);
+			path = TVMode;
 			sourceTree = "<group>";
 		};
 		8B4C722D36C51F475BE0C918 /* Bezels */ = {
@@ -5215,6 +5244,14 @@
 				3100498C25E983A34AF462F4 /* Utilities */,
 			);
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		D4E2D91B8A143B15B23D4269 /* Sounds */ = {
+			isa = PBXGroup;
+			children = (
+				8921613A1A6CC9611730F109 /* TVMode */,
+			);
+			path = Sounds;
 			sourceTree = "<group>";
 		};
 		D5B8F538E28A786A4CDE1906 /* LibArchive */ = {
@@ -6940,6 +6977,12 @@
 				8637F2B8B520A76595A10F08 /* tic@132w.png in Resources */,
 				F01CF4809AA2FE964733CD32 /* turbografx16-cheats.zip in Resources */,
 				1C557A3CFF3101BC595E9A10 /* turbografxcd-cheats.zip in Resources */,
+				67461A2FEDA717178F90D638 /* tvui_cancel.wav in Resources */,
+				4F72E6E8EE8843807B0B4C45 /* tvui_move_game.wav in Resources */,
+				B804DB6389DBD2DB80249357 /* tvui_move_system.wav in Resources */,
+				2E92490BF4098FF7A2CB3063 /* tvui_page10.wav in Resources */,
+				72F6ED3CA30B3B959C62E1E6 /* tvui_page5.wav in Resources */,
+				7408D0E435A19A077408FDAE /* tvui_select.wav in Resources */,
 				B7C0A90BFE9AE1FA10D12E41 /* tyrquake@132w.png in Resources */,
 				6528A32D05EF8171AC0E91A6 /* unknown@132w.png in Resources */,
 				918F9D52639DDB397CED97BD /* uw8@132w.png in Resources */,
@@ -7604,6 +7647,7 @@
 				5A3F9A411EA59DB442491CF0 /* TVModeSettings.swift in Sources */,
 				483F7D0F2BF1756AD07552C1 /* TVModeSettingsManager.swift in Sources */,
 				E08990940E23A05B3C9E8A70 /* TVModeSettingsView.swift in Sources */,
+				F5F386457E02F9D6969570F6 /* TVModeSoundPlayer.swift in Sources */,
 				090B17941F1CDC6E9CBED062 /* TVModeSystemRail.swift in Sources */,
 				BA02FDA0989AEF7B69642306 /* TVModeView.swift in Sources */,
 				E3D7B920ADF18FBC99336236 /* TVModeViewModel.swift in Sources */,

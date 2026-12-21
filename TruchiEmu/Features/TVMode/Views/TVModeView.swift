@@ -190,6 +190,7 @@ struct TVModeView: View {
                         },
                         onHideSearch: {
                             showsSearchControls = false
+                            TVModeSoundPlayer.shared.play(.cancel)
                         }
                     )
                     .transition(.move(edge: .bottom))
@@ -212,7 +213,10 @@ struct TVModeView: View {
             .padding(.horizontal, 40 * scale)
             .padding(.top, 22 * scale)
             .padding(.bottom, 12 * scale)
-            .sheet(isPresented: $showTVSettingsOverlay, onDismiss: restoreKeyWindowAfterSettings) {
+            .sheet(isPresented: $showTVSettingsOverlay, onDismiss: {
+                TVModeSoundPlayer.shared.play(.cancel)
+                restoreKeyWindowAfterSettings()
+            }) {
                 TVModeSettingsView()
                     .environmentObject(loc)
             }
@@ -466,6 +470,7 @@ struct TVModeView: View {
     /// replace the game row and the search controls sit below it. Opening
     /// search again after hiding the controls keeps the current query.
     private func beginSearch() {
+        TVModeSoundPlayer.shared.play(.select)
         if viewModel.searchResults == nil {
             searchModel.clear()
             searchModel.setRoms(viewModel.games)
@@ -479,6 +484,7 @@ struct TVModeView: View {
 
     /// Leaves the search results and restores the normal row-1 collection.
     private func endSearch() {
+        TVModeSoundPlayer.shared.play(.cancel)
         showsSearchControls = false
         searchModel.focusKeyboard()
         viewModel.clearSearchResults()
@@ -587,6 +593,7 @@ struct TVModeView: View {
             ForEach(TVModeSettings.Theme.allCases) { t in
                 Button {
                     TVModeSettings.setTheme(t)
+                    TVModeSoundPlayer.shared.play(.moveGame)
                     NotificationCenter.default.post(name: .tvModeSettingsChanged, object: nil)
                 } label: {
                     Text(verbatim: loc.localized("tvMode.theme.\(t.rawValue)"))
@@ -612,6 +619,7 @@ struct TVModeView: View {
 
     private func settingsButton(_ palette: TVModePalette) -> some View {
         Button {
+            TVModeSoundPlayer.shared.play(.select)
             showTVSettingsOverlay = true
         } label: {
             Image(systemName: "gearshape.fill")
@@ -901,6 +909,7 @@ extension TVModeView {
                 if viewModel.searchResults != nil {
                     endSearch()
                 } else {
+                    TVModeSoundPlayer.shared.play(.cancel)
                     NotificationCenter.default.post(name: .tvModeExited, object: nil)
                 }
             }
@@ -923,6 +932,7 @@ extension TVModeView {
         case .resetFilters:
             viewModel.resetSortMode()
         case .openSettings:
+            TVModeSoundPlayer.shared.play(.select)
             showTVSettingsOverlay = true
         case .focusSidebarZone:
             viewModel.page = .row1
@@ -938,6 +948,7 @@ extension TVModeView {
         let current = TVModeSettings.theme
         let nextIndex = (allThemes.firstIndex(of: current).map { $0 + 1 } ?? 0) % allThemes.count
         TVModeSettings.setTheme(allThemes[nextIndex])
+        TVModeSoundPlayer.shared.play(.moveGame)
         NotificationCenter.default.post(name: .tvModeSettingsChanged, object: nil)
     }
 

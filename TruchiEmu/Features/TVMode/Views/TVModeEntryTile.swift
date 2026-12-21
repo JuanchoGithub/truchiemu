@@ -48,42 +48,6 @@ struct TVModeEntryTile: View {
         return img
     }
 
-    var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            iconView
-                .frame(width: size, height: size)
-                .foregroundStyle(iconColor)
-                .shadow(color: shadowColor, radius: (4 + 10 * focus) * scale, y: (2 + 4 * focus) * scale)
-
-            if count > 0 {
-                Text(verbatim: "\(count)")
-                    .font(.system(size: 9 * scale, weight: .bold, design: .rounded))
-                    .foregroundStyle(theme == .bold ? AppColors.accentForScheme(colorScheme) : .white)
-                    .padding(.horizontal, 5 * scale)
-                    .padding(.vertical, 2 * scale)
-                    .background(
-                        Capsule().fill(
-                            theme == .bold
-                                ? AppColors.accentForScheme(colorScheme).opacity(0.18)
-                                : Color.white.opacity(0.14)
-                        )
-                    )
-                    .opacity(max(0, focus * 2 - 1))
-            }
-        }
-        .frame(width: size, height: size)
-        .scaleEffect(0.80 + 0.20 * focus)
-        .opacity(0.50 + 0.50 * focus)
-        .accessibilityLabel(accessibilityLabel)
-        .onAppear { loadSystemImage() }
-        .onChange(of: entry.id) { _, _ in loadSystemImage() }
-        .onChange(of: entry.category?.customIconPath) { _, _ in loadSystemImage() }
-    }
-
-    private var accessibilityLabel: String {
-        count > 0 ? "\(entry.displayName), \(count)" : entry.displayName
-    }
-
     @ViewBuilder
     private var iconView: some View {
         if entry.system != nil, usesControllerIcons, let img = controllerImage {
@@ -183,5 +147,33 @@ struct TVModeEntryTile: View {
             }
             controllerImage = Self.cachedControllerIcon(for: system.id)
         }
+    }
+
+    private var accessibilityLabel: String {
+        count > 0 ? "\(entry.displayName), \(count)" : entry.displayName
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            iconView
+                .frame(width: size, height: size)
+                .foregroundStyle(iconColor)
+                .shadow(color: shadowColor, radius: (4 + 10 * focus) * scale, y: (2 + 4 * focus) * scale)
+
+            if let system = entry.system {
+                Text(system.sidebarDisplayName)
+                    .font(.system(size: 9 * scale, weight: .medium, design: .rounded))
+                    .foregroundStyle(iconColor)
+                    .padding(.bottom, 2 * scale)
+                    .opacity(0.70 + 0.30 * focus)
+            }
+        }
+        .frame(width: size, height: size)
+        .scaleEffect(0.80 + 0.20 * focus)
+        .opacity(0.50 + 0.50 * focus)
+        .accessibilityLabel(accessibilityLabel)
+        .onAppear { loadSystemImage() }
+        .onChange(of: entry.id) { _, _ in loadSystemImage() }
+        .onChange(of: entry.category?.customIconPath) { _, _ in loadSystemImage() }
     }
 }
