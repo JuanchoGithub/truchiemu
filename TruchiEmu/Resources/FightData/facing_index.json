@@ -1438,6 +1438,21 @@
       "ramMask": 131071,
       "verifiedCore": "snes9x_libretro"
     },
+    "primal rage": {
+      "p1": {
+        "addr": 8258521,
+        "mask": 1,
+        "eq": 0
+      },
+      "p2": {
+        "addr": 8258521,
+        "mask": 1,
+        "eq": 1
+      },
+      "byteSwap": false,
+      "ramMask": 131071,
+      "verifiedCore": "snes9x_libretro"
+    },
     "street fighter ii - the world warrior": {
       "p1": {
         "addr": 8260628,
