@@ -1438,6 +1438,21 @@
       "ramMask": 131071,
       "verifiedCore": "snes9x_libretro"
     },
+    "killer instinct": {
+      "p1": {
+        "addr": 8259427,
+        "mask": 128,
+        "eq": 128
+      },
+      "p2": {
+        "addr": 8259431,
+        "mask": 128,
+        "eq": 128
+      },
+      "byteSwap": false,
+      "ramMask": 131071,
+      "verifiedCore": "snes9x_libretro"
+    },
     "mortal kombat 3": {
       "p1": {
         "addr": 8258339,
