@@ -1423,6 +1423,21 @@
       "ramMask": 131071,
       "verifiedCore": "snes9x_libretro"
     },
+    "doomsday warrior": {
+      "p1": {
+        "addr": 8258626,
+        "mask": 1,
+        "eq": 1
+      },
+      "p2": {
+        "addr": 8258642,
+        "mask": 1,
+        "eq": 1
+      },
+      "byteSwap": false,
+      "ramMask": 131071,
+      "verifiedCore": "snes9x_libretro"
+    },
     "mortal kombat 3": {
       "p1": {
         "addr": 8258339,
