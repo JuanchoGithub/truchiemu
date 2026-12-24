@@ -4,7 +4,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 // Define a type for the callback
 typedef void (^CoreLoggerBlock)(const char *message, int level);
-typedef void (^GameLoadedBlock)(const char *romPath);
+typedef void (^GameLoadedBlock)(const char *romPath, BOOL initialStateLoaded);
 typedef void (*FramePollCallbackType)(void);
 
 @interface LibretroBridge : NSObject
@@ -24,6 +24,8 @@ typedef void (*FramePollCallbackType)(void);
                  romFilename:(nullable NSString *)romFilename
             wiiControllerType:(int)wiiControllerType
              dosDeviceType:(unsigned)dosDeviceType
+              initialState:(nullable NSData *)initialState
+               initialSRAM:(nullable NSData *)initialSRAM
              failureCallback:(nullable void (^)(NSString *message))failureCb;
 
 + (void)stop;

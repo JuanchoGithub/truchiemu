@@ -6,7 +6,7 @@ final class CoreClientDelegate: NSObject, CoreClientProtocol {
 
     var onVideoFrame: ((Int, Int, Int, Int) -> Void)?
     var onAudioAvailable: ((Int) -> Void)?
-    var onGameLoaded: ((String) -> Void)?
+    var onGameLoaded: ((String, Bool) -> Void)?
     var onCoreFailed: ((String) -> Void)?
     var onGeometryChanged: ((Int, Int, Float) -> Void)?
     var onRotationChanged: ((Int) -> Void)?
@@ -38,8 +38,8 @@ final class CoreClientDelegate: NSObject, CoreClientProtocol {
         onCoreOptionsV2?(optionsArray, categoriesArray)
     }
 
-    func gameLoaded(romPath: String) {
-        onGameLoaded?(romPath)
+    func gameLoaded(romPath: String, initialStateLoaded: Bool) {
+        onGameLoaded?(romPath, initialStateLoaded)
     }
 
     func coreFailed(message: String) {

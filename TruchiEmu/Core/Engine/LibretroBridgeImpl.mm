@@ -120,10 +120,11 @@ LOAD_SYM(retro_get_memory_data)
   return YES;
 }
 
-- (BOOL)launchROM:(NSString *)romPath videoCallback:(VideoFrameCallback)cb {
+- (BOOL)launchROM:(NSString *)romPath videoCallback:(VideoFrameCallback)cb initialState:(nullable NSData *)initialState initialSRAM:(nullable NSData *)initialSRAM {
   _videoCallback = cb;
   _retainedRomPath = [romPath copy];
   _retainedRomData = nil;
+  BOOL initialStateLoaded = NO;
 
   _retro_set_environment(bridge_environment);
   _retro_set_video_refresh(bridge_video_refresh);
@@ -313,9 +314,46 @@ BOOL isDOSBox = g_coreCapabilities.isDOSBox;
 
     _saveStatePath =[romPath stringByAppendingString:@".state"];
 
-  // Notify Swift that game is loaded - it will handle SRAM loading
+  // Load battery SRAM before any save state so a restored state always wins.
+  if (initialSRAM && _retro_get_memory_data && _retro_get_memory_size) {
+    [_coreLock lock];
+    unsigned memType = g_currentSaveRAMType >= 0 ? (unsigned)g_currentSaveRAMType : RETRO_MEMORY_SAVE_RAM;
+    size_t memSize = _retro_get_memory_size(memType);
+    uint8_t *ram = (uint8_t *)_retro_get_memory_data(memType);
+    if (memSize > 0 && ram) {
+      size_t copySize = MIN(memSize, initialSRAM.length);
+      memcpy(ram, initialSRAM.bytes, copySize);
+      bridge_log_printf(RETRO_LOG_INFO, "SRAM load at launch: Wrote %zu bytes to type %u", copySize, memType);
+    } else {
+      bridge_log_printf(RETRO_LOG_WARN, "SRAM load at launch: No memory at type %u", memType);
+    }
+    [_coreLock unlock];
+  }
+
+  // Apply the launch-time save state before the first retro_run so the first
+  // frame already shows the restored game. No app-side XPC round trip, timer,
+  // or overlay is needed.
+  if (initialState) {
+    if (_retro_unserialize) {
+      [_coreLock lock];
+      if (_hwRenderEnabled && _glContext) CGLSetCurrentContext(_glContext);
+      @try {
+        initialStateLoaded = _retro_unserialize(initialState.bytes, initialState.length);
+      } @catch (...) {
+        initialStateLoaded = NO;
+      }
+      if (_hwRenderEnabled && _glContext) CGLSetCurrentContext(NULL);
+      [_coreLock unlock];
+      bridge_log_printf(initialStateLoaded ? RETRO_LOG_INFO : RETRO_LOG_WARN,
+                        "Initial state load at launch: %s", initialStateLoaded ? "success" : "failed");
+    } else {
+      bridge_log_printf(RETRO_LOG_WARN, "Initial state load at launch: core has no retro_unserialize");
+    }
+  }
+
+  // Notify Swift that game is loaded
   if (g_gameLoadedCallback) {
-    g_gameLoadedCallback(_retainedRomPath.UTF8String);
+    g_gameLoadedCallback(_retainedRomPath.UTF8String, initialStateLoaded);
   }
 
   _running = YES;

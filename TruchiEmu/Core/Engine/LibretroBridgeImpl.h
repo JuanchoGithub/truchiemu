@@ -82,7 +82,7 @@ fn_retro_get_memory_data _retro_get_memory_data;
 }
 
 - (BOOL)loadDylib:(NSString *)path;
-- (BOOL)launchROM:(NSString *)romPath videoCallback:(VideoFrameCallback)cb;
+- (BOOL)launchROM:(NSString *)romPath videoCallback:(VideoFrameCallback)cb initialState:(nullable NSData *)initialState initialSRAM:(nullable NSData *)initialSRAM;
 - (void)stop;
 - (void)cleanup;
 - (void)saveState;

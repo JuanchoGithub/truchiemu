@@ -16,10 +16,10 @@ import Foundation
         }
     }
 
-    static func registerGameLoadedCallback(handler: @escaping (String) -> Void) {
-        LibretroBridge.registerGameLoadedCallback { romPathPtr in
+    static func registerGameLoadedCallback(handler: @escaping (String, Bool) -> Void) {
+        LibretroBridge.registerGameLoadedCallback { romPathPtr, initialStateLoaded in
             if let romPath = String(validatingUTF8: romPathPtr) {
-                handler(romPath)
+                handler(romPath, initialStateLoaded)
             }
         }
     }
@@ -31,6 +31,8 @@ import Foundation
                        shaderDir: String? = nil,
                        wiiControllerType: Int = 0,
                        dosDeviceType: UInt32 = 0,
+                       initialState: Data? = nil,
+                       initialSRAM: Data? = nil,
                        videoCallback: @escaping (UnsafeRawPointer?, Int, Int, Int, Int) -> Void,
                        onFailure: ((String) -> Void)? = nil) {
         #if !XPC_SERVICE
@@ -42,7 +44,7 @@ import Foundation
         #endif
         LibretroBridge.launch(withDylibPath: dylibPath, romPath: romPath, shaderDir: shaderDir, videoCallback: { data, w, h, pitch, format in
             videoCallback(data, Int(w), Int(h), Int(pitch), Int(format))
-        }, coreID: coreID, systemID: systemID, romFilename: romFilename, wiiControllerType: Int32(wiiControllerType), dosDeviceType: dosDeviceType, failureCallback: { message in
+        }, coreID: coreID, systemID: systemID, romFilename: romFilename, wiiControllerType: Int32(wiiControllerType), dosDeviceType: dosDeviceType, initialState: initialState, initialSRAM: initialSRAM, failureCallback: { message in
             onFailure?(message)
         })
         

@@ -83,9 +83,9 @@ final class XPCBridgeAdapter {
 
     var isActive: Bool { useXPC }
 
-    private var gameLoadedHandler: ((String) -> Void)?
+    private var gameLoadedHandler: ((String, Bool) -> Void)?
 
-    func registerGameLoadedCallback(handler: @escaping (String) -> Void) {
+    func registerGameLoadedCallback(handler: @escaping (String, Bool) -> Void) {
         guard useXPC else {
             LibretroBridgeSwift.registerGameLoadedCallback(handler: handler)
             return
@@ -115,6 +115,8 @@ final class XPCBridgeAdapter {
                  shaderDir: String?, videoCallback: @escaping (UnsafeRawPointer?, Int, Int, Int, Int) -> Void,
                  wiiControllerType: Int = 0,
                  dosDeviceType: UInt32 = 0,
+                 initialState: Data? = nil,
+                 initialSRAM: Data? = nil,
                  onFailure: ((String) -> Void)? = nil) {
         guard useXPC else {
             LoggerService.warning(category: "XPCBridgeAdapter", "launch() — XPC DISABLED, launching in-process (useXPC=false)")
@@ -123,6 +125,8 @@ final class XPCBridgeAdapter {
                 systemID: systemID, romFilename: romFilename, shaderDir: shaderDir,
                 wiiControllerType: wiiControllerType,
                 dosDeviceType: dosDeviceType,
+                initialState: initialState,
+                initialSRAM: initialSRAM,
                 videoCallback: videoCallback, onFailure: onFailure
             )
             return
@@ -156,8 +160,8 @@ final class XPCBridgeAdapter {
         }
 
         let delegate = CoreClientDelegate.shared
-        delegate.onGameLoaded = { [weak self] romPath in
-            self?.gameLoadedHandler?(romPath)
+        delegate.onGameLoaded = { [weak self] romPath, initialStateLoaded in
+            self?.gameLoadedHandler?(romPath, initialStateLoaded)
         }
         delegate.onCoreFailed = { message in
             onFailure?(message)
@@ -193,7 +197,8 @@ final class XPCBridgeAdapter {
         dylibPath: dylibPath, romPath: romPath, coreID: coreID,
         systemID: systemID, romFilename: romFilename, shaderDir: shaderDir,
         saveDirectory: saveDir, systemDirectory: sysDir,
-        language: lang, logLevel: logLevel, wiiControllerType: wiiControllerType, dosDeviceType: Int(dosDeviceType)
+        language: lang, logLevel: logLevel, wiiControllerType: wiiControllerType, dosDeviceType: Int(dosDeviceType),
+        initialState: initialState, initialSRAM: initialSRAM
         ) { success, errorMessage in
             if !success {
                 onFailure?(errorMessage ?? "Unknown error")

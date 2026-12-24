@@ -287,6 +287,9 @@ class EmulatorRunner: ObservableObject, @unchecked Sendable {
     var onSaveStateLoaded: ((Int) -> Void)?
     var onSaveStateSaved: ((Int) -> Void)?
     var onGameReset: (() -> Void)?
+    var onInitialStateResult: ((Bool) -> Void)?
+    /// Decompressed save state to apply during the next launch, before the first frame.
+    var pendingInitialStateData: Data?
     
     var systemID: String = "default"
     var activeCoreID: String = ""
@@ -399,6 +402,8 @@ case "scummvm": runner = ScummVMRunner()
 
     @MainActor
     open func launch(rom: ROM, coreID: String, shaderUniformOverrides: [String: Float] = [:]) {
+        let initialSaveStateData = pendingInitialStateData
+        pendingInitialStateData = nil
         if findCoreLib(coreID: coreID) == nil {
             LoggerService.error(category: "Runner", "Core dylib not found: \(coreID)")
             lastError = .coreNotFound(coreID: coreID)
@@ -461,7 +466,14 @@ case "scummvm": runner = ScummVMRunner()
         SDLInputManager.shared.registerRunner(self)
 
         isRunning = true
-        
+
+        if initialSaveStateData != nil {
+            SlangCompilerService.shared.requestHistoryClear()
+            rcheevosLock.lock()
+            _needsRcheevosReset = true
+            rcheevosLock.unlock()
+        }
+
         let selectedLang = SystemPreferences.shared.systemLanguage.libretroRawValue
         let selectedLogLevel = LoggerService.shared.currentLevel.coreLogLevelValue
         
@@ -474,15 +486,18 @@ case "scummvm": runner = ScummVMRunner()
         let capturedMasterEnabled = AppSettings.getBool("timeMachine_enabled", defaultValue: true)
         let capturedRewindEnabled = capturedMasterEnabled && AppSettings.getBool("timeMachine_rewindEnabled", defaultValue: true)
 
-        // Register callback to load SRAM when game is loaded. We also
-        // finish setting up the time machine buffer from here — running it
-        // post-launch guarantees the XPC service is fully up and accepting
-        // state-capture requests. Trying earlier races against launch
-        // handshake and gets silently dropped.
-        XPCBridgeAdapter.shared.registerGameLoadedCallback { [weak self] romPath in
-            self?.loadSRAMOnGameLoad(romPath: romPath)
+        // Register callback for post-launch setup. We also finish setting up
+        // the time machine buffer from here — running it post-launch
+        // guarantees the XPC service is fully up and accepting state-capture
+        // requests. Trying earlier races against launch handshake and gets
+        // silently dropped.
+        let hadInitialState = initialSaveStateData != nil
+        XPCBridgeAdapter.shared.registerGameLoadedCallback { [weak self] _, initialStateLoaded in
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: .gameLoaded, object: nil)
+                if hadInitialState {
+                    self?.onInitialStateResult?(initialStateLoaded)
+                }
             }
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -542,7 +557,7 @@ case "scummvm": runner = ScummVMRunner()
         let dosPreset: DOSJoystickPreset = (rom?.settings.dosJoystickPreset) ?? AppSettings.getDOSJoystickPreset()
         let dosDeviceForLaunch: UInt32 = dosPreset.deviceValue
 
-        emulationQueue.async { [cachedAchievements, genesisControllerType, self] in
+        emulationQueue.async { [cachedAchievements, genesisControllerType, initialSaveStateData, savedDir, self] in
             XPCBridgeAdapter.shared.setLanguage(selectedLang)
             XPCBridgeAdapter.shared.setLogLevel(Int(selectedLogLevel))
 
@@ -619,6 +634,7 @@ case "scummvm": runner = ScummVMRunner()
                 LoggerService.info(category: "Runner", "rcheevos loaded \(cachedAchievements.count) triggers for systemID=\(systemID ?? "default")")
             }
 
+            let initialSRAMData = EmulatorRunner.loadSRAMDataForLaunch(romPath: romPath, saveDirectory: savedDir)
             XPCBridgeAdapter.shared.launch(
                 dylibPath: dylibPath,
                 romPath: romPath,
@@ -636,6 +652,8 @@ case "scummvm": runner = ScummVMRunner()
                 },
                 wiiControllerType: wiiDeviceForLaunch,
                 dosDeviceType: dosDeviceForLaunch,
+                initialState: initialSaveStateData,
+                initialSRAM: initialSRAMData,
                 onFailure: { [weak self] message in
                     Task { @MainActor in
                         LoggerService.error(category: "Runner", "Core launch failed: \(message)")
@@ -742,30 +760,29 @@ case "scummvm": runner = ScummVMRunner()
 
 // MARK: - SRAM Save/Load
 
-    private func loadSRAMOnGameLoad(romPath: String) {
+    private static func loadSRAMDataForLaunch(romPath: String, saveDirectory: String) -> Data? {
         let romURL = URL(fileURLWithPath: romPath)
-        let saveDir = XPCBridgeAdapter.shared.saveDirectoryPath()
         let baseName = romURL.deletingPathExtension().lastPathComponent
 
         let extensions = ["srm", "sav", "save"]
         for ext in extensions {
-            let sramURL = URL(fileURLWithPath: saveDir).appendingPathComponent("\(baseName).\(ext)")
+            let sramURL = URL(fileURLWithPath: saveDirectory).appendingPathComponent("\(baseName).\(ext)")
             if FileManager.default.fileExists(atPath: sramURL.path) {
                 do {
                     let sramData = try Data(contentsOf: sramURL)
-                    if XPCBridgeAdapter.shared.loadSaveRAMData(sramData) {
-                        LoggerService.info(category: "Runner", "Loaded SRAM (\(sramData.count) bytes) from: \(sramURL.path)")
-                    }
+                    LoggerService.info(category: "Runner", "Loaded SRAM (\(sramData.count) bytes) from: \(sramURL.path)")
+                    return sramData
                 } catch {
                     LoggerService.error(category: "Runner", "Failed to load SRAM: \(error.localizedDescription)")
+                    return nil
                 }
-                return
             }
         }
 
         #if LOG_DEBUG
         LoggerService.debug(category: "Runner", "No SRAM file found for: \(baseName)")
         #endif
+        return nil
     }
 
     @MainActor

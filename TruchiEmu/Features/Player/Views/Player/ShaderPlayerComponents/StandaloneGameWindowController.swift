@@ -131,9 +131,8 @@ class StandaloneGameWindowController: NSWindowController, NSWindowDelegate, Obse
     private var isWaitingForFullscreenAnimation = false
     private var fullscreenOverlayView: NSView?
     private var stateLoadOverlayView: NSView?
-    private var pendingSlotToLoad: Int?
     private var pendingProgressiveVersion: Int?
-    private var pendingROMForState: ROM?
+    private var initialLoadedSlot: Int?
     /// Per-launch override for the `saveState_autoLoadOnStart` AppSettings
     /// preference. The three auto-load sites (`shouldAutoLoad`-checks) consult
     /// `effectiveShouldAutoLoad()` which returns `false` when this is set,
@@ -343,6 +342,24 @@ super.init(window: window)
         runner.onSaveStateLoaded = { [weak self] slot in
             guard let self else { return }
             self.restoreFightOverlayStateForSlot(slot)
+        }
+        runner.onInitialStateResult = { [weak self] success in
+            guard let self, !success, self.didLoadSaveState else { return }
+            self.didLoadSaveState = false
+            self.initialLoadedSlot = nil
+            self.runner?.osdMessage = nil
+            if self.isDOSCore() {
+                let message = LocalizationManager.shared.localized("slot.dosAutoLoadFailed")
+                self.runner?.osdMessage = message
+                Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 15_000_000_000)
+                    await MainActor.run {
+                        if self?.runner?.osdMessage == message {
+                            self?.runner?.osdMessage = nil
+                        }
+                    }
+                }
+            }
         }
         runner.onGameReset = { [weak self] in
             guard let self else { return }
@@ -717,52 +734,20 @@ super.init(window: window)
         guard isWaitingForFullscreenAnimation else { return }
         isWaitingForFullscreenAnimation = false
 
-        // Remove the state-load overlay that was added in onFirstFrameReady (if any),
-        // since we'll repurpose the fullscreen overlay as the new state-load overlay.
-        // Without this, the original overlay stays in the view hierarchy forever,
-        // covering the game and toolbar with a permanent black screen.
-        let existingStateOverlay = stateLoadOverlayView
-        stateLoadOverlayView = nil
-
-        // If a state will be loaded, repurpose the fullscreen overlay as the state-load overlay
-        // so the game stays hidden until the state is restored
-        let slotToLoad = pendingSlotToLoad
-        let willLoadState: Bool
-        if slotToLoad != nil {
-            willLoadState = true
-        } else {
-            let shouldAutoLoad = effectiveShouldAutoLoad()
-            if shouldAutoLoad && !isDolphinCore() {
-                willLoadState = true
-            } else {
-                willLoadState = false
-            }
-        }
-
-        if willLoadState {
-            existingStateOverlay?.removeFromSuperview()
-            stateLoadOverlayView = fullscreenOverlayView
-            fullscreenOverlayView = nil
-            runner?.setPaused(true)
-        } else {
-            existingStateOverlay?.removeFromSuperview()
-            fullscreenOverlayView?.removeFromSuperview()
-            fullscreenOverlayView = nil
-        }
+        // Repurpose the fullscreen black overlay as the reveal overlay. The
+        // initial state was already applied in the core before its first frame,
+        // so the game can be revealed right away.
+        stateLoadOverlayView?.removeFromSuperview()
+        stateLoadOverlayView = fullscreenOverlayView
+        fullscreenOverlayView = nil
 
         // Load bezel after fullscreen animation completes (prevents warped bezel during transition)
         Task { @MainActor in
             if let systemID = self.pendingSystemID, let romForBezel = self.pendingROMForBezel {
                 await self.loadBezelForGame(systemID: systemID, rom: romForBezel)
             }
-            // Fullscreen animation complete — proceed with save state loading
-            if let rom = self.pendingROMForState {
-                self.loadSaveStatesAfterLaunch(slotToLoad: self.pendingSlotToLoad, rom: rom)
-            } else if willLoadState {
-                // State was expected but pendingROMForState is nil — reveal anyway
-                self.revealAfterStateLoad()
-            }
         }
+        revealAfterStateLoad(loadedSlot: initialLoadedSlot)
     }
 
     @objc private func windowDidChangeScreen() {
@@ -1005,7 +990,7 @@ gameGuideViewModel.loadForGame(rom)
                 self.refreshBezelForShaderPreset()
             }
 
-        // Store progressive version for later use in loadSaveStatesAfterLaunch
+        // Store progressive version for the initial state resolution in _doLaunch
         pendingProgressiveVersion = progressiveVersion
 
         // Proceed with launch (bezel is loaded after first frame is ready)
@@ -1022,9 +1007,6 @@ private func _doLaunch(rom: ROM, coreID: String, slotToLoad: Int? = nil) {
         runner?.rom = rom
     runner?.romPath = rom.path.path
         
-        // Unpause the metal view and start emulation
-        metalView?.isPaused = false
-        
         // Use pending shader uniforms from launch parameters
         let shaderUniforms = pendingShaderUniforms
         
@@ -1034,8 +1016,42 @@ private func _doLaunch(rom: ROM, coreID: String, slotToLoad: Int? = nil) {
         // Prevent display/system sleep while the game runs
         DisplaySleepManager.shared.start()
 
-        // Launch the game with current shader uniforms
+        // Resolve the initial save state (explicit slot or auto-load) and read
+        // it now so the core can apply it before the first retro_run.
+        let initialSaveState = resolveInitialSaveState(
+            rom: rom,
+            coreID: coreID,
+            slotToLoad: slotToLoad,
+            progressiveVersion: pendingProgressiveVersion
+        )
+        pendingProgressiveVersion = nil
+        didLoadSaveState = initialSaveState != nil
+        initialLoadedSlot = initialSaveState?.slot
+        runner?.pendingInitialStateData = initialSaveState?.data
+
+        // Unpause the metal view and start emulation
+        metalView?.isPaused = false
+
+        // Launch the game with current shader uniforms. The initial state is
+        // part of the launch payload and is applied in the core before the
+        // first frame — no post-launch timer or XPC round trip.
         runner?.launch(rom: rom, coreID: coreID, shaderUniformOverrides: shaderUniforms)
+
+        if let initialState = initialSaveState {
+            if let message = initialState.message {
+                runner?.osdMessage = message
+                Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    await MainActor.run {
+                        if self?.runner?.osdMessage == message {
+                            self?.runner?.osdMessage = nil
+                        }
+                    }
+                }
+            }
+            AppHaptics.success()
+        }
+        
         // Observe game-loaded notification to update launch phase
         gameLoadedObserver = NotificationCenter.default.addObserver(forName: .gameLoaded, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
@@ -1223,37 +1239,10 @@ private func _doLaunch(rom: ROM, coreID: String, slotToLoad: Int? = nil) {
             }
         }
 
-        // Determine if a state will be loaded (specific slot or auto-load enabled with saves)
-        let willLoadState: Bool
-        if slotToLoad != nil {
-            willLoadState = true
-        } else {
-            let shouldAutoLoad = effectiveShouldAutoLoad()
-            if shouldAutoLoad && !isDolphinCore() {
-                let systemID = rom.systemID ?? "default"
-                let candidates = rom.stateKeyCandidates
-                let allSlots = runner?.saveManager.mergedSlotInfo(primaryKey: candidates.primary, fallbackKeys: candidates.fallbacks, systemID: systemID) ?? []
-                willLoadState = allSlots.contains { $0.exists }
-            } else {
-                willLoadState = false
-            }
-        }
+        // The initial state was already applied in the core before its first
+        // frame, so no state-load overlay or pause is needed here.
 
-        if willLoadState {
-            // Add a black overlay to hide the game until the state is loaded
-            if let containerView = window?.contentView {
-                let overlay = NSView(frame: containerView.bounds)
-                overlay.wantsLayer = true
-                overlay.layer?.backgroundColor = NSColor.black.cgColor
-                overlay.autoresizingMask = [.width, .height]
-                containerView.addSubview(overlay, positioned: .above, relativeTo: nil)
-                stateLoadOverlayView = overlay
-            }
-            // Pause the runner so the game doesn't advance before state load
-            runner?.setPaused(true)
-        }
-
-        // Remove loading overlay after fade-out animation completes
+        // Fade out loading overlay after fade-out animation completes
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
             self?.loadingOverlayView?.removeFromSuperview()
             self?.loadingOverlayView = nil
@@ -1283,8 +1272,6 @@ private func _doLaunch(rom: ROM, coreID: String, slotToLoad: Int? = nil) {
                 self.fullscreenOverlayView?.animator().alphaValue = 1
             } completionHandler: { [weak self] in
                 guard let self = self else { return }
-                self.pendingSlotToLoad = slotToLoad
-                self.pendingROMForState = rom
                 self.isWaitingForFullscreenAnimation = true
                 Task { @MainActor in
                     self.toggleFullscreen()
@@ -1298,143 +1285,144 @@ private func _doLaunch(rom: ROM, coreID: String, slotToLoad: Int? = nil) {
             if let systemID = self.pendingSystemID, let romForBezel = self.pendingROMForBezel {
                 await self.loadBezelForGame(systemID: systemID, rom: romForBezel)
             }
-            self.loadSaveStatesAfterLaunch(slotToLoad: slotToLoad, rom: rom)
         }
+        // State is already applied in the core; reveal the game immediately.
+        revealAfterStateLoad(loadedSlot: initialLoadedSlot)
     }
 
-    // Load save states after the window is ready (either immediately or after fullscreen animation).
-    private func loadSaveStatesAfterLaunch(slotToLoad: Int?, rom: ROM) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let self = self, let runner = self.runner else { return }
-            let systemID = rom.systemID ?? "default"
-            // Stable key for writes. Fallback keys cover pre-migration saves
-            // and the stem fallback from before the hash job finished.
-            let gameName = rom.stableFileToken
-            let fallbackKeys = rom.stateKeyCandidates.fallbacks
-            self.didLoadSaveState = false
+    private struct InitialSaveState {
+        let data: Data
+        let slot: Int?
+        let message: String?
+    }
 
-            var loadedSlot: Int?
+    /// Resolves and reads the save state that must be applied during launch,
+    /// before the core renders its first frame.
+    private func resolveInitialSaveState(
+        rom: ROM,
+        coreID: String,
+        slotToLoad: Int?,
+        progressiveVersion: Int?
+    ) -> InitialSaveState? {
+        let lowerCore = coreID.lowercased()
+        if lowerCore.contains("play_libretro") {
+            return nil
+        }
 
-            if let slotToLoad = slotToLoad, !HardcoreModeManager.shared.areSaveStatesBlocked {
-                // Load a specific slot
-                let progVersion = self.pendingProgressiveVersion
-                self.pendingProgressiveVersion = nil
+        let saveManager = runner?.saveManager ?? SaveStateManager()
+        let systemID = rom.systemID ?? "default"
+        // Stable key for writes. Fallback keys cover pre-migration saves
+        // and the stem fallback from before the hash job finished.
+        let gameName = rom.stableFileToken
+        let fallbackKeys = rom.stateKeyCandidates.fallbacks
 
-                if let progVersion = progVersion {
-                    // Try primary key first, then legacy keys (pre-migration saves).
-                    let stateURL = ([gameName] + fallbackKeys)
-                        .map { runner.saveManager.progressiveStatePath(gameName: $0, systemID: systemID, slot: slotToLoad, version: progVersion) }
-                        .first(where: { FileManager.default.fileExists(atPath: $0.path) })
-                    if let stateURL = stateURL {
-                        LoggerService.info(category: "SaveState", "Found progressive save #\(progVersion) at: \(stateURL.path)")
-                        let success = runner.loadState(from: stateURL)
-                        if success {
-                            self.didLoadSaveState = true
-                            loadedSlot = slotToLoad
-                            LoggerService.info(category: "SaveState", "Successfully loaded save state from slot \(slotToLoad) v\(progVersion)")
-                        } else {
-                            #if LOG_DEBUG
-                            LoggerService.debug(category: "SaveState", "Failed to load save state from slot \(slotToLoad) v\(progVersion)")
-                            #endif
-                        }
-                    } else {
-                        #if LOG_DEBUG
-                        LoggerService.debug(category: "SaveState", "No save state found for slot \(slotToLoad) v\(progVersion)")
-                        #endif
-                    }
-                } else {
-                    // Newest progressive version across primary + legacy keys.
-                    var newestVersion: Int?
-                    var newestKey = gameName
-                    var newestDate: Date? = nil
-                    for key in [gameName] + fallbackKeys {
-                        let versions = runner.saveManager.progressiveSlotVersions(gameName: key, systemID: systemID, slot: slotToLoad)
-                        for v in versions {
-                            let info = runner.saveManager.progressiveSlotInfo(gameName: key, systemID: systemID, slot: slotToLoad, version: v)
-                            if info.exists, let date = info.modificationDate, date > (newestDate ?? .distantPast) {
-                                newestDate = date
-                                newestVersion = v
-                                newestKey = key
-                            }
-                        }
-                    }
-                    if let newestVersion {
-                        let stateURL = runner.saveManager.progressiveStatePath(gameName: newestKey, systemID: systemID, slot: slotToLoad, version: newestVersion)
-                        let success = runner.loadState(from: stateURL)
-                        if success {
-                            self.didLoadSaveState = true
-                            loadedSlot = slotToLoad
-                            runner.osdMessage = "Loaded Slot \(slotToLoad) #\(newestVersion)"
-                            LoggerService.info(category: "SaveState", "Successfully loaded save state from slot \(slotToLoad) v\(newestVersion)")
-                        } else {
-                            #if LOG_DEBUG
-                            LoggerService.debug(category: "SaveState", "Failed to load save state from slot \(slotToLoad)")
-                            #endif
+        var stateURL: URL?
+        var loadedSlot: Int?
+        var message: String?
+
+        if let slotToLoad = slotToLoad, !HardcoreModeManager.shared.areSaveStatesBlocked {
+            if let progVersion = progressiveVersion {
+                // Try primary key first, then legacy keys (pre-migration saves).
+                stateURL = ([gameName] + fallbackKeys)
+                    .map { saveManager.progressiveStatePath(gameName: $0, systemID: systemID, slot: slotToLoad, version: progVersion) }
+                    .first(where: { FileManager.default.fileExists(atPath: $0.path) })
+                guard stateURL != nil else {
+                    #if LOG_DEBUG
+                    LoggerService.debug(category: "SaveState", "No save state found for slot \(slotToLoad) v\(progVersion)")
+                    #endif
+                    return nil
+                }
+                LoggerService.info(category: "SaveState", "Found progressive save #\(progVersion) at: \(stateURL!.path)")
+                loadedSlot = slotToLoad
+                message = LocalizationManager.shared.localized("osd.loadedSaveState")
+            } else {
+                // Newest progressive version across primary + legacy keys.
+                var newestVersion: Int?
+                var newestKey = gameName
+                var newestDate: Date? = nil
+                for key in [gameName] + fallbackKeys {
+                    let versions = saveManager.progressiveSlotVersions(gameName: key, systemID: systemID, slot: slotToLoad)
+                    for v in versions {
+                        let info = saveManager.progressiveSlotInfo(gameName: key, systemID: systemID, slot: slotToLoad, version: v)
+                        if info.exists, let date = info.modificationDate, date > (newestDate ?? .distantPast) {
+                            newestDate = date
+                            newestVersion = v
+                            newestKey = key
                         }
                     }
                 }
-            } else {
-                // Auto-load: find the most recent save across all slots
-                let shouldAutoLoad = effectiveShouldAutoLoad()
-                if shouldAutoLoad {
-                    if self.isDolphinCore() {
-                        LoggerService.info(category: "SaveState", "Auto-load disabled for Dolphin core (known crash issue)")
-                    } else {
-                        var mostRecentURL: URL?
-                        var mostRecentSlot: Int?
-                        var mostRecentDate: Date = .distantPast
+                guard let newestVersion else {
+                    #if LOG_DEBUG
+                    LoggerService.debug(category: "SaveState", "No save state found for slot \(slotToLoad)")
+                    #endif
+                    return nil
+                }
+                stateURL = saveManager.progressiveStatePath(gameName: newestKey, systemID: systemID, slot: slotToLoad, version: newestVersion)
+                loadedSlot = slotToLoad
+                message = "Loaded Slot \(slotToLoad) #\(newestVersion)"
+            }
+        } else {
+            guard effectiveShouldAutoLoad() else { return nil }
+            if lowerCore.contains("dolphin") {
+                LoggerService.info(category: "SaveState", "Auto-load disabled for Dolphin core (known crash issue)")
+                return nil
+            }
 
-                        let allSlots = runner.saveManager.mergedSlotInfo(primaryKey: gameName, fallbackKeys: fallbackKeys, systemID: systemID)
-                        for slotInfo in allSlots {
-                            for key in [gameName] + fallbackKeys {
-                                let versions = runner.saveManager.progressiveSlotVersions(gameName: key, systemID: systemID, slot: slotInfo.id)
-                                for v in versions {
-                                    let info = runner.saveManager.progressiveSlotInfo(gameName: key, systemID: systemID, slot: slotInfo.id, version: v)
-                                    if info.exists, let date = info.modificationDate, date > mostRecentDate {
-                                        mostRecentDate = date
-                                        mostRecentSlot = slotInfo.id
-                                        mostRecentURL = runner.saveManager.progressiveStatePath(gameName: key, systemID: systemID, slot: slotInfo.id, version: v)
-                                    }
-                                }
-                                // Fallback: check base file if no progressive versions
-                                let baseURL = runner.saveManager.statePath(gameName: key, systemID: systemID, slot: slotInfo.id)
-                                if let attrs = try? FileManager.default.attributesOfItem(atPath: baseURL.path),
-                                   let date = attrs[.modificationDate] as? Date, date > mostRecentDate {
-                                    mostRecentDate = date
-                                    mostRecentSlot = slotInfo.id
-                                    mostRecentURL = baseURL
-                                }
-                            }
+            // Auto-load: find the most recent save across all slots.
+            var mostRecentURL: URL?
+            var mostRecentSlot: Int?
+            var mostRecentDate: Date = .distantPast
+            let allSlots = saveManager.mergedSlotInfo(primaryKey: gameName, fallbackKeys: fallbackKeys, systemID: systemID)
+            for slotInfo in allSlots {
+                for key in [gameName] + fallbackKeys {
+                    let versions = saveManager.progressiveSlotVersions(gameName: key, systemID: systemID, slot: slotInfo.id)
+                    for v in versions {
+                        let info = saveManager.progressiveSlotInfo(gameName: key, systemID: systemID, slot: slotInfo.id, version: v)
+                        if info.exists, let date = info.modificationDate, date > mostRecentDate {
+                            mostRecentDate = date
+                            mostRecentSlot = slotInfo.id
+                            mostRecentURL = saveManager.progressiveStatePath(gameName: key, systemID: systemID, slot: slotInfo.id, version: v)
                         }
-
-                        if let url = mostRecentURL {
-                            LoggerService.info(category: "SaveState", "Found most recent save at: \(url.path)")
-                            let success = runner.loadState(from: url)
-                            if success {
-                                self.didLoadSaveState = true
-                                loadedSlot = mostRecentSlot
-                                runner.osdMessage = "Auto-loaded most recent save"
-                                LoggerService.info(category: "SaveState", "Successfully loaded most recent save")
-                            } else if self.isDOSCore() {
-                                runner.osdMessage = LocalizationManager.shared.localized("slot.dosAutoLoadFailed")
-                                LoggerService.info(category: "SaveState", "DOS auto-load failed: DOSBox Pure start menu is enabled")
-                                Task { [weak self] in
-                                    try? await Task.sleep(nanoseconds: 15_000_000_000)
-                                    await MainActor.run { self?.runner?.osdMessage = nil }
-                                }
-                            }
-                        } else {
-                            #if LOG_DEBUG
-                            LoggerService.debug(category: "SaveState", "No save states found for auto-load")
-                            #endif
-                        }
+                    }
+                    // Fallback: check base file if no progressive versions
+                    let baseURL = saveManager.statePath(gameName: key, systemID: systemID, slot: slotInfo.id)
+                    if let attrs = try? FileManager.default.attributesOfItem(atPath: baseURL.path),
+                       let date = attrs[.modificationDate] as? Date, date > mostRecentDate {
+                        mostRecentDate = date
+                        mostRecentSlot = slotInfo.id
+                        mostRecentURL = baseURL
                     }
                 }
             }
-
-            // Reveal the game: remove black overlay and resume emulation
-            self.revealAfterStateLoad(loadedSlot: loadedSlot)
+            guard let url = mostRecentURL else {
+                #if LOG_DEBUG
+                LoggerService.debug(category: "SaveState", "No save states found for auto-load")
+                #endif
+                return nil
+            }
+            LoggerService.info(category: "SaveState", "Found most recent save at: \(url.path)")
+            stateURL = url
+            loadedSlot = mostRecentSlot
+            message = "Auto-loaded most recent save"
         }
+
+        guard let stateURL else { return nil }
+        if lowerCore.contains("dolphin") {
+            LoggerService.info(category: "SaveState", "Save states disabled for Dolphin core (known crash issue)")
+            return nil
+        }
+
+        ICloudMaterializer.ensureMaterialized(at: stateURL)
+        guard let fileData = try? Data(contentsOf: stateURL) else {
+            LoggerService.error(category: "SaveState", "Failed to read save state at: \(stateURL.path)")
+            return nil
+        }
+        guard let actualData = SaveStateManager.decompressStateData(fileData) else {
+            LoggerService.info(category: "SaveState", "State incompatible or corrupted: \(stateURL.path)")
+            return nil
+        }
+        LoggerService.info(category: "SaveState", "Successfully read save state from: \(stateURL.path)")
+        return InitialSaveState(data: actualData, slot: loadedSlot, message: message)
     }
 
     private func revealAfterStateLoad(loadedSlot: Int? = nil) {

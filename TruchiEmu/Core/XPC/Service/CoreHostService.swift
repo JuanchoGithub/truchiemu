@@ -180,6 +180,8 @@ class CoreHostImplementation: NSObject, CoreHostProtocol {
                   logLevel: Int,
                   wiiControllerType: Int,
                   dosDeviceType: Int,
+                  initialState: Data?,
+                  initialSRAM: Data?,
                   reply: @escaping (Bool, String?) -> Void) {
 
         SaveDirectoryBridge.setSavePath(saveDirectory)
@@ -226,9 +228,9 @@ class CoreHostImplementation: NSObject, CoreHostProtocol {
             Self.logMemoryFootprint(label: "pre-launch")
 
             let weakProxy = self.clientProxy
-            LibretroBridge.registerGameLoadedCallback { romPath in
+            LibretroBridge.registerGameLoadedCallback { romPath, initialStateLoaded in
                 let pathStr = String(cString: romPath)
-                weakProxy?.gameLoaded(romPath: pathStr)
+                weakProxy?.gameLoaded(romPath: pathStr, initialStateLoaded: initialStateLoaded)
             }
 
             // Spin up the rcheevos runtime here so its peek callback reads through
@@ -276,9 +278,12 @@ class CoreHostImplementation: NSObject, CoreHostProtocol {
                                   systemID: systemID,
                                   romFilename: romFilename,
                                   wiiControllerType: Int32(wiiControllerType),
-                                  dosDeviceType: UInt32(dosDeviceType)) { msg in
+                                  dosDeviceType: UInt32(dosDeviceType),
+                                  initialState: initialState,
+                                  initialSRAM: initialSRAM,
+                                  failureCallback: { msg in
                 failureMsg = msg
-            }
+            })
             Self.logMemoryFootprint(label: "post-launch")
 
             reply(failureMsg == nil, failureMsg)

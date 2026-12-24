@@ -13,6 +13,8 @@ import Foundation
                  logLevel: Int,
                  wiiControllerType: Int,
                  dosDeviceType: Int,
+                 initialState: Data?,
+                 initialSRAM: Data?,
                  reply: @escaping (Bool, String?) -> Void)
 
     func stop(reply: @escaping () -> Void)

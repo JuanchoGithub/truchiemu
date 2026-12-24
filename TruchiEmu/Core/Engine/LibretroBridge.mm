@@ -100,6 +100,8 @@ g_frame_poll_callback = callback;
  romFilename:(nullable NSString *)romFilename
   wiiControllerType:(int)wiiControllerType
   dosDeviceType:(unsigned)dosDeviceType
+  initialState:(nullable NSData *)initialState
+  initialSRAM:(nullable NSData *)initialSRAM
   failureCallback:(nullable void (^)(NSString *))failureCb {
 
 #ifndef XPC_SERVICE
@@ -168,7 +170,7 @@ g_frame_poll_callback = callback;
         BOOL loadSuccess = NO;
         @try {
             if ([newInst loadDylib:dylibPath]) {
-                loadSuccess = [newInst launchROM:romPath videoCallback:cb];
+                loadSuccess = [newInst launchROM:romPath videoCallback:cb initialState:initialState initialSRAM:initialSRAM];
             } else {
                 if (failureCb) failureCb(@"Failed to load core dylib.");
             }
