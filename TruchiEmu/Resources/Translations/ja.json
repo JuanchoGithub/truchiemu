@@ -1987,6 +1987,7 @@
   "toolbar.configure": "設定...",
   "genre.searchPlaceholder": "ジャンルを検索...",
   "genre.selectedCount": "%d 個選択",
+  "genre.backTo": "%@ に戻る",
   "boxArt.searchQuery": "検索クエリ...",
   "boxArt.engine": "エンジン",
   "boxArt.pickLocalFile": "Macからファイルを選択…",

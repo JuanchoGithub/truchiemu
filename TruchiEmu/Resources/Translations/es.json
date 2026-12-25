@@ -1979,6 +1979,7 @@
   "toolbar.configure": "Configurar...",
   "genre.searchPlaceholder": "Buscar géneros...",
   "genre.selectedCount": "%d seleccionados",
+  "genre.backTo": "Volver a %@",
   "boxArt.searchQuery": "Buscar...",
   "boxArt.engine": "Motor",
   "boxArt.pickLocalFile": "Elegir un archivo de mi Mac…",

@@ -1987,6 +1987,7 @@
   "toolbar.configure": "Configure...",
   "genre.searchPlaceholder": "Search genres...",
   "genre.selectedCount": "%d selected",
+  "genre.backTo": "Back to %@",
   "boxArt.searchQuery": "Search query...",
   "boxArt.engine": "Engine",
   "boxArt.pickLocalFile": "Pick a File from my Mac…",

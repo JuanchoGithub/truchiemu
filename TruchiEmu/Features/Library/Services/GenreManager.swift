@@ -287,3 +287,157 @@ enum GenreGrouping: String, Codable {
     case raw
     case custom
 }
+
+// MARK: - Genre Hierarchy (drill-down support)
+
+/// The three levels of genre resolution used for drill-down filtering.
+enum GenreLevel: Int, Codable, CaseIterable, Sendable {
+    case tier1 = 1   // Broad groups (minimal): Action, RPG, Sports...
+    case tier2 = 2   // Sub-genres (detailed): Fighting, Shoot 'em Up...
+    case tier3 = 3   // Raw/original metadata strings
+}
+
+extension GenreGrouping {
+    /// The `GenreLevel` this grouping displays at the root of the picker.
+    var genreLevel: GenreLevel {
+        switch self {
+        case .minimal: return .tier1
+        case .detailed: return .tier2
+        case .raw:     return .tier3
+        case .custom:  return .tier3  // custom is flat — no children
+        }
+    }
+}
+
+// MARK: - Hierarchy queries
+
+extension GenreManager {
+    /// All Tier 1 (broad) genre names present in the given ROMs.
+    func tier1Genres(from roms: [ROM]) -> [String] {
+        var result: Set<String> = []
+        for rom in roms where !rom.isHidden {
+            guard let genre = rom.metadata?.genre else { continue }
+            for raw in splitGenreString(genre) {
+                let tier2 = GameTaxonomy.tier2(for: raw)
+                let tier1 = GameTaxonomy.tier1(for: tier2)
+                result.insert(tier1)
+            }
+        }
+        return result.sorted()
+    }
+
+    /// All Tier 2 (sub-genre) names under the given Tier 1 genre, present in the ROMs.
+    func tier2Subgenres(for tier1: String, from roms: [ROM]) -> [String] {
+        var result: Set<String> = []
+        for rom in roms where !rom.isHidden {
+            guard let genre = rom.metadata?.genre else { continue }
+            for raw in splitGenreString(genre) {
+                let tier2 = GameTaxonomy.tier2(for: raw)
+                guard tier2 != raw else { continue }
+                if GameTaxonomy.tier1(for: tier2) == tier1 {
+                    result.insert(tier2)
+                }
+            }
+        }
+        return result.sorted()
+    }
+
+    /// All raw (Tier 3) genre names under the given Tier 2 sub-genre, present in the ROMs.
+    func tier3RawGenres(for tier2: String, from roms: [ROM]) -> [String] {
+        var result: Set<String> = []
+        for rom in roms where !rom.isHidden {
+            guard let genre = rom.metadata?.genre else { continue }
+            for raw in splitGenreString(genre) {
+                if GameTaxonomy.tier2(for: raw) == tier2 {
+                    result.insert(raw)
+                }
+            }
+        }
+        return result.sorted()
+    }
+
+    /// Count of ROMs belonging to a Tier 1 genre (including all descendants).
+    func countTier1(_ name: String, from roms: [ROM]) -> Int {
+        roms.reduce(0) { count, rom in
+            guard !rom.isHidden, let genre = rom.metadata?.genre else { return count }
+            var matched = false
+            for raw in splitGenreString(genre) {
+                let tier2 = GameTaxonomy.tier2(for: raw)
+                if GameTaxonomy.tier1(for: tier2) == name {
+                    matched = true
+                    break
+                }
+            }
+            return count + (matched ? 1 : 0)
+        }
+    }
+
+    /// Count of ROMs belonging to a Tier 2 sub-genre (including all raw descendants).
+    func countTier2(_ name: String, from roms: [ROM]) -> Int {
+        roms.reduce(0) { count, rom in
+            guard !rom.isHidden, let genre = rom.metadata?.genre else { return count }
+            var matched = false
+            for raw in splitGenreString(genre) {
+                if GameTaxonomy.tier2(for: raw) == name {
+                    matched = true
+                    break
+                }
+            }
+            return count + (matched ? 1 : 0)
+        }
+    }
+
+    /// Count of ROMs with the given raw genre.
+    func countRaw(_ name: String, from roms: [ROM]) -> Int {
+        roms.reduce(0) { count, rom in
+            guard !rom.isHidden, let genre = rom.metadata?.genre else { return count }
+            return count + (splitGenreString(genre).contains(name) ? 1 : 0)
+        }
+    }
+
+    /// Returns rom counts per genre name at the given level, for every name in
+    /// `candidates`. Single pass through roms — far faster than calling the
+    /// per-name `count*` methods once per genre.
+    func counts(for candidates: [String], at level: GenreLevel, from roms: [ROM]) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for c in candidates { counts[c] = 0 }
+        for rom in roms where !rom.isHidden {
+            guard let genre = rom.metadata?.genre else { continue }
+            for raw in splitGenreString(genre) {
+                switch level {
+                case .tier1:
+                    let tier2 = GameTaxonomy.tier2(for: raw)
+                    let tier1 = GameTaxonomy.tier1(for: tier2)
+                    if counts[tier1] != nil { counts[tier1, default: 0] += 1 }
+                case .tier2:
+                    let tier2 = GameTaxonomy.tier2(for: raw)
+                    if counts[tier2] != nil { counts[tier2, default: 0] += 1 }
+                case .tier3:
+                    if counts[raw] != nil { counts[raw, default: 0] += 1 }
+                }
+            }
+        }
+        return counts
+    }
+
+    /// All genres in the hierarchy path from a raw genre, from specific to broad.
+    /// Result is `[raw, tier2?, tier1?]` with nils omitted. Unknown genres return `[raw]`.
+    /// Used for ancestor-aware filtering: selecting a parent genre matches all descendants.
+    func hierarchyAncestors(for raw: String) -> [String] {
+        var path: [String] = [raw]
+        let tier2 = GameTaxonomy.tier2(for: raw)
+        if tier2 != raw {
+            path.append(tier2)
+            let tier1 = GameTaxonomy.tier1(for: tier2)
+            if tier1 != tier2 {
+                path.append(tier1)
+            }
+        } else {
+            let tier1 = GameTaxonomy.tier1(for: raw)
+            if tier1 != raw {
+                path.append(tier1)
+            }
+        }
+        return path
+    }
+}

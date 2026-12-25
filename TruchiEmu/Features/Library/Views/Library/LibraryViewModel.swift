@@ -146,8 +146,14 @@ class LibraryViewModel: ObservableObject {
             // Each raw genre may resolve to multiple display names (catver split).
             let rawGenres = Set(self.library.roms.compactMap { $0.metadata?.genre })
             var genreLookup: [String: [String]] = [:]
+            var ancestorLookup: [String: Set<String>] = [:]
             for raw in rawGenres {
                 genreLookup[raw] = GenreManager.shared.effectiveDisplayNames(for: raw)
+                var ancestors: Set<String> = []
+                for component in GenreManager.shared.splitGenreString(raw) {
+                    ancestors.formUnion(GenreManager.shared.hierarchyAncestors(for: component))
+                }
+                ancestorLookup[raw] = ancestors
             }
 
             // For .system filters, resolve the merged internal IDs here on the
@@ -184,6 +190,7 @@ class LibraryViewModel: ObservableObject {
                 selectedGenres: self.selectedGenres,
                 mameRunnableSet: mameRunnableSet,
                 genreLookup: genreLookup,
+                ancestorLookup: ancestorLookup,
                 precomputedSystemIDs: precomputedSystemIDs,
                 systemSortInfo: systemSortInfo
             )
@@ -288,10 +295,15 @@ class LibraryViewModel: ObservableObject {
         }
 
         // 4. Genre Filter
+        // Ancestor-aware: selecting a parent genre matches every ROM beneath it
+        // (e.g. selecting "Action" matches Fighting, Shoot 'em Up, etc.).
         if !inputs.selectedGenres.isEmpty {
             filtered = filtered.filter { rom in
-                let displayGenres = inputs.genreLookup[rom.metadata?.genre ?? ""] ?? ["Unknown"]
-                return displayGenres.contains(where: { inputs.selectedGenres.contains($0) })
+                guard let genre = rom.metadata?.genre else {
+                    return inputs.selectedGenres.contains("Unknown")
+                }
+                let ancestors = inputs.ancestorLookup[genre] ?? []
+                return !ancestors.isDisjoint(with: inputs.selectedGenres)
             }
         }
 
@@ -404,6 +416,10 @@ struct FilterInputs: Sendable {
     let selectedGenres: Set<String>
     let mameRunnableSet: Set<String>
     let genreLookup: [String: [String]]
+    /// For each raw genre, the set of all genres in its hierarchy path
+    /// (raw self, Tier 2 parent, Tier 1 parent). Used so that selecting a
+    /// parent genre matches every ROM beneath it.
+    let ancestorLookup: [String: Set<String>]
     /// Pre-resolved merged internal IDs for `.system(...)` filters, captured
     /// on the MainActor before the filter ran off-actor. Nil for non-system
     /// filters.

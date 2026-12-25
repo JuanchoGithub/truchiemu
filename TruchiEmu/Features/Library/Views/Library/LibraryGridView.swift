@@ -2492,6 +2492,7 @@ struct LibraryGridView: View {
                 GenrePickerView(
                     selectedGenres: $selectedGenres,
                     allGenres: GenreManager.shared.getAllDisplayGenres(from: library.roms),
+                    roms: filterScopedROMs,
                     genreCounts: GenreManager.shared.countPerGenre(from: filterScopedROMs),
                     onChange: {
                         viewModel.updateFilters(
