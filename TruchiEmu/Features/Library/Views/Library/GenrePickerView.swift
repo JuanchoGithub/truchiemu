@@ -13,7 +13,9 @@ struct GenrePickerView: View {
     let allGenres: [String]
     /// ROMs used to compute children and per-genre counts.
     let roms: [ROM]
-    var genreCounts: [String: Int] = [:]
+    /// Current grouping — passed as a value so the picker does not re-evaluate
+    /// when `GenreManager` publishes unrelated changes.
+    let genreGrouping: GenreGrouping
     let onChange: () -> Void
     var onClose: (() -> Void)? = nil
 
@@ -27,7 +29,6 @@ struct GenrePickerView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var loc = LocalizationManager.shared
-    @ObservedObject private var genreManager = GenreManager.shared
 
     private static let columns: [GridItem] = [
         GridItem(.flexible(), spacing: 6, alignment: .leading),
@@ -45,13 +46,13 @@ struct GenrePickerView: View {
             case .tier3: return .tier3
             }
         }
-        return genreManager.genreGrouping.genreLevel
+        return genreGrouping.genreLevel
     }
 
     /// True when drill-down is possible at all (not `.custom`/`.raw` root,
     /// and not already at Tier 3).
     private var canDrillDown: Bool {
-        if genreManager.genreGrouping == .custom || genreManager.genreGrouping == .raw {
+        if genreGrouping == .custom || genreGrouping == .raw {
             return false
         }
         if navigationPath.isEmpty {
@@ -80,6 +81,8 @@ struct GenrePickerView: View {
 
     /// Items to render at the current level.
     private func computeItems() -> [GenreItem] {
+        let gm = GenreManager.shared
+
         // Determine child names and current level.
         var childNames: [String]
         var level: GenreLevel
@@ -89,10 +92,10 @@ struct GenrePickerView: View {
         } else if let parent = navigationPath.last {
             switch parent.level {
             case .tier1:
-                childNames = genreManager.tier2Subgenres(for: parent.name, from: roms)
+                childNames = gm.tier2Subgenres(for: parent.name, from: roms)
                 level = .tier2
             case .tier2:
-                childNames = genreManager.tier3RawGenres(for: parent.name, from: roms)
+                childNames = gm.tier3RawGenres(for: parent.name, from: roms)
                 level = .tier3
             case .tier3:
                 childNames = []
@@ -105,7 +108,7 @@ struct GenrePickerView: View {
 
         // One pass through roms to count every name at this level.
         let candidates = navigationPath.last.map { [$0.name] + childNames } ?? childNames
-        let countMap = genreManager.counts(for: candidates, at: level, from: roms)
+        let countMap = gm.counts(for: candidates, at: level, from: roms)
 
         let search = searchText.lowercased()
         var result: [GenreItem] = []
@@ -130,7 +133,6 @@ struct GenrePickerView: View {
     /// Whether a genre item can be drilled into further.
     private func isDrillable(_ item: GenreItem) -> Bool {
         guard canDrillDown else { return false }
-        // Select-all parent is not drillable (we're already inside it).
         if item.isSelectAll { return false }
         return item.level == .tier1 || item.level == .tier2
     }
@@ -214,33 +216,21 @@ struct GenrePickerView: View {
 
                     LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 6) {
                         ForEach(cachedItems) { item in
-                            genrePill(item)
+                            GenrePill(
+                                genre: item.name,
+                                isActive: selectedGenres.contains(item.name),
+                                count: item.count,
+                                drillable: isDrillable(item),
+                                isSelectAll: item.isSelectAll,
+                                onToggle: { toggle(item.name) },
+                                onDrill: { drillInto(item.name, level: item.level) }
+                            )
                         }
                     }
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
             }
-        }
-    }
-
-    private func genrePill(_ item: GenreItem) -> some View {
-        let isActive = selectedGenres.contains(item.name)
-        let drillable = isDrillable(item)
-        let count = item.count
-
-        return GenrePill(
-            genre: item.name,
-            isActive: isActive,
-            count: count,
-            drillable: drillable,
-            isSelectAll: item.isSelectAll
-        ) {
-            // Clicking the pill toggles selection.
-            toggle(item.name)
-        } onDrill: {
-            // Clicking into the pill drills down.
-            drillInto(item.name, level: item.level)
         }
     }
 
@@ -291,24 +281,25 @@ struct GenrePickerView: View {
 
 // MARK: - Genre pill
 
+/// A single genre pill in the filter grid.  No animations, no hover state —
+/// just a button, so scrolling stays smooth even with hundreds of pills.
 private struct GenrePill: View {
     let genre: String
     let isActive: Bool
     let count: Int
     let drillable: Bool
     let isSelectAll: Bool
-    let action: () -> Void       // toggle selection
-    let onDrill: () -> Void      // drill down
+    let onToggle: () -> Void
+    let onDrill: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
-    @State private var isHovered = false
 
     var body: some View {
         Button {
             if drillable {
                 onDrill()
             } else {
-                action()
+                onToggle()
             }
         } label: {
             HStack(spacing: 4) {
@@ -336,20 +327,11 @@ private struct GenrePill: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 Capsule()
-                    .fill(isActive ? AppColors.brandAccent : (isHovered ? AppColors.brandAccent.opacity(0.12) : AppColors.cardBackgroundSubtle(colorScheme)))
+                    .fill(isActive ? AppColors.brandAccent : AppColors.cardBackgroundSubtle(colorScheme))
             )
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .opacity(isActive || count > 0 ? 1.0 : 0.5)
-        .onHover { hovering in
-            let shouldAnimate = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-            if shouldAnimate {
-                withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering }
-            } else {
-                isHovered = hovering
-            }
-        }
-        .animation(.easeOut(duration: 0.15), value: isActive)
     }
 }

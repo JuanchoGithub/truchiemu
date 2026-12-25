@@ -464,7 +464,7 @@ struct SmartCategoryRulesSections: View {
                     selectedGenres: smartGenresBinding,
                     allGenres: GenreManager.shared.getAllDisplayGenres(from: library.roms),
                     roms: library.roms,
-                    genreCounts: GenreManager.shared.countPerGenre(from: library.roms),
+                    genreGrouping: GenreManager.shared.genreGrouping,
                     onChange: {},
                     onClose: { showGenrePicker = false }
                 )

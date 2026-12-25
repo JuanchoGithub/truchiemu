@@ -2493,7 +2493,7 @@ struct LibraryGridView: View {
                     selectedGenres: $selectedGenres,
                     allGenres: GenreManager.shared.getAllDisplayGenres(from: library.roms),
                     roms: filterScopedROMs,
-                    genreCounts: GenreManager.shared.countPerGenre(from: filterScopedROMs),
+                    genreGrouping: GenreManager.shared.genreGrouping,
                     onChange: {
                         viewModel.updateFilters(
                             filter: effectiveFilter,
