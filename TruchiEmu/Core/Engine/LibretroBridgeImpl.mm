@@ -147,6 +147,8 @@ LOAD_SYM(retro_get_memory_data)
   NSError *err = nil;
   struct retro_system_info sysInfo = {0};
   struct retro_game_info gi = {0};
+  BOOL didDeferredUnserialize = NO;
+  BOOL deferUnserialize = NO;
 
   memset(&sysInfo, 0, sizeof(sysInfo));
   needsFullPath = false;
@@ -354,7 +356,15 @@ BOOL isDOSBox = g_coreCapabilities.isDOSBox;
   // Apply the launch-time save state before the first retro_run so the first
   // frame already shows the restored game. No app-side XPC round trip, timer,
   // or overlay is needed.
-  if (initialState) {
+  //
+  // FBNeo/MAME cores crash when retro_unserialize is applied before the first
+  // retro_run: the timer function pointers (BurnTimerUpdate etc.) are runtime
+  // state that retro_unserialize does not restore, leaving them NULL and the
+  // first retro_run() crashes with a NULL pointer dereference. For these cores
+  // we defer the restore to after the first frame instead of skipping it — the
+  // first frame runs with default state, then the saved state is loaded before
+  // the second frame. Automatic load state still works, just one frame later.
+  if (initialState && !g_coreCapabilities.isMame && !g_coreCapabilities.isFbNeo) {
     if (_retro_unserialize) {
       [_coreLock lock];
       if (_hwRenderEnabled && _glContext) CGLSetCurrentContext(_glContext);
@@ -370,6 +380,8 @@ BOOL isDOSBox = g_coreCapabilities.isDOSBox;
     } else {
       bridge_log_printf(RETRO_LOG_WARN, "Initial state load at launch: core has no retro_unserialize");
     }
+  } else if (initialState) {
+    bridge_log_printf(RETRO_LOG_INFO, "Initial state load at launch: deferred to after first frame for MAME/FBNeo core");
   }
 
   // Notify Swift that game is loaded
@@ -381,6 +393,11 @@ BOOL isDOSBox = g_coreCapabilities.isDOSBox;
   _speedMultiplier = 1.0f;
   _frameCount = 0;
   _lastCaptureFrame = 0;
+
+  // Deferred state restore for MAME/FBNeo cores: run one frame first so the
+  // core initializes runtime timer pointers, then load the saved state before
+  // the second frame.
+  deferUnserialize = initialState && (g_coreCapabilities.isMame || g_coreCapabilities.isFbNeo);
 
   while (_running) {
     if (g_isPaused) {
@@ -433,6 +450,15 @@ BOOL isDOSBox = g_coreCapabilities.isDOSBox;
           if (rc == 0) start = mach_absolute_time();
           if (_retro_run) {
               _retro_run();
+          }
+          // Deferred initial state restore for MAME/FBNeo: run one frame
+          // first so the core initializes runtime timer pointers, then load
+          // the saved state before the next frame.
+          if (deferUnserialize && !didDeferredUnserialize && _retro_unserialize) {
+              didDeferredUnserialize = YES;
+              initialStateLoaded = _retro_unserialize(initialState.bytes, initialState.length);
+              bridge_log_printf(initialStateLoaded ? RETRO_LOG_INFO : RETRO_LOG_WARN,
+                                "Deferred initial state load: %s", initialStateLoaded ? "success" : "failed");
           }
           if (rc == runCount - 1) end = mach_absolute_time();
           if (_hwRenderEnabled && _glContext) CGLSetCurrentContext(NULL);

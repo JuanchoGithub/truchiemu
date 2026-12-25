@@ -25,6 +25,7 @@ CoreCapabilities g_coreCapabilities = {0};
 void updateCoreCapabilities(NSString *coreID) {
     NSString *lower = [coreID lowercaseString];
     g_coreCapabilities.isMame          = [lower containsString:@"mame"];
+    g_coreCapabilities.isFbNeo         = [lower containsString:@"fbneo"] || [lower containsString:@"finalburn"];
     g_coreCapabilities.isDOSBox        = [lower containsString:@"dosbox"];
     g_coreCapabilities.isDolphin       = [lower containsString:@"dolphin"];
     g_coreCapabilities.isSwanStation   = [lower containsString:@"swanstation"];

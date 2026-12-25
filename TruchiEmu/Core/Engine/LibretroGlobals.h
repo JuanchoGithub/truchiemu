@@ -38,6 +38,7 @@ extern GLuint g_hwFBO;
 // did 7 substring scans per frame). Zeroed whenever `g_coreID` is nil/cleared.
 typedef struct {
     BOOL isMame;
+    BOOL isFbNeo;
     BOOL isDOSBox;
     BOOL isDolphin;
     BOOL isSwanStation;
