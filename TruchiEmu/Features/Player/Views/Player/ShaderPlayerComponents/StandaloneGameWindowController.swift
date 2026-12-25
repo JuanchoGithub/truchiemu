@@ -145,7 +145,7 @@ class StandaloneGameWindowController: NSWindowController, NSWindowDelegate, Obse
 var loadingOverlayView: NSHostingView<AnyView>?
 var hardcoreAlertOverlayView: NSHostingView<AnyView>?
 var errorOverlayView: NSHostingView<AnyView>?
-private var firstFrameTimer: Timer?
+private var firstFrameTimeoutTimer: Timer?
     var pendingSystemID: String?
     var pendingROMForBezel: ROM?
     var onWindowWillClose: (() -> Void)?
@@ -268,8 +268,17 @@ guideSidebarView = nil
         guard launchError == nil else { return }
         launchError = error
         isLoading = false
-        firstFrameTimer?.invalidate()
-        firstFrameTimer = nil
+        firstFrameTimeoutTimer?.invalidate()
+        firstFrameTimeoutTimer = nil
+
+        // Exit fullscreen so the error UI is visible with window controls and
+        // buttons, rather than being hidden behind a fullscreen game window.
+        fullscreenOverlayView?.removeFromSuperview()
+        fullscreenOverlayView = nil
+        isWaitingForFullscreenAnimation = false
+        if isFullscreen {
+            toggleFullscreen()
+        }
 
         if errorOverlayView == nil, let containerView = window?.contentView {
             let hostingView = NSHostingView(rootView: AnyView(GameLaunchErrorOverlay(
@@ -835,6 +844,36 @@ super.init(window: window)
         isFullscreen = window?.styleMask.contains(.fullScreen) ?? false
     }
 
+    /// Starts the auto-fullscreen sequence immediately after core launch,
+    /// rather than waiting for the first frame. Fades to black then toggles
+    /// fullscreen. If the core crashes or times out, showErrorOverlay() exits
+    /// fullscreen first so the error UI is visible with window controls.
+    private func startAutoFullscreen() {
+        // Create a black overlay starting fully transparent so we can fade
+        // to black before the fullscreen animation, masking the warping effect.
+        if let containerView = window?.contentView {
+            let overlay = NSView(frame: containerView.bounds)
+            overlay.wantsLayer = true
+            overlay.alphaValue = 0
+            overlay.layer?.backgroundColor = NSColor.black.cgColor
+            overlay.autoresizingMask = [.width, .height]
+            containerView.addSubview(overlay, positioned: .above, relativeTo: nil)
+            fullscreenOverlayView = overlay
+        }
+
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.25
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            self.fullscreenOverlayView?.animator().alphaValue = 1
+        } completionHandler: { [weak self] in
+            guard let self = self else { return }
+            self.isWaitingForFullscreenAnimation = true
+            Task { @MainActor in
+                self.toggleFullscreen()
+            }
+        }
+    }
+
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         // If the live shader editor sidebar has unsaved changes, block the close
         // and surface the save/discard confirmation instead of losing work.
@@ -921,64 +960,71 @@ super.init(window: window)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
-        moveListViewModel.loadForGame(rom, coreID: coreID)
-gameGuideViewModel.loadForGame(rom)
+        // Defer move-list / game-guide / training setup past the synchronous
+        // launch path so core boot is not blocked by fight-data lookups or
+        // facing checks. These load on the next main runloop pass, after
+        // _doLaunch() has started the core. Behavior is unchanged — the same
+        // setup runs, just not on the critical path to first frame.
+        Task { @MainActor in
+            self.moveListViewModel.loadForGame(rom, coreID: coreID)
+            self.gameGuideViewModel.loadForGame(rom)
 
-        let trainingManager = TrainingModeManager.shared
-        let systemID = rom.systemID ?? "default"
-        let trainingGameData = moveListViewModel.moveListService.currentGameData
-        let trainingLayout = trainingGameData.map { ArcadeButtonMapper.shared.arcadeLayout(for: $0) } ?? .capcom6
-        trainingManager.activate(for: trainingGameData, systemID: systemID, coreID: coreID, layout: trainingLayout)
-        if let runner = self.runner {
-            trainingManager.inputManager.attachToRunner(runner)
-            trainingManager.syncFrameDriver()
-            trainingManager.inputManager.onP1InputUpdate = { [weak self] buttons, frameIndex in
-                guard let self else { return }
-                let entry = TrainingModeOverlayViewModel.InputHistoryEntry(
-                    directions: buttons.filter { $0.isDirectional },
-                    buttons: buttons.filter { !$0.isDirectional },
-                    frameIndex: frameIndex
-                )
-                self.trainingModeViewModel.p1InputHistory.append(entry)
-                if self.trainingModeViewModel.p1InputHistory.count > TrainingModeOverlayViewModel.maxHistoryEntries {
-                    self.trainingModeViewModel.p1InputHistory.removeFirst()
+            let trainingManager = TrainingModeManager.shared
+            let systemID = rom.systemID ?? "default"
+            let trainingGameData = self.moveListViewModel.moveListService.currentGameData
+            let trainingLayout = trainingGameData.map { ArcadeButtonMapper.shared.arcadeLayout(for: $0) } ?? .capcom6
+            trainingManager.activate(for: trainingGameData, systemID: systemID, coreID: coreID, layout: trainingLayout)
+            if let runner = self.runner {
+                trainingManager.inputManager.attachToRunner(runner)
+                trainingManager.syncFrameDriver()
+                trainingManager.inputManager.onP1InputUpdate = { [weak self] buttons, frameIndex in
+                    guard let self else { return }
+                    let entry = TrainingModeOverlayViewModel.InputHistoryEntry(
+                        directions: buttons.filter { $0.isDirectional },
+                        buttons: buttons.filter { !$0.isDirectional },
+                        frameIndex: frameIndex
+                    )
+                    self.trainingModeViewModel.p1InputHistory.append(entry)
+                    if self.trainingModeViewModel.p1InputHistory.count > TrainingModeOverlayViewModel.maxHistoryEntries {
+                        self.trainingModeViewModel.p1InputHistory.removeFirst()
+                    }
                 }
+
+                // While Time Machine scrub mode is active, hide the game toolbar so
+                // it doesn't overlap the timeline. When scrub mode exits, the
+                // toolbar auto-shows on the next mouse move via onMouseActivity.
+                timeMachineCancellable = runner.$isRewinding
+                    .receive(on: DispatchQueue.main)
+                    .sink { [weak self] isRewinding in
+                        guard let self else { return }
+                        if isRewinding {
+                            self.hideToolbarImmediateForCapture()
+                        }
+                    }
             }
 
-            // While Time Machine scrub mode is active, hide the game toolbar so
-            // it doesn't overlap the timeline. When scrub mode exits, the
-            // toolbar auto-shows on the next mouse move via onMouseActivity.
-            timeMachineCancellable = runner.$isRewinding
+            // Observe P2 join state to show/hide status overlay on game window
+            p2JoinStatusCancellable = TrainingModeManager.shared.$p2JoinPhase
                 .receive(on: DispatchQueue.main)
-                .sink { [weak self] isRewinding in
+                .sink { [weak self] phase in
                     guard let self else { return }
-                    if isRewinding {
-                        self.hideToolbarImmediateForCapture()
+                    if phase > 0 {
+                        self.installP2JoinStatusOverlay()
+                    } else {
+                        self.removeP2JoinStatusOverlay()
+                    }
+                }
+
+            trainingConfigCancellable = TrainingModeManager.shared.$config
+                .receive(on: DispatchQueue.main)
+                .dropFirst()
+                .sink { [weak self] _ in
+                    guard let self, !self.isClosingWindow else { return }
+                    Task { @MainActor in
+                        self.persistFightOverlayState()
                     }
                 }
         }
-
-        // Observe P2 join state to show/hide status overlay on game window
-        p2JoinStatusCancellable = TrainingModeManager.shared.$p2JoinPhase
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] phase in
-                guard let self else { return }
-                if phase > 0 {
-                    installP2JoinStatusOverlay()
-                } else {
-                    removeP2JoinStatusOverlay()
-                }
-            }
-
-        trainingConfigCancellable = TrainingModeManager.shared.$config
-            .receive(on: DispatchQueue.main)
-            .dropFirst()
-            .sink { [weak self] _ in
-                guard let self, !self.isClosingWindow else { return }
-                Task { @MainActor in
-                    self.persistFightOverlayState()
-                }
-            }
 
         // Pittman CRT owns its 3D cabinet: hide app bezels while its
         // preset is active, restore them when leaving it.
@@ -1032,10 +1078,42 @@ private func _doLaunch(rom: ROM, coreID: String, slotToLoad: Int? = nil) {
         // Unpause the metal view and start emulation
         metalView?.isPaused = false
 
+        // Notify directly when the first frame is ready — replaces the 100 ms
+        // polling timer so the loading overlay comes off as soon as the core
+        // produces a frame, with no fixed delay.
+        runner?.onFirstFrameReadyCallback = { [weak self] in
+            guard let self else { return }
+            self.onFirstFrameReady(slotToLoad: slotToLoad, rom: rom)
+        }
+
         // Launch the game with current shader uniforms. The initial state is
         // part of the launch payload and is applied in the core before the
         // first frame — no post-launch timer or XPC round trip.
         runner?.launch(rom: rom, coreID: coreID, shaderUniformOverrides: shaderUniforms)
+
+        // Safety net: if no first frame arrives within 10 seconds, surface an
+        // error instead of waiting forever (replaces the polling timer's
+        // timeout branch).
+        firstFrameTimeoutTimer = Timer.scheduledTimer(withTimeInterval: 10.0, repeats: false) { [weak self] _ in
+            guard let self, self.isLoading else { return }
+            LoggerService.info(category: "Runner", "Timeout waiting for first frame, closing window")
+            // Exit fullscreen so the error UI is visible with window controls.
+            if self.isFullscreen {
+                self.toggleFullscreen()
+            }
+            DispatchQueue.main.async {
+                self.showErrorOverlay(.timeout)
+            }
+        }
+
+        // Start auto-fullscreen immediately rather than waiting for the first
+        // frame, so the game goes fullscreen as soon as the core is launched.
+        // If the core crashes or times out, showErrorOverlay exits fullscreen
+        // before showing the error UI.
+        if autoFullscreenEnabled, let window = self.window,
+           !window.styleMask.contains(.fullScreen) {
+            self.startAutoFullscreen()
+        }
 
         if let initialState = initialSaveState {
             if let message = initialState.message {
@@ -1148,65 +1226,11 @@ private func _doLaunch(rom: ROM, coreID: String, slotToLoad: Int? = nil) {
             self?.window?.makeFirstResponder(self?.metalView)
         }
         
-        // Wait for the first frame before showing the window (prevents bezel flash)
-        waitForFirstFrameAndShowWindow(slotToLoad: slotToLoad, rom: rom)
+        // First-frame readiness is signalled via runner.onFirstFrameReadyCallback
+        // (set above). No polling timer needed.
     }
     
-    // Wait for the first frame to be rendered before dismissing the loading overlay.
-    private func waitForFirstFrameAndShowWindow(slotToLoad: Int?, rom: ROM) {
-        var attempts = 0
-        let maxAttempts = 100 // 10 seconds at 100ms intervals
 
-        firstFrameTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] timer in
-            guard let self else {
-                timer.invalidate()
-                return
-            }
-
-            attempts += 1
-            let state = MainActor.assumeIsolated { (self.runner?.isReadyForDisplay ?? false, self.runner?.lastError != nil, self.runner?.isRunning ?? false) }
-            let isReady = state.0
-            let hasError = state.1
-            let isRunning = state.2
-            let timedOut = attempts >= maxAttempts
-
-            if isReady || hasError || !isRunning || timedOut {
-                timer.invalidate()
-                self.firstFrameTimer = nil
-
-            if !isReady {
-                let errorToDisplay: GameError? = MainActor.assumeIsolated { self.runner?.lastError }
-
-                if hasError {
-                    LoggerService.error(category: "Runner", "Core failed during launch, closing window immediately")
-                } else if !isRunning {
-                    LoggerService.error(category: "Runner", "Runner stopped unexpectedly, closing window")
-                } else {
-                    LoggerService.info(category: "Runner", "Timeout waiting for first frame, closing window")
-                }
-
-                DispatchQueue.main.async { [weak self] in
-                    guard let self else { return }
-                    if XPCConnectionManager.isShuttingDown {
-                        self.showErrorOverlay(.coreServiceCrashed)
-                    } else if let error = errorToDisplay {
-                        self.showErrorOverlay(.launchFailed(reason: error.localizedDescription))
-                    } else if timedOut {
-                        // The core boot never returned, so the service's serial
-                        // launch queue is now wedged. Kill it so the next launch
-                        // starts a fresh, unblocked CoreHost instance.
-                        XPCConnectionManager.shared.restartHungService()
-                        self.showErrorOverlay(.timeout)
-                    } else {
-                        self.showErrorOverlay(.launchFailed(reason: ""))
-                    }
-                }
-                } else {
-                    self.onFirstFrameReady(slotToLoad: slotToLoad, rom: rom)
-                }
-            }
-        }
-    }
 
     // First frame is ready — dismiss loading overlay and prepare the window.
     private func onFirstFrameReady(slotToLoad: Int?, rom: ROM) {
@@ -1242,44 +1266,16 @@ private func _doLaunch(rom: ROM, coreID: String, slotToLoad: Int? = nil) {
         // The initial state was already applied in the core before its first
         // frame, so no state-load overlay or pause is needed here.
 
-        // Fade out loading overlay after fade-out animation completes
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            self?.loadingOverlayView?.removeFromSuperview()
-            self?.loadingOverlayView = nil
-        }
+        // Remove the loading overlay immediately on first frame — no fixed
+        // 0.4 s delay.
+        loadingOverlayView?.removeFromSuperview()
+        loadingOverlayView = nil
 
         showWindowAndLoadSlot(slotToLoad: slotToLoad, rom: rom)
     }
 
     // Show the window and handle save state loading.
     private func showWindowAndLoadSlot(slotToLoad: Int?, rom: ROM) {
-        if autoFullscreenEnabled {
-            // Create a black overlay starting fully transparent so we can fade
-            // to black before the fullscreen animation, masking the warping effect.
-            if let containerView = window?.contentView {
-                let overlay = NSView(frame: containerView.bounds)
-                overlay.wantsLayer = true
-                overlay.alphaValue = 0
-                overlay.layer?.backgroundColor = NSColor.black.cgColor
-                overlay.autoresizingMask = [.width, .height]
-                containerView.addSubview(overlay, positioned: .above, relativeTo: nil)
-                fullscreenOverlayView = overlay
-            }
-
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.25
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                self.fullscreenOverlayView?.animator().alphaValue = 1
-            } completionHandler: { [weak self] in
-                guard let self = self else { return }
-                self.isWaitingForFullscreenAnimation = true
-                Task { @MainActor in
-                    self.toggleFullscreen()
-                }
-            }
-            return
-        }
-
         // Load bezel now (non-fullscreen path — bezel loads after first frame)
         Task { @MainActor in
             if let systemID = self.pendingSystemID, let romForBezel = self.pendingROMForBezel {
@@ -2063,8 +2059,8 @@ hostingView.widthAnchor.constraint(equalToConstant: 320)
         isLoading = false
         launchError = nil
 
-        firstFrameTimer?.invalidate()
-        firstFrameTimer = nil
+        firstFrameTimeoutTimer?.invalidate()
+        firstFrameTimeoutTimer = nil
 
         InputCaptureManager.shared.cleanup()
 

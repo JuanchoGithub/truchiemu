@@ -199,7 +199,9 @@ class MoveListOverlayViewModel: ObservableObject {
         currentROM = rom
         launchCoreID = coreID
         moveListService.loadGameData(for: rom)
-        refreshFacingSupport()
+        // refreshFacingSupport() is now lazy — called in startFacingTracking()
+        // only when the move-list overlay actually activates, so it does not
+        // block game launch.
         let systemID = rom.systemID ?? "default"
         inputStateTracker.systemID = systemID
         if let game = moveListService.currentGameData {
@@ -217,6 +219,9 @@ class MoveListOverlayViewModel: ObservableObject {
     /// poller here also covers "toggle off, then toggle on again".
     private func startFacingTracking() {
         guard let currentROM else { return }
+        // Lazy facing support refresh: only computed when the overlay actually
+        // activates, not during game launch.
+        refreshFacingSupport()
         // A rule on a core that does not expose the same RAM layout would read
         // unrelated bytes and flip the commands at random. Keep the default
         // facing in that case; the notice already tells the user to use FBNeo.

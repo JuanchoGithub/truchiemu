@@ -43,6 +43,16 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
     // or resize never trails one stale frame of an older image.
     private var pittmanPrevReady = false
     // CRTSim 3D meshes (screen.m3d cabinet screen, frame.m3d cabinet).
+    // Pre-warm Metal resources at app launch to eliminate initialization overhead during game launch
+    static func preWarmMetal() {
+        let device = MTLCreateSystemDefaultDevice()
+        if device != nil {
+            // Create a command queue - this is the most expensive part of Metal initialization
+            let _ = device?.makeCommandQueue()
+        }
+    }
+
+
     // Loaded once per coordinator; depth target rebuilt on resize.
     private var pittmanScreenMesh: PittmanMesh?
     private var pittmanFrameMesh: PittmanMesh?

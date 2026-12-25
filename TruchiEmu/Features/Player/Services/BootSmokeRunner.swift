@@ -42,10 +42,14 @@ enum BootSmokeRunner {
         // process) and is not needed for a boot test — the dependency check
         // runs regardless. Skip it only for MAME-family cores.
         let isMAMECore = coreID.map(MAMEDependencyService.isMAMECore) ?? false
-        if !isMAMECore,
-           let system = await ROMIdentifier.identifySystem(url: url, extension: url.pathExtension) {
-            rom.systemID = system.id
-            if coreID == nil {
+        if !isMAMECore {
+            if let forced = coreID {
+                // Core is forced (TRUCHI_SMOKE_CORE). Skip slow system
+                // identification and resolve the system ID cheaply from the
+                // core map so launch starts immediately.
+                rom.systemID = systemIDForCore(forced) ?? "default"
+            } else if let system = await ROMIdentifier.identifySystem(url: url, extension: url.pathExtension) {
+                rom.systemID = system.id
                 coreID = CoreManager.shared.resolveCoreID(for: rom, system: system)
             }
         }
@@ -56,5 +60,20 @@ enum BootSmokeRunner {
 
         LoggerService.info(category: "BootSmoke", "Launching smoke ROM: \(url.path) core=\(resolvedCoreID)")
         await GameLauncher.shared.launchGame(rom: rom, coreID: resolvedCoreID, library: library)
+    }
+
+    /// Resolves a system ID from a forced core ID without scanning the ROM.
+    /// Uses the static core→system map first, then falls back to
+    /// `CoreManager.supportedSystems(for:)` which consults SystemDatabase.
+    @MainActor
+    private static func systemIDForCore(_ coreID: String) -> String? {
+        if let systems = LibretroInfoManager.coreToSystemMap[coreID], !systems.isEmpty {
+            return systems.sorted().first
+        }
+        let strippedID = coreID.replacingOccurrences(of: "_libretro", with: "")
+        if let systems = LibretroInfoManager.coreToSystemMap[strippedID], !systems.isEmpty {
+            return systems.sorted().first
+        }
+        return CoreManager.supportedSystems(for: coreID).first
     }
 }

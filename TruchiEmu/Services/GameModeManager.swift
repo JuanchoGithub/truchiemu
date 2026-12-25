@@ -16,12 +16,19 @@ final class GameModeManager: ObservableObject {
             return
         }
 
-        let setOn = run(["game-mode", "set", "on"])
-        if setOn == 0 {
-            isGameModeActive = true
-            LoggerService.info(category: "GameMode", "Game Mode enabled via gamepolicyctl")
-        } else {
-            LoggerService.info(category: "GameMode", "gamepolicyctl 'set on' failed with status \(setOn)")
+        // Run gamepolicyctl on a background queue so the main thread is not
+        // blocked during game launch. The result is applied to isGameModeActive
+        // on the main actor once the process exits.
+        Task.detached(priority: .userInitiated) {
+            let setOn = self.run(["game-mode", "set", "on"])
+            await MainActor.run {
+                if setOn == 0 {
+                    self.isGameModeActive = true
+                    LoggerService.info(category: "GameMode", "Game Mode enabled via gamepolicyctl")
+                } else {
+                    LoggerService.info(category: "GameMode", "gamepolicyctl 'set on' failed with status \(setOn)")
+                }
+            }
         }
     }
 
@@ -35,7 +42,7 @@ final class GameModeManager: ObservableObject {
     }
 
     @discardableResult
-    private func run(_ arguments: [String]) -> Int32 {
+    private nonisolated func run(_ arguments: [String]) -> Int32 {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: gamepolicyctlPath)
         process.arguments = arguments

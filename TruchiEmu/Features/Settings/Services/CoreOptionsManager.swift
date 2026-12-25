@@ -654,18 +654,100 @@ class CoreOptionsManager: ObservableObject {
     // MARK: - Auto-Discovery Helpers
 
     nonisolated func definitionsFileExists(for coreID: String) -> Bool {
+        // Check per-core discovery status first
+        if AppSettings.getCoreOptionDiscoveryStatus(coreID) {
+            // Already discovered - definitions are available, skip filesystem
+            return true
+        }
+        
+        // Check app bundle first for pre-packaged option metadata
+        let bundle = Bundle.main
+        let bundleURL = bundle.url(forResource: "\(coreID)_options", withExtension: "json",
+                                   subdirectory: "CoreOptionDefinitions")
+        if bundleURL != nil,
+           FileManager.default.fileExists(atPath: bundleURL!.path) {
+            // Bundle has data - mark as discovered so we never need to re-discover
+            AppSettings.setCoreOptionDiscoveryStatus(coreID, true)
+            return true
+        }
+        
+        // Check support directory for user-added definitions
         let url = definitionsDirectory.appendingPathComponent("\(coreID).json")
-        return FileManager.default.fileExists(atPath: url.path)
+        if FileManager.default.fileExists(atPath: url.path) {
+            // Found definitions - mark as discovered
+            AppSettings.setCoreOptionDiscoveryStatus(coreID, true)
+            return true
+        }
+        
+        // Not discovered yet
+        return false
+    }
+
+    // MARK: - Per-core discovery status
+
+    /// Attempts to load pre-packaged option metadata from the app bundle.
+    /// Returns true if successfully loaded from bundle, false if fallback needed.
+    @MainActor func loadOptionsFromBundle(for coreID: String) -> Bool {
+        let bundle = Bundle.main
+        let bundleURL = bundle.url(forResource: "\(coreID)_options", withExtension: "json",
+                                   subdirectory: "CoreOptionDefinitions")
+        guard let url = bundleURL else { return false }
+        
+        guard let data = try? Data(contentsOf: url),
+              let optionsDict = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]] else {
+            return false
+        }
+        
+        // Parse and store the bundled options
+        var parsedOptions: [String: CoreOption] = [:]
+        for (key, optData) in optionsDict {
+            let desc = optData["desc"] as? String ?? key
+            let info = optData["info"] as? String ?? ""
+            let defaultVal = optData["defaultValue"] as? String ?? ""
+            let currentVal = optData["currentValue"] as? String ?? defaultVal
+            
+            var values: [CoreOptionValue] = []
+            if let valsArr = optData["values"] as? [[String: String]] {
+                for v in valsArr {
+                    values.append(CoreOptionValue(value: v["value"] ?? "", label: v["label"] ?? v["value"] ?? ""))
+                }
+            }
+            if values.isEmpty {
+                values = [CoreOptionValue(value: currentVal, label: currentVal)]
+            }
+            
+            parsedOptions[key] = CoreOption(
+                key: key,
+                description: desc,
+                info: info,
+                category: key.components(separatedBy: ".").first ?? coreID,
+                values: values,
+                defaultValue: defaultVal,
+                currentValue: currentVal,
+                version: .v2
+            )
+        }
+        
+        self.options = parsedOptions
+        return true
     }
 
     @MainActor func discoverOptionsIfNeeded(for coreID: String, romPath: String? = nil) {
-        guard !definitionsFileExists(for: coreID) else { return }
+        // If already discovered (via bundle, support dir, or prior launch), skip entirely
+        if definitionsFileExists(for: coreID) {
+            return
+        }
+        
+        // Not discovered yet - do the headless core discovery once
         guard let core = CoreManager.shared.installedCores.first(where: { $0.id == coreID }) else { return }
         let dylibPath = core.activeVersion?.dylibPath.path
             ?? core.installedVersions.first(where: { FileManager.default.fileExists(atPath: $0.dylibPath.path) })?.dylibPath.path
         guard let dylib = dylibPath else { return }
+        
         Task {
             await discoverOptions(for: coreID, dylibPath: dylib, romPath: romPath)
+            // Mark as discovered so this never runs again for this core
+            AppSettings.setCoreOptionDiscoveryStatus(coreID, true)
         }
     }
 

@@ -7,7 +7,7 @@ private let g_coreLogCallback: @convention(c) (UnsafePointer<Int8>?, Int32)
     -> Void = { message, level in
     guard let cStr = message else { return }
     let msg = String(cString: cStr)
-    let ts = ISO8601DateFormatter.string(from: Date(), timeZone: TimeZone.current)
+    let ts = LoggerService.currentTimestamp()
     let prefix: String
     switch level {
     case 3: prefix = "[Core-ERR]"   // RETRO_LOG_ERROR
@@ -175,7 +175,7 @@ final class LoggerService: @unchecked Sendable {
             resolvedURL = appSupport.appendingPathComponent("TruchiEmu/Logs/TruchiEmu.log")
         }
         
-        let ts = ISO8601DateFormatter.string(from: Date(), timeZone: TimeZone.current)
+        let ts = LoggerService.currentTimestamp()
 
         let tsMsg = "\(ts) [SETUP] [Logger] Setting up file logging at: \(resolvedURL.path)"
         print(tsMsg)
@@ -251,7 +251,7 @@ final class LoggerService: @unchecked Sendable {
 
     // Drops to print only during LoggerService.init re-entrancy (see `initDepth`).
     private static func safePrint(_ level: LogLevel, category: String, message: String) {
-        let timestamp = ISO8601DateFormatter.string(from: Date(), timeZone: TimeZone.current)
+        let timestamp = Self.currentTimestamp()
         print("\(timestamp) [\(level.label)] [\(category)] \(message)")
     }
 
@@ -300,7 +300,7 @@ final class LoggerService: @unchecked Sendable {
     // Log at ERROR level (logged as .info to always appear, tagged with [ERROR]).
     static func error(_ message: String) {
         if initDepth > 0 { safePrint(.info, category: "App", message: "[ERROR] \(message)"); return }
-        let ts = ISO8601DateFormatter.string(from: Date(), timeZone: TimeZone.current)
+        let ts = LoggerService.currentTimestamp()
         let formatted = "\(ts) [ERROR] [App] \(message)"
         print(formatted)
         shared.logFileQueue.async {
@@ -311,7 +311,7 @@ final class LoggerService: @unchecked Sendable {
     // Log at ERROR level with a specific category (logged as .info to always appear, tagged with [ERROR]).
     static func error(category: String, _ message: String) {
         if initDepth > 0 { safePrint(.info, category: category, message: "[ERROR] \(message)"); return }
-        let ts = ISO8601DateFormatter.string(from: Date(), timeZone: TimeZone.current)
+        let ts = LoggerService.currentTimestamp()
         let formatted = "\(ts) [ERROR] [\(category)] \(message)"
         print(formatted)
         shared.logFileQueue.async {
@@ -322,7 +322,7 @@ final class LoggerService: @unchecked Sendable {
     // Log at WARNING level.
     static func warning(_ message: String) {
         if initDepth > 0 { safePrint(.info, category: "App", message: "[WARN] \(message)"); return }
-        let ts = ISO8601DateFormatter.string(from: Date(), timeZone: TimeZone.current)
+        let ts = LoggerService.currentTimestamp()
         let formatted = "\(ts) [WARN] [App] \(message)"
         print(formatted)
         shared.logFileQueue.async {
@@ -335,7 +335,7 @@ final class LoggerService: @unchecked Sendable {
     // Log at WARNING level with category.
     static func warning(category: String, _ message: String) {
         if initDepth > 0 { safePrint(.info, category: category, message: "[WARN] \(message)"); return }
-        let ts = ISO8601DateFormatter.string(from: Date(), timeZone: TimeZone.current)
+        let ts = LoggerService.currentTimestamp()
         let formatted = "\(ts) [WARN] [\(category)] \(message)"
         print(formatted)
         shared.logFileQueue.async {
@@ -343,13 +343,21 @@ final class LoggerService: @unchecked Sendable {
         }
     }
     
+    static func currentTimestamp() -> String {
+        ISO8601DateFormatter.string(
+            from: Date(),
+            timeZone: TimeZone.current,
+            formatOptions: [.withInternetDateTime, .withFractionalSeconds]
+        )
+    }
+
     // MARK: - Internal Log Implementation
     
     private func log(_ level: LogLevel, category: String, message: String) {
         // Check if this level should be logged
         if !shouldLogLevel(level) { return }
         
-        let timestamp = ISO8601DateFormatter.string(from: Date(), timeZone: TimeZone.current)
+        let timestamp = Self.currentTimestamp()
         let formatted = "\(timestamp) [\(level.label)] [\(category)] \(message)"
         
         // Always print to debug console (useful during development even in "none" mode we skip)

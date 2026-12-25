@@ -79,6 +79,13 @@ LogFunc g_active_log_func = no_op_log;
 void bridge_log_printf(enum retro_log_level level, const char *fmt, ...) {
   if (!fmt)
     return;
+
+  // Filter by log level before any NSString formatting/allocation.
+  // g_logLevel is a threshold: only log at or above this level.
+  //   0 = DEBUG (everything), 1 = INFO, 2 = WARN, 3 = ERROR only
+  if (level < g_logLevel)
+    return;
+
   va_list args;
   va_start(args, fmt);
 

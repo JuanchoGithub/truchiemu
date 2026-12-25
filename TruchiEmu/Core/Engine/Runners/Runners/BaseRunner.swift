@@ -288,6 +288,9 @@ class EmulatorRunner: ObservableObject, @unchecked Sendable {
     var onSaveStateSaved: ((Int) -> Void)?
     var onGameReset: (() -> Void)?
     var onInitialStateResult: ((Bool) -> Void)?
+    /// Called once when the first frame is ready for display. Replaces the
+    /// 100 ms polling timer in StandaloneGameWindowController.
+    var onFirstFrameReadyCallback: (() -> Void)?
     /// Decompressed save state to apply during the next launch, before the first frame.
     var pendingInitialStateData: Data?
     
@@ -1911,14 +1914,37 @@ weak var metalCoordinator: MetalCoordinator?
     }
 
     func findCoreLib(coreID: String) -> String? {
-    let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-      .first!.appendingPathComponent("TruchiEmu/Cores/\(coreID)")
-    guard let versionDirs = try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
-            .filter({ $0.hasDirectoryPath }),
+        // First, check the cached dylib paths
+        if let cache = AppSettings.getCoreDylibPathCache(),
+           let path = cache[coreID],
+           !path.isEmpty {
+            LoggerService.info(category: "Runner", "Using cached core dylib path for \(coreID): \(path)")
+            return path
+        }
+
+        // Fall back to filesystem scan
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+          .first!.appendingPathComponent("TruchiEmu/Cores/\(coreID)")
+        guard let versionDirs = try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+                .filter({ $0.hasDirectoryPath }),
           let latest = versionDirs.sorted(by: { $0.lastPathComponent > $1.lastPathComponent }).first else { return nil }
-    let dylibName = "\(coreID).dylib"
-    let path = latest.appendingPathComponent(dylibName).path
-    return FileManager.default.fileExists(atPath: path) ? path : nil
+        let dylibName = "\(coreID).dylib"
+        let path = latest.appendingPathComponent(dylibName).path
+        let result = FileManager.default.fileExists(atPath: path) ? path : nil
+
+        // Update cache
+        if var cache = AppSettings.getCoreDylibPathCache() {
+            cache[coreID] = result
+            AppSettings.setCoreDylibPathCache(cache)
+        } else {
+            var newCache: [String: String] = [:]
+            if let result = result {
+                newCache[coreID] = result
+            }
+            AppSettings.setCoreDylibPathCache(newCache)
+        }
+
+        return result
   }
 
     internal func updateFrame(data: UnsafeRawPointer?, width: Int, height: Int, pitch: Int, format: Int) {
@@ -1931,6 +1957,7 @@ weak var metalCoordinator: MetalCoordinator?
 
         if !hasLoggedFrame {
             LoggerService.info(category: "Runner", "updateFrame: \(width)x\(height) pitch=\(pitch) format=\(format)")
+            hasLoggedFrame = true
         }
 
         let mtlFormat = mapPixelFormat(format)
@@ -2022,10 +2049,11 @@ weak var metalCoordinator: MetalCoordinator?
             self.currentFrameTexture = tex
             self.metalView?.needsDisplay = true
             
-            if !self.hasLoggedFrame {
+            if self.runnerFrameCount == 0 {
                 LoggerService.info(category: "Runner", "First frame received (\(width)x\(height))")
-                self.hasLoggedFrame = true
                 self.isReadyForDisplay = true
+                // Notify the controller directly instead of relying on a polling timer.
+                self.onFirstFrameReadyCallback?()
                 // Read rotation from core on first frame
                 let rotation = XPCBridgeAdapter.shared.currentRotation()
                 if self.currentFrameRotation != Int(rotation) {
@@ -2091,10 +2119,10 @@ weak var metalCoordinator: MetalCoordinator?
             self.currentFrameTexture = tex
             self.metalView?.needsDisplay = true
 
-            if !self.hasLoggedFrame {
+            if self.runnerFrameCount == 0 {
                 LoggerService.info(category: "Runner", "RF decoder first frame (\(dw)x\(dh))")
-                self.hasLoggedFrame = true
                 self.isReadyForDisplay = true
+                self.onFirstFrameReadyCallback?()
             }
             self.runnerFrameCount += 1
         }

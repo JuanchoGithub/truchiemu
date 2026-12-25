@@ -320,12 +320,33 @@ BOOL isDOSBox = g_coreCapabilities.isDOSBox;
     unsigned memType = g_currentSaveRAMType >= 0 ? (unsigned)g_currentSaveRAMType : RETRO_MEMORY_SAVE_RAM;
     size_t memSize = _retro_get_memory_size(memType);
     uint8_t *ram = (uint8_t *)_retro_get_memory_data(memType);
+
+    // Some cores (e.g. Nestopia) expose SRAM via SYSTEM_RAM (type 2) rather
+    // than SAVE_RAM (type 0). When the primary type has no data, fall back to
+    // known memory types so the SRAM file is still applied before the first
+    // frame. Keeps SRAM-before-state ordering.
+    if (memSize == 0 || !ram) {
+        unsigned fallbackTypes[] = { RETRO_MEMORY_SYSTEM_RAM, RETRO_MEMORY_SAVE_RAM };
+        for (int i = 0; i < 2; i++) {
+            unsigned candidate = fallbackTypes[i];
+            size_t candidateSize = _retro_get_memory_size(candidate);
+            uint8_t *candidateRam = (uint8_t *)_retro_get_memory_data(candidate);
+            if (candidateSize > 0 && candidateRam) {
+                memType = candidate;
+                memSize = candidateSize;
+                ram = candidateRam;
+                g_currentSaveRAMType = (int)candidate;
+                break;
+            }
+        }
+    }
+
     if (memSize > 0 && ram) {
       size_t copySize = MIN(memSize, initialSRAM.length);
       memcpy(ram, initialSRAM.bytes, copySize);
       bridge_log_printf(RETRO_LOG_INFO, "SRAM load at launch: Wrote %zu bytes to type %u", copySize, memType);
     } else {
-      bridge_log_printf(RETRO_LOG_WARN, "SRAM load at launch: No memory at type %u", memType);
+      bridge_log_printf(RETRO_LOG_WARN, "SRAM load at launch: No memory at any type");
     }
     [_coreLock unlock];
   }

@@ -259,9 +259,11 @@ class RetroAchievementsService: ObservableObject {
                 }
             }
 
-            Task {
-                await prepareGameListCacheIfNeeded()
-            }
+        // prepareGameListCacheIfNeeded is intentionally NOT called here during
+        // startup login validation. Caching all RA game lists (~330 ms of
+        // main-actor SwiftData work) would block the launch path and delay
+        // first frame. It is called explicitly from setEnabled(_:) when the
+        // user enables RA, and lazily from syncROMWithRA when a game needs it.
 
         } catch {
             await MainActor.run {

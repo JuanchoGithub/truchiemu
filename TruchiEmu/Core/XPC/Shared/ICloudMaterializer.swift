@@ -83,6 +83,16 @@ enum ICloudMaterializer {
             return false
         }
 
+        // Fast path: if the directory root itself is not an iCloud item, none
+        // of its children can be dataless placeholders either. Skipping the
+        // recursive walk avoids enumerating thousands of files under non-iCloud
+        // directories (e.g. the System folder with ~2949 entries).
+        let rootKeys: Set<URLResourceKey> = [.isUbiquitousItemKey]
+        if let rootValues = try? directory.resourceValues(forKeys: rootKeys),
+           rootValues.isUbiquitousItem == false {
+            return true
+        }
+
         let deadline = Date().addingTimeInterval(budget)
         var allOK = true
         let keys: [URLResourceKey] = [.isDirectoryKey]

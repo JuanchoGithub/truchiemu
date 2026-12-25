@@ -455,6 +455,70 @@ enum AppSettings {
         guard let data = try? JSONEncoder().encode(preset) else { return }
         setData(DOSJoystickKey.preset, value: data)
     }
+
+    // MARK: - Core Cache
+
+    /// Cache key for core dylib paths: JSON dict mapping coreID -> dylib path
+    static let coreDylibPathCacheKey = "core_dylib_path_cache"
+
+    /// Per-core option discovery status: coreID -> Bool (true = options loaded, no headless core needed)
+    static let coreOptionDiscoveryStatusKey = "core_option_discovery_status"
+
+    /// Whether core options have been pre-discovered at app launch (global fallback)
+    static let coreOptionsGlobalDiscoveryKey = "core_options_global_discovery"
+
+    /// Cache key for pre-fetched RA hash index
+    static let raHashIndexKey = "ra_hash_index_cache"
+
+    static func getCoreDylibPathCache() -> [String: String]? {
+        guard let data = getData(coreDylibPathCacheKey) else { return nil }
+        return try? JSONDecoder().decode([String: String].self, from: data)
+    }
+
+    static func setCoreDylibPathCache(_ dict: [String: String]) {
+        setData(coreDylibPathCacheKey, value: try! JSONEncoder().encode(dict))
+    }
+
+    /// Get whether options for a specific core have been discovered/loaded
+    static func getCoreOptionDiscoveryStatus(_ coreID: String) -> Bool {
+        let statusDict = getDiscoveryStatusDict() ?? [:]
+        return statusDict[coreID] == true
+    }
+
+    /// Set the discovery status for a specific core
+    static func setCoreOptionDiscoveryStatus(_ coreID: String, _ discovered: Bool) {
+        var statusDict = getDiscoveryStatusDict() ?? [:]
+        statusDict[coreID] = discovered
+        setDiscoveryStatusDict(statusDict)
+    }
+
+    /// Get the discovery status dictionary from AppSettings
+    private static func getDiscoveryStatusDict() -> [String: Bool]? {
+        guard let data = getData(coreOptionDiscoveryStatusKey) else { return nil }
+        return try? JSONDecoder().decode([String: Bool].self, from: data)
+    }
+
+    /// Set the discovery status dictionary in AppSettings
+    private static func setDiscoveryStatusDict(_ dict: [String: Bool]) {
+        setData(coreOptionDiscoveryStatusKey, value: try! JSONEncoder().encode(dict))
+    }
+
+    static func getRAHashIndex() -> [String: String]? {
+        guard let data = getData(raHashIndexKey) else { return nil }
+        return try? JSONDecoder().decode([String: String].self, from: data)
+    }
+
+    static func setRAHashIndex(_ dict: [String: String]?) {
+        guard let dict = dict else {
+            setData(raHashIndexKey, value: Data())
+            return
+        }
+        do {
+            setData(raHashIndexKey, value: try! JSONEncoder().encode(dict))
+        } catch {
+            LoggerService.error(category: "AppSettings", "Failed to encode RA hash index: \(error)")
+        }
+    }
 }
 
 // MARK: - Notification Names
