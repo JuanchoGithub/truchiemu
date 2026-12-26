@@ -176,11 +176,13 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
     /// How many frames between OCR runs. 4 = ~15 fps OCR at 60 fps gameplay.
     private let translationOcrInterval: Int = 4
     /// Number of consecutive OCR runs that must agree before switching to a
-    /// new result. Prevents flicker when OCR detects slightly different boxes
-    /// or text on each run.
-    private let translationStabilityThreshold: Int = 3
-    /// Frames the current candidate result has been stable.
-    private var translationStabilityCount: Int = 0
+    /// new result. The first result displays immediately; subsequent changes
+    /// require 2 matching runs.
+    private let translationStabilityThreshold: Int = 2
+    /// Candidate result being evaluated for promotion to stable (prevents OCR jitter flicker).
+    private var candidateTranslationResult: TranslationFrameResult?
+    /// How many consecutive OCR runs have produced the same candidate.
+    private var candidateStabilityCount: Int = 0
 
     init(runner: EmulatorRunner) {
         self.runner = runner
@@ -223,9 +225,10 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
         slangLetterboxBlitPipelines.removeAll()
         pendingTranslationResult = nil
         stableTranslationResult = nil
+        candidateTranslationResult = nil
+        candidateStabilityCount = 0
         isTranslationPipelineInFlight = false
         translationOcrFrameCounter = 0
-        translationStabilityCount = 0
     }
 
     /// Request a screenshot capture on the next drawn frame.
@@ -2001,19 +2004,33 @@ outputHeight: Float(viewport.height)
                         drawableSize: CGSize(width: drawable.texture.width, height: drawable.texture.height)
                     )
                     await MainActor.run {
-                        // Only switch to a new result if it matches the current
-                        // stable result for several consecutive OCR runs. This
-                        // prevents flicker when OCR detects slightly different
-                        // boxes or text on each run.
-                        if self.regionsMatch(result, self.stableTranslationResult) {
-                            self.translationStabilityCount = min(self.translationStabilityCount + 1, self.translationStabilityThreshold)
-                        } else {
-                            self.translationStabilityCount = 0
-                        }
-                        if self.translationStabilityCount >= self.translationStabilityThreshold {
+                        // First result — accept immediately as both stable and candidate.
+                        if self.stableTranslationResult == nil {
                             self.pendingTranslationResult = result
                             self.stableTranslationResult = result
-                            LoggerService.info(category: "TranslationOverlay", "Stable translation result locked (\(result.regions.count) region(s))")
+                            self.candidateTranslationResult = result
+                            self.candidateStabilityCount = 1
+                            LoggerService.info(category: "TranslationOverlay", "First translation result (\(result.regions.count) region(s))")
+                        } else if self.regionsMatch(result, self.stableTranslationResult!) {
+                            // Matches what's already displayed — clear any candidate.
+                            self.candidateTranslationResult = nil
+                            self.candidateStabilityCount = 0
+                        } else if let candidate = self.candidateTranslationResult,
+                                   self.regionsMatch(result, candidate) {
+                            // Same candidate as before — accumulate stability.
+                            self.candidateStabilityCount += 1
+                            if self.candidateStabilityCount >= self.translationStabilityThreshold {
+                                // Promote candidate to stable.
+                                self.pendingTranslationResult = result
+                                self.stableTranslationResult = result
+                                self.candidateTranslationResult = nil
+                                self.candidateStabilityCount = 0
+                                LoggerService.info(category: "TranslationOverlay", "Translation result updated (\(result.regions.count) region(s))")
+                            }
+                        } else {
+                            // Completely new result — start tracking as candidate.
+                            self.candidateTranslationResult = result
+                            self.candidateStabilityCount = 1
                         }
                         self.isTranslationPipelineInFlight = false
                     }
