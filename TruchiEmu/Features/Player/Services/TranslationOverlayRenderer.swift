@@ -307,22 +307,25 @@ final class TranslationOverlayRenderer: ObservableObject {
                 ]
             )
 
-            // Center the text in the expanded box.
-            let line = CTLineCreateWithAttributedString(attrString)
-            let lineBounds = CTLineGetBoundsWithOptions(line, [])
-            let textX = clampedRect.origin.x + (clampedRect.width - CGFloat(lineBounds.width)) / 2
-            let textY = clampedRect.origin.y + (clampedRect.height - CGFloat(lineBounds.height)) / 2
+            // Draw text with automatic word wrapping inside the expanded box.
+            // CTFramesetter breaks the text into multiple lines to fit the
+            // clamped rect width, so longer English translations wrap instead
+            // of overflowing.
+            let framesetter = CTFramesetterCreateWithAttributedString(attrString)
+            let path = CGPath(rect: clampedRect, transform: nil)
+            let frame = CTFramesetterCreateFrame(framesetter, CFRangeMake(0, 0), path, nil)
 
-            // Draw text upright and left-to-right inside the expanded box.
-            // No background fill — just white text with a shadow on the erased area.
+            // Draw the frame upright and left-to-right inside the expanded box.
+            // The context has a global Y-flip (Metal top-left origin), so flip
+            // Y here to cancel it so CoreText draws glyphs upright in Metal
+            // screen space.
             context.saveGState()
             context.translateBy(x: clampedRect.origin.x + clampedRect.width / 2,
                                 y: clampedRect.origin.y + clampedRect.height / 2)
             context.scaleBy(x: 1, y: -1)
             context.translateBy(x: -(clampedRect.origin.x + clampedRect.width / 2),
                                 y: -(clampedRect.origin.y + clampedRect.height / 2))
-            context.textPosition = CGPoint(x: textX, y: textY)
-            CTLineDraw(line, context)
+            CTFrameDraw(frame, context)
             context.restoreGState()
         }
 
