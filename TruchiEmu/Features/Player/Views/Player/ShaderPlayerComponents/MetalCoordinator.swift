@@ -160,6 +160,14 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
 
     // MARK: - Translation pipeline state
 
+    /// Standardized RGBA8888 texture for OCR. Every core format is converted
+    /// here once per frame so OCR always reads the same format regardless of
+    /// what the core outputs. This is the raw unshadered core frame (before
+    /// scanlines/CRT effects), which is ideal for OCR.
+    private var translationFrameTexture: MTLTexture?
+    /// Pipeline for converting any core frame format to RGBA8888 for OCR.
+    private var translationBlitPipeline: MTLRenderPipelineState?
+
     /// The most recent OCR + translation result, kept until replaced so the
     /// overlay can render every frame while OCR runs on a throttle.
     private var pendingTranslationResult: TranslationFrameResult?
@@ -229,6 +237,102 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
         candidateStabilityCount = 0
         isTranslationPipelineInFlight = false
         translationOcrFrameCounter = 0
+        translationFrameTexture = nil
+        translationBlitPipeline = nil
+    }
+
+    /// Ensures the translation blit pipeline exists for converting any core
+    /// frame format to RGBA8888 for OCR.
+    private func ensureTranslationBlitPipeline(device: MTLDevice) {
+        guard translationBlitPipeline == nil else { return }
+        let source = """
+        #include <metal_stdlib>
+        using namespace metal;
+
+        struct VertexOut {
+            float4 position [[position]];
+            float2 texCoord;
+        };
+
+        vertex VertexOut blitVertex(uint vid [[vertex_id]]) {
+            const float2 positions[4] = {
+                float2(-1.0, -1.0), float2( 1.0, -1.0),
+                float2(-1.0,  1.0), float2( 1.0,  1.0)
+            };
+            const float2 coords[4] = {
+                float2(0.0, 1.0), float2(1.0, 1.0),
+                float2(0.0, 0.0), float2(1.0, 0.0)
+            };
+            VertexOut out;
+            out.position = float4(positions[vid], 0.0, 1.0);
+            out.texCoord = coords[vid];
+            return out;
+        }
+
+        fragment float4 blitFragment(
+            VertexOut in [[stage_in]],
+            texture2d<float, access::sample> inTex [[texture(0)]],
+            sampler s [[sampler(0)]]
+        ) {
+            return inTex.sample(s, in.texCoord);
+        }
+        """
+        guard let library = try? device.makeLibrary(source: source, options: nil),
+              let vertex = library.makeFunction(name: "blitVertex"),
+              let fragment = library.makeFunction(name: "blitFragment") else {
+            LoggerService.error(category: "TranslationOverlay", "Failed to build translation blit pipeline")
+            return
+        }
+        let desc = MTLRenderPipelineDescriptor()
+        desc.vertexFunction = vertex
+        desc.fragmentFunction = fragment
+        desc.colorAttachments[0].pixelFormat = .rgba8Unorm
+        do {
+            translationBlitPipeline = try device.makeRenderPipelineState(descriptor: desc)
+            LoggerService.info(category: "TranslationOverlay", "Built translation blit pipeline (RGBA8888)")
+        } catch {
+            LoggerService.error(category: "TranslationOverlay", "Failed to create translation blit pipeline: \(error)")
+        }
+    }
+
+    /// Ensures `translationFrameTexture` exists and is filled with a
+    /// RGBA8888 copy of `frameTex`. This standardizes every core output
+    /// format to a single format OCR can always read.
+    private func ensureTranslationFrameTexture(frameTex: MTLTexture, device: MTLDevice, commandBuffer: MTLCommandBuffer) {
+        guard let pipe = translationBlitPipeline else { return }
+        if translationFrameTexture == nil ||
+           translationFrameTexture!.width != frameTex.width ||
+           translationFrameTexture!.height != frameTex.height {
+            let desc = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: .rgba8Unorm,
+                width: frameTex.width,
+                height: frameTex.height,
+                mipmapped: false
+            )
+            desc.usage = [.shaderRead, .shaderWrite, .renderTarget]
+            desc.storageMode = .shared
+            translationFrameTexture = device.makeTexture(descriptor: desc)
+        }
+        guard let ocrTex = translationFrameTexture else { return }
+
+        let sampler = MTLSamplerDescriptor()
+        sampler.minFilter = .nearest
+        sampler.magFilter = .nearest
+        let ss = device.makeSamplerState(descriptor: sampler)
+
+        let rpd = MTLRenderPassDescriptor()
+        rpd.colorAttachments[0].texture = ocrTex
+        rpd.colorAttachments[0].loadAction = .clear
+        rpd.colorAttachments[0].storeAction = .store
+        guard let enc = commandBuffer.makeRenderCommandEncoder(descriptor: rpd) else { return }
+        enc.setRenderPipelineState(pipe)
+        enc.setFragmentTexture(frameTex, index: 0)
+        enc.setFragmentSamplerState(ss, index: 0)
+        enc.setViewport(MTLViewport(originX: 0, originY: 0,
+                                    width: Double(ocrTex.width), height: Double(ocrTex.height),
+                                    znear: 0, zfar: 1))
+        enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        enc.endEncoding()
     }
 
     /// Request a screenshot capture on the next drawn frame.
@@ -1960,6 +2064,21 @@ outputHeight: Float(viewport.height)
             // Only run OCR when we have a frame texture to read from.
             guard let frameTex = runner.currentFrameTexture else { return }
 
+            // Standardize the core frame to RGBA8888 for OCR. This runs once
+            // per frame when translation is on, converting any core output
+            // format (NES .rgba8Unorm, SNES .b5g6r5Unorm, etc.) to a single
+            // format that OCR can always read. This is the raw unshadered
+            // core frame — before CRT/scanline effects — which is ideal for
+            // text detection.
+            ensureTranslationBlitPipeline(device: device)
+            ensureTranslationFrameTexture(frameTex: frameTex, device: device, commandBuffer: cmdBuffer)
+            guard let ocrTex = translationFrameTexture else {
+                #if LOG_DEBUG
+                LoggerService.debug(category: "TranslationOverlay", "OCR: could not create standardized texture")
+                #endif
+                return
+            }
+
             // Throttled OCR → translate pipeline. Runs every Nth frame so the
             // 60 fps render thread is never blocked; the overlay keeps rendering
             // the previous result between OCR runs.
@@ -1969,38 +2088,37 @@ outputHeight: Float(viewport.height)
                 translationOcrFrameCounter = 0
                 isTranslationPipelineInFlight = true
 
-                // Read frame bytes synchronously while the core texture is stable.
-                // The core overwrites currentFrameTexture each frame, so we copy
-                // the pixel data into a Data buffer before handing it off to OCR.
+                // Read bytes from the standardized RGBA8888 texture.
                 let bytesPerPixel = 4
-                let byteCount = frameTex.width * frameTex.height * bytesPerPixel
+                let bytesPerRow = ocrTex.width * bytesPerPixel
+                let byteCount = ocrTex.width * ocrTex.height * bytesPerPixel
                 var frameBytes = [UInt8](repeating: 0, count: byteCount)
                 frameBytes.withUnsafeMutableBytes { pointer in
                     guard let base = pointer.baseAddress else { return }
-                    frameTex.getBytes(
+                    ocrTex.getBytes(
                         base,
-                        bytesPerRow: frameTex.width * bytesPerPixel,
-                        from: MTLRegionMake2D(0, 0, frameTex.width, frameTex.height),
+                        bytesPerRow: bytesPerRow,
+                        from: MTLRegionMake2D(0, 0, ocrTex.width, ocrTex.height),
                         mipmapLevel: 0
                     )
                 }
                 let frameData = Data(frameBytes)
                 let targetLang = TranslationService.shared.targetLanguage
 
-                LoggerService.info(category: "TranslationOverlay", "draw: launching OCR task (frame \(frameCounter), \(frameTex.width)x\(frameTex.height))")
+                LoggerService.info(category: "TranslationOverlay", "OCR: launching task (frame \(frameCounter), \(ocrTex.width)x\(ocrTex.height))")
 
                 Task.detached(priority: .userInitiated) {
                     let regions = await OCRService.shared.recognizeText(
                         from: frameData,
-                        width: frameTex.width,
-                        height: frameTex.height,
-                        pixelFormat: frameTex.pixelFormat
+                        width: ocrTex.width,
+                        height: ocrTex.height,
+                        pixelFormat: ocrTex.pixelFormat
                     )
                     LoggerService.info(category: "TranslationOverlay", "OCR: detected \(regions.count) region(s)")
                     let translated = await TranslationEngine.shared.translateBatch(regions, to: targetLang)
                     let result = TranslationFrameResult(
                         regions: translated,
-                        frameSize: CGSize(width: frameTex.width, height: frameTex.height),
+                        frameSize: CGSize(width: ocrTex.width, height: ocrTex.height),
                         drawableSize: CGSize(width: drawable.texture.width, height: drawable.texture.height)
                     )
                     await MainActor.run {
