@@ -264,9 +264,9 @@ final class TranslationOverlayRenderer: ObservableObject {
 
         // Expansion factor: small padding around OCR boxes to cover the text
         // glyphs without extending into neighboring dialogue boxes.
-        let expansionX: CGFloat = 0.05
-        let expansionY: CGFloat = 0.10
-        let minPad: CGFloat = 4.0
+        let expansionX: CGFloat = 0.02
+        let expansionY: CGFloat = 0.05
+        let minPad: CGFloat = 2.0
 
         for region in regions {
             guard !region.translatedText.isEmpty else { continue }
@@ -288,10 +288,28 @@ final class TranslationOverlayRenderer: ObservableObject {
             let clampedRect = textRect.intersection(CGRect(origin: .zero, size: size))
             guard clampedRect.width > 0, clampedRect.height > 0 else { continue }
 
-            // Choose font size based on container: 50% of the max size that
-            // could fit vertically (box height), capped at 48pt for legibility.
-            let fontSize = min(clampedRect.height * 0.5, 48.0)
-            let font = CTFontCreateWithName("Menlo" as CFString, fontSize, nil)
+            // Choose font size iteratively: start large, reduce until the
+            // wrapped text fits within the box height. Menlo is monospace, so
+            // character advance ≈ 0.602 × pointSize and line height ≈ 1.2 ×
+            // pointSize. English is typically 2-3× longer than Japanese, so we
+            // size for width first, then check height.
+            let textLength = region.translatedText.count
+            let boxW = clampedRect.width
+            let boxH = clampedRect.height
+            var fontSize: CGFloat = min(boxH * 0.8, 48.0)
+            var finalFontSize: CGFloat = 8.0
+            while fontSize >= 8.0 {
+                let charW = 0.602 * fontSize
+                let charsPerLine = max(1, Int(boxW / charW))
+                let linesNeeded = ceil(CGFloat(textLength) / CGFloat(charsPerLine))
+                let totalHeight = linesNeeded * 1.2 * fontSize
+                if totalHeight <= boxH {
+                    finalFontSize = fontSize
+                    break
+                }
+                fontSize -= 1.0
+            }
+            let font = CTFontCreateWithName("Menlo" as CFString, finalFontSize, nil)
 
             let shadow = NSShadow()
             shadow.shadowOffset = CGSize(width: 2, height: 2)
@@ -449,13 +467,12 @@ final class TranslationOverlayRenderer: ObservableObject {
             var data: SIMD4<Float> // .x = text length
         }
         let stride = MemoryLayout<Region>.stride
-        // Expansion factor: OCR boxes are tight around text; expand them to
-        // cover the full dialogue box area so the translation reads as if it
-        // were native UI. 20% of box width/height on each side, clamped to
-        // texture bounds.
-        let expansionX: Float = 0.20
-        let expansionY: Float = 0.30
-        let minPad: Float = 8.0
+        // Expansion factor: minimal padding around OCR boxes for erasure so
+        // text glyphs have breathing room without extending into neighboring
+        // dialogue boxes.
+        let expansionX: Float = 0.02
+        let expansionY: Float = 0.05
+        let minPad: Float = 2.0
 
         let buffers: [Region] = textRegions.map { region in
             let bb = region.boundingBox
