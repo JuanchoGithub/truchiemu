@@ -16,6 +16,9 @@ struct TranslationSettingsView: View {
     @Binding var focusedSectionID: String?
     @Binding var scopedSectionID: String?
 
+    @State private var availabilityStatus: TranslationEngine.TranslationAvailability = .unknown
+    @State private var availabilityChecked = false
+
     init(searchText: Binding<String> = .constant(""),
          focusedSectionID: Binding<String?> = .constant(nil),
          scopedSectionID: Binding<String?> = .constant(nil)) {
@@ -64,6 +67,9 @@ struct TranslationSettingsView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
+                .task {
+                    await checkLanguageAvailability()
+                }
             }
         }
     }
@@ -119,10 +125,92 @@ struct TranslationSettingsView: View {
                 .accessibilityLabel(loc.localized("translation.targetLanguage"))
             }
 
+            // Availability status
+            availabilityStatusSection
+
             Text(verbatim: loc.localized("translation.languagesDescription"))
                 .font(.footnote)
                 .foregroundColor(AppColors.textSecondary(colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private var availabilityStatusSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: availabilityIcon)
+                    .foregroundColor(availabilityColor)
+                Text(availabilityText)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+            }
+
+            if availabilityStatus == .notInstalled {
+                Button {
+                    openLanguageSettings()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "gear")
+                        Text(loc.localized("translation.installLanguageModels"))
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(AppColors.brandAccent)
+            }
+        }
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(AppColors.cardBackground(colorScheme).opacity(colorScheme == .dark ? 0.35 : 0.45))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(AppColors.cardBorder(colorScheme), lineWidth: 0.5)
+        )
+    }
+
+    private var availabilityIcon: String {
+        switch availabilityStatus {
+        case .installed: return "checkmark.circle.fill"
+        case .notInstalled: return "exclamationmark.triangle.fill"
+        case .unknown: return "questionmark.circle"
+        }
+    }
+
+    private var availabilityColor: Color {
+        switch availabilityStatus {
+        case .installed: return .green
+        case .notInstalled: return .orange
+        case .unknown: return .gray
+        }
+    }
+
+    private var availabilityText: String {
+        switch availabilityStatus {
+        case .installed:
+            return loc.localized("translation.modelsInstalled")
+        case .notInstalled:
+            return loc.localized("translation.modelsNotInstalled")
+        case .unknown:
+            return loc.localized("translation.modelsUnknown")
+        }
+    }
+
+    private func checkLanguageAvailability() async {
+        guard !availabilityChecked else { return }
+        availabilityChecked = true
+
+        let source = translation.sourceLanguage == "auto" ? "en" : translation.sourceLanguage
+        let target = translation.targetLanguage
+
+        let status = await TranslationEngine.shared.checkAvailability(from: source, to: target)
+        availabilityStatus = status
+    }
+
+    private func openLanguageSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.languageandregion") {
+            NSWorkspace.shared.open(url)
         }
     }
 

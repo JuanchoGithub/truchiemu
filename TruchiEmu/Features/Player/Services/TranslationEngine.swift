@@ -165,6 +165,48 @@ final class TranslationEngine: ObservableObject {
         return response.targetText
     }
 
+    // MARK: - Availability checking
+
+    /// Availability status of language models for a source→target pair.
+    enum TranslationAvailability: Equatable {
+        case installed
+        case notInstalled
+        case unknown
+    }
+
+    /// Cached availability results per source→target pair.
+    private var availabilityCache: [String: TranslationAvailability] = [:]
+
+    /// Checks whether translation models are installed for `sourceLanguage → targetLanguage`.
+    /// Returns `.installed` if models are ready, `.notInstalled` if they need downloading,
+    /// or `.unknown` if the check couldn't be performed (e.g. macOS < 26).
+    func checkAvailability(from sourceLanguage: String, to targetLanguage: String) async -> TranslationAvailability {
+        guard #available(macOS 26.0, *) else { return .unknown }
+
+        let key = "\(sourceLanguage)|\(targetLanguage)"
+        if let cached = availabilityCache[key] { return cached }
+
+        let source = Locale.Language(languageCode: Locale.LanguageCode(sourceLanguage), script: nil, region: nil)
+        let target = Locale.Language(languageCode: Locale.LanguageCode(targetLanguage), script: nil, region: nil)
+
+        let availability = LanguageAvailability()
+        let status: TranslationAvailability
+        do {
+            let availabilityStatus = try await availability.status(from: source, to: target)
+            switch availabilityStatus {
+            case .installed:
+                status = .installed
+            default:
+                status = .notInstalled
+            }
+        } catch {
+            status = .notInstalled
+        }
+
+        availabilityCache[key] = status
+        return status
+    }
+
     // MARK: - Helpers
 
     private func cacheKey(_ text: String, from sourceLanguage: String, to targetLanguage: String) -> String {
