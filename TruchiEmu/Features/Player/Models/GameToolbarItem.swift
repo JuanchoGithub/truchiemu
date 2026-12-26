@@ -117,7 +117,7 @@ enum GameToolbarModel {
             let systemID = rom.systemID ?? "default"
             return windowController.library != nil && BezelManager.shared.hasBezelSupport(for: systemID)
         case .translation:
-            return runner != nil
+            return runner != nil && TranslationService.shared.featureEnabled
         }
     }
 }

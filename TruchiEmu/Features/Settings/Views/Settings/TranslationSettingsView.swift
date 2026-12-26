@@ -78,7 +78,7 @@ struct TranslationSettingsView: View {
 
     private var generalSectionContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Toggle(loc.localized("translation.enabled"), isOn: $translation.isEnabled)
+            Toggle(loc.localized("translation.enabled"), isOn: $translation.featureEnabled)
                 .font(.body)
                 .accessibilityLabel(loc.localized("translation.enabled"))
 

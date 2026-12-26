@@ -3,19 +3,32 @@ import Foundation
 /// Game-text translation toggle.
 ///
 /// Off by default — never persisted across sessions, so every time a game
-// launches translation starts disabled until the user enables it from the
+// launches translation starts disabled until the user toggles it on from the
 /// toolbar. When off this is a pure boolean check with no frame processing,
 // so it adds zero cost to emulation speed or input latency.
 @MainActor
 final class TranslationService: ObservableObject {
     static let shared = TranslationService()
 
+    private static let featureEnabledKey = "translation.featureEnabled"
     private static let sourceLanguageKey = "translation.sourceLanguage"
     private static let targetLanguageKey = "translation.targetLanguage"
 
+    /// Whether the translation feature is enabled at all. Persisted so it
+    /// survives app restarts. Controls whether the toolbar button shows.
+    @Published var featureEnabled: Bool {
+        didSet {
+            AppSettings.setBool(Self.featureEnabledKey, value: featureEnabled)
+            if !featureEnabled {
+                isEnabled = false
+            }
+        }
+    }
+
     /// Whether translation is active for the currently running game.
     /// Always starts `false`; not persisted so each new game session begins
-    /// with translation disabled until the user toggles it on.
+    /// with translation disabled until the user toggles it on from the
+    /// toolbar.
     @Published var isEnabled: Bool = false {
         didSet {
             LoggerService.info(category: "TranslationOverlay", "Translation toggle: \(isEnabled)")
@@ -34,6 +47,7 @@ final class TranslationService: ObservableObject {
     }
 
     private init() {
+        self.featureEnabled = AppSettings.getBool(Self.featureEnabledKey, defaultValue: false)
         self.sourceLanguage = AppSettings.getString(Self.sourceLanguageKey) ?? "auto"
         // Default target language to the app's current UI language
         self.targetLanguage = AppSettings.getString(Self.targetLanguageKey)
