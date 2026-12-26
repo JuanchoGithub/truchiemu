@@ -632,9 +632,12 @@ struct SettingsView: View {
     }
 
     private func handleCategorySelection(_ category: PerSystemCategory?) {
-        guard let category else { return }
         selectedPerSystemCategory = category
-        // Picking an option gives the detail the space of the system list.
+        // Picking an option (including "Setup" for an inactive system) collapses
+        // the systems list to a rail, giving the detail panel the space it needs.
+        // Without this, clicking "Setup" on an available system leaves the systems
+        // column at full width, so the detail panel is narrower than its minimum
+        // width and its content is drawn outside the visible area.
         systemsColumnCollapsed = true
         updateStorage()
     }
