@@ -163,6 +163,10 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
     /// The most recent OCR + translation result, kept until replaced so the
     /// overlay can render every frame while OCR runs on a throttle.
     private var pendingTranslationResult: TranslationFrameResult?
+    /// The last stable result that is currently displayed on screen.
+    /// Used to prevent flicker when OCR detects slightly different boxes
+    /// on each run.
+    private var stableTranslationResult: TranslationFrameResult?
     /// Set while an OCR+translate task is in flight, to avoid launching
     /// multiple concurrent tasks.
     private var isTranslationPipelineInFlight = false
@@ -171,6 +175,12 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
     private var translationOcrFrameCounter: Int = 0
     /// How many frames between OCR runs. 4 = ~15 fps OCR at 60 fps gameplay.
     private let translationOcrInterval: Int = 4
+    /// Number of consecutive OCR runs that must agree before switching to a
+    /// new result. Prevents flicker when OCR detects slightly different boxes
+    /// or text on each run.
+    private let translationStabilityThreshold: Int = 3
+    /// Frames the current candidate result has been stable.
+    private var translationStabilityCount: Int = 0
 
     init(runner: EmulatorRunner) {
         self.runner = runner
@@ -212,8 +222,10 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
         slangSourceSizedTextureFormat = .invalid
         slangLetterboxBlitPipelines.removeAll()
         pendingTranslationResult = nil
+        stableTranslationResult = nil
         isTranslationPipelineInFlight = false
         translationOcrFrameCounter = 0
+        translationStabilityCount = 0
     }
 
     /// Request a screenshot capture on the next drawn frame.
@@ -1919,10 +1931,12 @@ outputHeight: Float(viewport.height)
 
             // Render overlay every frame translation is on, even without a
             // frame texture — the corner indicator shows the feature is active.
-            let regions = pendingTranslationResult?.regions ?? []
-            let sourceSize = pendingTranslationResult?.frameSize
+            // Render from stableTranslationResult (not pendingTranslationResult)
+            // to prevent flicker when OCR detects slightly different boxes.
+            let regions = stableTranslationResult?.regions ?? []
+            let sourceSize = stableTranslationResult?.frameSize
                 ?? CGSize(width: drawable.texture.width, height: drawable.texture.height)
-            let destSize = pendingTranslationResult?.drawableSize
+            let destSize = stableTranslationResult?.drawableSize
                 ?? CGSize(width: drawable.texture.width, height: drawable.texture.height)
             _ = TranslationOverlayRenderer.shared.renderOverlay(
                 into: drawable.texture,
@@ -1934,8 +1948,8 @@ outputHeight: Float(viewport.height)
                 sourceSize: sourceSize,
                 destSize: destSize
             )
-            if let result = pendingTranslationResult {
-                LoggerService.info(category: "TranslationOverlay", "draw: rendering \(result.regions.count) region(s)")
+            if let result = stableTranslationResult {
+                LoggerService.info(category: "TranslationOverlay", "draw: rendering \(result.regions.count) stable region(s)")
             } else {
                 LoggerService.info(category: "TranslationOverlay", "draw: corner indicator only (no OCR result yet)")
             }
@@ -1987,7 +2001,20 @@ outputHeight: Float(viewport.height)
                         drawableSize: CGSize(width: drawable.texture.width, height: drawable.texture.height)
                     )
                     await MainActor.run {
-                        self.pendingTranslationResult = result
+                        // Only switch to a new result if it matches the current
+                        // stable result for several consecutive OCR runs. This
+                        // prevents flicker when OCR detects slightly different
+                        // boxes or text on each run.
+                        if self.regionsMatch(result, self.stableTranslationResult) {
+                            self.translationStabilityCount = min(self.translationStabilityCount + 1, self.translationStabilityThreshold)
+                        } else {
+                            self.translationStabilityCount = 0
+                        }
+                        if self.translationStabilityCount >= self.translationStabilityThreshold {
+                            self.pendingTranslationResult = result
+                            self.stableTranslationResult = result
+                            LoggerService.info(category: "TranslationOverlay", "Stable translation result locked (\(result.regions.count) region(s))")
+                        }
                         self.isTranslationPipelineInFlight = false
                     }
                 }
@@ -1996,6 +2023,26 @@ outputHeight: Float(viewport.height)
 
         cmdBuffer.present(drawable)
         cmdBuffer.commit()
+    }
+
+    /// Returns true if two translation results have the same number of regions
+    /// with matching text and bounding boxes (within a small tolerance).
+    /// Used to prevent flicker when OCR detects slightly different boxes
+    /// on each run.
+    private func regionsMatch(_ a: TranslationFrameResult, _ b: TranslationFrameResult?) -> Bool {
+        guard let b = b else { return false }
+        guard a.regions.count == b.regions.count else { return false }
+        let tolerance: CGFloat = 6.0
+        for (ra, rb) in zip(a.regions, b.regions) {
+            guard ra.sourceText == rb.sourceText else { return false }
+            let ba = ra.boundingBox
+            let bb = rb.boundingBox
+            guard abs(ba.origin.x - bb.origin.x) <= tolerance,
+                  abs(ba.origin.y - bb.origin.y) <= tolerance,
+                  abs(ba.size.width - bb.size.width) <= tolerance,
+                  abs(ba.size.height - bb.size.height) <= tolerance else { return false }
+        }
+        return true
     }
 
     /// Capture the displayed Metal drawable + (optional) the native frame.
