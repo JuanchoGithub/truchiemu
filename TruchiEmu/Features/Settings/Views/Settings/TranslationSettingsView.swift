@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Translation Settings
 
-/// Settings for the Japanese game translation toggle.
+/// Settings for game-text translation (any language → any language).
 ///
 /// When disabled, no OCR, translation, or frame processing runs — zero cost
 /// to emulation speed or input latency.
@@ -39,18 +39,18 @@ struct TranslationSettingsView: View {
                         id: "section-general",
                         title: loc.localized("translation.enabled"),
                         icon: "text.bubble",
-                        keywords: "translation enable disable toggle japanese OCR vision"
+                        keywords: "translation enable disable toggle OCR vision language"
                     ) {
                         generalSectionContent
                     }
 
                     settingsCard(
-                        id: "section-language",
-                        title: loc.localized("translation.targetLanguage"),
+                        id: "section-languages",
+                        title: loc.localized("translation.languages"),
                         icon: "character",
-                        keywords: "translation target language en es pt ja"
+                        keywords: "translation source target language translate"
                     ) {
-                        languageSectionContent
+                        languagesSectionContent
                     }
 
                     settingsCard(
@@ -83,19 +83,43 @@ struct TranslationSettingsView: View {
         }
     }
 
-    private var languageSectionContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Picker(loc.localized("translation.targetLanguage"), selection: $translation.targetLanguage) {
-                Text("English").tag("en")
-                Text("Español").tag("es")
-                Text("Português").tag("pt")
-                Text("日本語").tag("ja")
+    private var languagesSectionContent: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            // Source language
+            VStack(alignment: .leading, spacing: 6) {
+                Text(loc.localized("translation.sourceLanguage"))
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(AppColors.textPrimary(colorScheme))
+                Picker(loc.localized("translation.sourceLanguage"), selection: $translation.sourceLanguage) {
+                    ForEach(translationLanguages, id: \.code) { lang in
+                        Text(verbatim: lang.name).tag(lang.code)
+                    }
+                }
+                .pickerStyle(.menu)
+                .frame(maxWidth: 200, alignment: .leading)
+                .accessibilityLabel(loc.localized("translation.sourceLanguage"))
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: 200, alignment: .leading)
-            .accessibilityLabel(loc.localized("translation.targetLanguage"))
 
-            Text(verbatim: loc.localized("translation.targetLanguageDescription"))
+            Divider()
+
+            // Target language
+            VStack(alignment: .leading, spacing: 6) {
+                Text(loc.localized("translation.targetLanguage"))
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(AppColors.textPrimary(colorScheme))
+                Picker(loc.localized("translation.targetLanguage"), selection: $translation.targetLanguage) {
+                    ForEach(translationLanguages.filter { $0.code != "auto" }, id: \.code) { lang in
+                        Text(verbatim: lang.name).tag(lang.code)
+                    }
+                }
+                .pickerStyle(.menu)
+                .frame(maxWidth: 200, alignment: .leading)
+                .accessibilityLabel(loc.localized("translation.targetLanguage"))
+            }
+
+            Text(verbatim: loc.localized("translation.languagesDescription"))
                 .font(.footnote)
                 .foregroundColor(AppColors.textSecondary(colorScheme))
                 .fixedSize(horizontal: false, vertical: true)

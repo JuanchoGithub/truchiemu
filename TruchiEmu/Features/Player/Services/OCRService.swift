@@ -31,8 +31,9 @@ final class OCRService: ObservableObject {
     /// Runs OCR on raw pixel data from a game frame and returns detected text regions.
     ///
     /// Bounding boxes are expressed in pixel coordinates with origin top-left.
-    /// Vision is configured for `ja-JP` so results are predominantly Japanese.
-    func recognizeText(from data: Data, width: Int, height: Int, pixelFormat: MTLPixelFormat) async -> [TranslationTextRegion] {
+    /// When `sourceLanguage` is `"auto"`, Vision auto-detects the language;
+    /// otherwise OCR is tuned to that language (e.g. `"ja-JP"`).
+    func recognizeText(from data: Data, width: Int, height: Int, pixelFormat: MTLPixelFormat, sourceLanguage: String = "auto") async -> [TranslationTextRegion] {
         guard width > 0, height > 0, !data.isEmpty else {
             #if LOG_DEBUG
             LoggerService.debug(category: "OCR", "OCR skipped: empty data \(width)x\(height)")
@@ -50,7 +51,12 @@ final class OCRService: ObservableObject {
 
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
-            request.recognitionLanguages = ["ja-JP"]
+            // When sourceLanguage is "auto", leave recognitionLanguages unset
+            // so Vision detects the language automatically. Otherwise tune to
+            // the requested language (e.g. "ja-JP", "en-US").
+            if sourceLanguage != "auto" {
+                request.recognitionLanguages = ["\(sourceLanguage)-\(sourceLanguage.uppercased())"]
+            }
             request.usesLanguageCorrection = false
 
             let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])

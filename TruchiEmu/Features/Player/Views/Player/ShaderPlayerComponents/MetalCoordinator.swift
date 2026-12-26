@@ -2103,19 +2103,21 @@ outputHeight: Float(viewport.height)
                     )
                 }
                 let frameData = Data(frameBytes)
+                let sourceLang = TranslationService.shared.sourceLanguage
                 let targetLang = TranslationService.shared.targetLanguage
 
-                LoggerService.info(category: "TranslationOverlay", "OCR: launching task (frame \(frameCounter), \(ocrTex.width)x\(ocrTex.height))")
+                LoggerService.info(category: "TranslationOverlay", "OCR: launching task (frame \(frameCounter), \(ocrTex.width)x\(ocrTex.height), \(sourceLang)→\(targetLang))")
 
                 Task.detached(priority: .userInitiated) {
                     let regions = await OCRService.shared.recognizeText(
                         from: frameData,
                         width: ocrTex.width,
                         height: ocrTex.height,
-                        pixelFormat: ocrTex.pixelFormat
+                        pixelFormat: ocrTex.pixelFormat,
+                        sourceLanguage: sourceLang
                     )
                     LoggerService.info(category: "TranslationOverlay", "OCR: detected \(regions.count) region(s)")
-                    let translated = await TranslationEngine.shared.translateBatch(regions, to: targetLang)
+                    let translated = await TranslationEngine.shared.translateBatch(regions, from: sourceLang, to: targetLang)
                     let result = TranslationFrameResult(
                         regions: translated,
                         frameSize: CGSize(width: ocrTex.width, height: ocrTex.height),

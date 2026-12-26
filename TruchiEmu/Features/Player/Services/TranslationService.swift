@@ -1,17 +1,16 @@
 import Foundation
 
-/// Japanese-game translation toggle.
+/// Game-text translation toggle.
 ///
 /// Off by default — never persisted across sessions, so every time a game
-/// launches translation starts disabled until the user enables it from the
+// launches translation starts disabled until the user enables it from the
 /// toolbar. When off this is a pure boolean check with no frame processing,
-/// so it adds zero cost to emulation speed or input latency.
-/// The actual OCR/translation/render engine is intentionally not connected
-/// here; wire it in later behind `isEnabled` so it only runs when enabled.
+// so it adds zero cost to emulation speed or input latency.
 @MainActor
 final class TranslationService: ObservableObject {
     static let shared = TranslationService()
 
+    private static let sourceLanguageKey = "translation.sourceLanguage"
     private static let targetLanguageKey = "translation.targetLanguage"
 
     /// Whether translation is active for the currently running game.
@@ -23,12 +22,37 @@ final class TranslationService: ObservableObject {
         }
     }
 
+    /// Source language code (ISO 639-1). `"auto"` lets Vision detect the
+    /// language automatically; otherwise OCR is tuned to that language.
+    @Published var sourceLanguage: String {
+        didSet { AppSettings.setString(Self.sourceLanguageKey, value: sourceLanguage) }
+    }
+
     /// Target language code (ISO 639-1). Defaults to `"en"`.
     @Published var targetLanguage: String {
         didSet { AppSettings.setString(Self.targetLanguageKey, value: targetLanguage) }
     }
 
     private init() {
+        self.sourceLanguage = AppSettings.getString(Self.sourceLanguageKey) ?? "auto"
         self.targetLanguage = AppSettings.getString(Self.targetLanguageKey) ?? "en"
     }
 }
+
+/// Common languages offered in the UI, as (code, displayName) pairs.
+/// Codes are ISO 639-1. Vision and Apple Translation support many more;
+/// these are the most commonly needed ones.
+let translationLanguages: [(code: String, name: String)] = [
+    ("auto", "Auto-detect"),
+    ("en", "English"),
+    ("es", "Spanish"),
+    ("pt", "Portuguese"),
+    ("ja", "Japanese"),
+    ("fr", "French"),
+    ("de", "German"),
+    ("it", "Italian"),
+    ("zh", "Chinese"),
+    ("ko", "Korean"),
+    ("ru", "Russian"),
+    ("ar", "Arabic"),
+]
