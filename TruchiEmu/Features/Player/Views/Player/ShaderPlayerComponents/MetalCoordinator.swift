@@ -175,17 +175,16 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
     /// Used to prevent flicker when OCR detects slightly different boxes
     /// on each run.
     private var stableTranslationResult: TranslationFrameResult?
-    /// Set while an OCR+translate task is in flight, to avoid launching
-    /// multiple concurrent tasks.
-    private var isTranslationPipelineInFlight = false
-    /// Frame counter used to throttle OCR to every Nth frame (reduces load
-    /// when translation is enabled; the overlay still renders every frame).
+    /// Set while an OCR+translate task is in flight. New frames skip OCR
+    /// while this is true, so we never queue up multiple frames.
+    private var isProcessingOCR = false
+    /// Frame counter used to throttle OCR. Set to 1 for per-frame processing.
     private var translationOcrFrameCounter: Int = 0
-    /// How many frames between OCR runs. 4 = ~15 fps OCR at 60 fps gameplay.
-    private let translationOcrInterval: Int = 4
+    /// How many frames between OCR runs. 1 = every frame (~60 fps).
+    private let translationOcrInterval: Int = 1
     /// Number of consecutive OCR runs that must agree before switching to a
     /// new result. The first result displays immediately; subsequent changes
-    /// require 2 matching runs.
+    /// require 2 matching runs (~33ms at 60 fps).
     private let translationStabilityThreshold: Int = 2
     /// Candidate result being evaluated for promotion to stable (prevents OCR jitter flicker).
     private var candidateTranslationResult: TranslationFrameResult?
@@ -235,7 +234,7 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
         stableTranslationResult = nil
         candidateTranslationResult = nil
         candidateStabilityCount = 0
-        isTranslationPipelineInFlight = false
+        isProcessingOCR = false
         translationOcrFrameCounter = 0
         translationFrameTexture = nil
         translationBlitPipeline = nil
@@ -2079,16 +2078,17 @@ outputHeight: Float(viewport.height)
                 return
             }
 
-            // Throttled OCR → translate pipeline. Runs every Nth frame so the
-            // 60 fps render thread is never blocked; the overlay keeps rendering
-            // the previous result between OCR runs.
+            // Per-frame OCR → translate pipeline. Runs every frame so the
+            // overlay stays in sync with gameplay. If OCR is slower than
+            // 1 frame, newer frames simply skip (we never fall behind).
             translationOcrFrameCounter += 1
             if translationOcrFrameCounter >= translationOcrInterval,
-               !isTranslationPipelineInFlight {
+               !isProcessingOCR {
                 translationOcrFrameCounter = 0
-                isTranslationPipelineInFlight = true
+                isProcessingOCR = true
 
-                // Read bytes from the standardized RGBA8888 texture.
+                // Read bytes from the standardized RGBA8888 texture on the
+                // render thread (fast copy), then hand off to OCR queue.
                 let bytesPerPixel = 4
                 let bytesPerRow = ocrTex.width * bytesPerPixel
                 let byteCount = ocrTex.width * ocrTex.height * bytesPerPixel
@@ -2105,14 +2105,18 @@ outputHeight: Float(viewport.height)
                 let frameData = Data(frameBytes)
                 let sourceLang = TranslationService.shared.sourceLanguage
                 let targetLang = TranslationService.shared.resolvedTargetLanguage
+                let ocrWidth = ocrTex.width
+                let ocrHeight = ocrTex.height
+                let drawableW = drawable.texture.width
+                let drawableH = drawable.texture.height
 
-                LoggerService.info(category: "TranslationOverlay", "OCR: launching task (frame \(frameCounter), \(ocrTex.width)x\(ocrTex.height), \(sourceLang)→\(targetLang))")
+                LoggerService.info(category: "TranslationOverlay", "OCR: launching task (frame \(frameCounter), \(ocrWidth)x\(ocrHeight), \(sourceLang)→\(targetLang))")
 
                 Task.detached(priority: .userInitiated) {
                     let regions = await OCRService.shared.recognizeText(
                         from: frameData,
-                        width: ocrTex.width,
-                        height: ocrTex.height,
+                        width: ocrWidth,
+                        height: ocrHeight,
                         pixelFormat: ocrTex.pixelFormat,
                         sourceLanguage: sourceLang
                     )
@@ -2120,8 +2124,8 @@ outputHeight: Float(viewport.height)
                     let translated = await TranslationEngine.shared.translateBatch(regions, from: sourceLang, to: targetLang)
                     let result = TranslationFrameResult(
                         regions: translated,
-                        frameSize: CGSize(width: ocrTex.width, height: ocrTex.height),
-                        drawableSize: CGSize(width: drawable.texture.width, height: drawable.texture.height)
+                        frameSize: CGSize(width: ocrWidth, height: ocrHeight),
+                        drawableSize: CGSize(width: drawableW, height: drawableH)
                     )
                     await MainActor.run {
                         // First result — accept immediately as both stable and candidate.
@@ -2152,7 +2156,7 @@ outputHeight: Float(viewport.height)
                             self.candidateTranslationResult = result
                             self.candidateStabilityCount = 1
                         }
-                        self.isTranslationPipelineInFlight = false
+                        self.isProcessingOCR = false
                     }
                 }
             }
