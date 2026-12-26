@@ -2043,15 +2043,15 @@ outputHeight: Float(viewport.height)
     }
 
     /// Returns true if two translation results have the same number of regions
-    /// with matching text and bounding boxes (within a small tolerance).
-    /// Used to prevent flicker when OCR detects slightly different boxes
-    /// on each run.
+    /// with matching bounding boxes (within a small tolerance). Text is NOT
+    /// compared because OCR may read slightly different characters each frame
+    /// (e.g. "O" vs "0", missing punctuation). If boxes are in the same place,
+    /// it's the same dialogue line.
     private func regionsMatch(_ a: TranslationFrameResult, _ b: TranslationFrameResult?) -> Bool {
         guard let b = b else { return false }
         guard a.regions.count == b.regions.count else { return false }
-        let tolerance: CGFloat = 6.0
+        let tolerance: CGFloat = 8.0
         for (ra, rb) in zip(a.regions, b.regions) {
-            guard ra.sourceText == rb.sourceText else { return false }
             let ba = ra.boundingBox
             let bb = rb.boundingBox
             guard abs(ba.origin.x - bb.origin.x) <= tolerance,

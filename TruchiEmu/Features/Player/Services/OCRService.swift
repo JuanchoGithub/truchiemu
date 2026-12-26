@@ -168,14 +168,6 @@ final class OCRService: ObservableObject {
     private nonisolated static func cgImage(from data: Data, width: Int, height: Int, pixelFormat: MTLPixelFormat) -> CGImage? {
         guard width > 0, height > 0 else { return nil }
 
-        let bytesPerPixel = 4
-        let bytesPerRow = width * bytesPerPixel
-        let byteCount = width * height * bytesPerPixel
-        guard data.count >= byteCount else { return nil }
-
-        var byteArray = [UInt8](repeating: 0, count: byteCount)
-        data.copyBytes(to: &byteArray, count: byteCount)
-
         guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
 
         var cgImage: CGImage?
@@ -183,6 +175,12 @@ final class OCRService: ObservableObject {
         case .bgra8Unorm:
             // Memory layout [B, G, R, A]; force alpha opaque so XRGB cores
             // (alpha = 0) don't premultiply the color channels to zero.
+            let bytesPerPixel = 4
+            let bytesPerRow = width * bytesPerPixel
+            let byteCount = width * height * bytesPerPixel
+            guard data.count >= byteCount else { return nil }
+            var byteArray = [UInt8](repeating: 0, count: byteCount)
+            data.copyBytes(to: &byteArray, count: byteCount)
             var rgba = byteArray
             for i in 0..<(width * height) { rgba[i * 4 + 3] = 0xFF }
             let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue)
@@ -191,14 +189,65 @@ final class OCRService: ObservableObject {
                                   colorSpace: colorSpace, bitmapInfo: bitmapInfo)
         case .rgba8Unorm, .rgba8Unorm_srgb:
             // Memory layout [R, G, B, A]; force alpha opaque.
+            let bytesPerPixel = 4
+            let bytesPerRow = width * bytesPerPixel
+            let byteCount = width * height * bytesPerPixel
+            guard data.count >= byteCount else { return nil }
+            var byteArray = [UInt8](repeating: 0, count: byteCount)
+            data.copyBytes(to: &byteArray, count: byteCount)
             var rgba = byteArray
             for i in 0..<(width * height) { rgba[i * 4 + 3] = 0xFF }
             let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue)
                 .union(.byteOrder32Big)
             cgImage = makeCGImage(bytes: rgba, width: width, height: height, bytesPerRow: bytesPerRow,
                                   colorSpace: colorSpace, bitmapInfo: bitmapInfo)
+        case .b5g6r5Unorm:
+            // 16-bit RGB565 little-endian: B[4:0] G[5:3] | G[2:0] R[4:0]
+            let bytesPerPixel = 2
+            let bytesPerRow = width * bytesPerPixel
+            let byteCount = width * height * bytesPerPixel
+            guard data.count >= byteCount else { return nil }
+            var rgba = [UInt8](repeating: 0, count: width * height * 4)
+            data.withUnsafeBytes { ptr in
+                guard let base = ptr.baseAddress?.assumingMemoryBound(to: UInt16.self) else { return }
+                for i in 0..<(width * height) {
+                    let pixel = base[i].littleEndian
+                    let r = Int((pixel >> 11) & 0x1F) << 3
+                    let g = Int((pixel >> 5) & 0x3F) << 2
+                    let b = Int(pixel & 0x1F) << 3
+                    rgba[i * 4] = UInt8(r)
+                    rgba[i * 4 + 1] = UInt8(g)
+                    rgba[i * 4 + 2] = UInt8(b)
+                    rgba[i * 4 + 3] = 0xFF
+                }
+            }
+            let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue)
+                .union(.byteOrder32Big)
+            cgImage = makeCGImage(bytes: rgba, width: width, height: height, bytesPerRow: width * 4,
+                                  colorSpace: colorSpace, bitmapInfo: bitmapInfo)
+        case .r8Unorm:
+            // 8-bit grayscale
+            let bytesPerPixel = 1
+            let bytesPerRow = width * bytesPerPixel
+            let byteCount = width * height * bytesPerPixel
+            guard data.count >= byteCount else { return nil }
+            var rgba = [UInt8](repeating: 0, count: width * height * 4)
+            data.withUnsafeBytes { ptr in
+                guard let base = ptr.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
+                for i in 0..<(width * height) {
+                    let gray = base[i]
+                    rgba[i * 4] = gray
+                    rgba[i * 4 + 1] = gray
+                    rgba[i * 4 + 2] = gray
+                    rgba[i * 4 + 3] = 0xFF
+                }
+            }
+            let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue)
+                .union(.byteOrder32Big)
+            cgImage = makeCGImage(bytes: rgba, width: width, height: height, bytesPerRow: width * 4,
+                                  colorSpace: colorSpace, bitmapInfo: bitmapInfo)
         default:
-            // Unsupported format (e.g. 16-bit). Cannot create a CGImage for Vision.
+            // Unsupported format (e.g. 16-bit other than RGB565). Cannot create a CGImage for Vision.
             break
         }
         return cgImage
