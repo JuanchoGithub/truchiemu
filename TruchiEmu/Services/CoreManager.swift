@@ -227,6 +227,17 @@ class CoreManager: ObservableObject {
         return !hasCache && !hasBeenFetched
     }
 
+    /// Available cores from the buildbot that are not mapped to any system
+    /// (no defaultCoreID, no libretro-core-info mapping, no manual override).
+    /// These are invisible in per-system core lists until assigned.
+    var orphanCores: [RemoteCoreInfo] {
+        availableCores.filter { remote in
+            remote.systemIDs.isEmpty
+            && !installedCores.contains { $0.id == remote.coreID }
+            && !SystemDatabase.systems.contains { $0.defaultCoreID == remote.coreID }
+        }
+    }
+
     /// Whether enough time has passed since the last core update check to run another one.
     var shouldCheckCoreUpdates: Bool {
         let interval: TimeInterval = 86400 // 24 hours
@@ -250,7 +261,10 @@ class CoreManager: ObservableObject {
         }
         
         // ✅ MUST LOAD FIRST so the cores know which systems they belong to!
-        LibretroInfoManager.loadMappings() 
+        LibretroInfoManager.loadMappings()
+        
+        // Load user manual core→system overrides (orphan core assignments)
+        Self.loadManualCoreMap()
         
         loadInstalledCores()
         loadAvailableCores()
@@ -347,6 +361,7 @@ class CoreManager: ObservableObject {
             // The buildbot does not give a version in the file name. The version
             // comes from the core info data of the core.
             let upstreamVersion = LibretroInfoManager.coreVersions[coreID] ?? "unknown"
+            let coreExts = LibretroInfoManager.coreExtensions[coreID] ?? []
 
             cores.append(RemoteCoreInfo(
             coreID: coreID,
@@ -354,7 +369,8 @@ class CoreManager: ObservableObject {
             downloadURL: downloadURL,
             systemIDs: systemIDs,
             displayName: displayName,
-            version: "\(upstreamVersion)-\(buildDate)"
+            version: "\(upstreamVersion)-\(buildDate)",
+            validExtensions: coreExts
             ))
         }
 
@@ -1282,7 +1298,23 @@ class CoreManager: ObservableObject {
             var switchIDs = Set(["switch"])
             switchIDs.formUnion(SystemDatabase.compatibleIDs(for: "switch"))
             return Array(switchIDs)
-        }        // 1. Get systems that explicitly list this core as their 'defaultCoreID'
+        }
+        if coreID == "geardox_libretro" {
+            var dosIDs = Set(["dos"])
+            dosIDs.formUnion(SystemDatabase.compatibleIDs(for: "dos"))
+            return Array(dosIDs)
+        }
+        // 0.5. Manual user overrides take precedence for cores with no upstream mapping
+        if let manualIDs = manualCoreToSystemMap[coreID], !manualIDs.isEmpty {
+            var ids = Set(manualIDs)
+            // Expand to all compatible aliases
+            var finalIDs = Set<String>()
+            for id in ids {
+                finalIDs.formUnion(SystemDatabase.compatibleIDs(for: id))
+            }
+            return Array(finalIDs)
+        }
+        // 1. Get systems that explicitly list this core as their 'defaultCoreID'
         var ids = Set(SystemDatabase.systems.filter { $0.defaultCoreID == coreID }.map { $0.id })
 
         // 2. Dynamic map lookup
@@ -1314,6 +1346,52 @@ class CoreManager: ObservableObject {
     static func customCoreAvailable(for systemID: String) -> Bool {
         guard let sys = SystemDatabase.system(forID: systemID), let def = sys.defaultCoreID else { return false }
         return knownCustomCoreIDs.contains(def)
+    }
+
+    // MARK: - Manual core-to-system overrides
+
+    /// User-assigned core → system mappings for cores that the buildbot/libretro-core-info
+    /// does not yet map to any system (e.g. brand-new cores like geardox before their
+    /// .info file lands in libretro-core-info). Persisted across launches.
+    static var manualCoreToSystemMap: [String: Set<String>] = [:]
+
+    private static let manualCoreMapKey = "manual_core_to_system_map_v1"
+
+    static func loadManualCoreMap() {
+        guard let data = AppSettings.getData(manualCoreMapKey),
+              let decoded = try? JSONDecoder().decode([String: [String]].self, from: data) else { return }
+        manualCoreToSystemMap = decoded.mapValues { Set($0) }
+        #if LOG_DEBUG
+        LoggerService.debug(category: "CoreManager", "Loaded \(manualCoreToSystemMap.count) manual core-to-system overrides")
+        #endif
+    }
+
+    static func saveManualCoreMap() {
+        let encodable = manualCoreToSystemMap.mapValues { Array($0) }
+        guard let data = try? JSONEncoder().encode(encodable) else { return }
+        AppSettings.setData(manualCoreMapKey, value: data)
+        #if LOG_DEBUG
+        LoggerService.debug(category: "CoreManager", "Saved \(manualCoreToSystemMap.count) manual core-to-system overrides")
+        #endif
+    }
+
+    /// Assigns a core to one or more systems. Persists immediately.
+    static func assignCore(_ coreID: String, to systemIDs: [String]) {
+        manualCoreToSystemMap[coreID] = Set(systemIDs)
+        saveManualCoreMap()
+        // Refresh available cores so systemIDs reflect the new mapping immediately
+        Task { @MainActor in
+            CoreManager.shared.loadAvailableCores()
+        }
+        #if LOG_DEBUG
+        LoggerService.debug(category: "CoreManager", "Manually assigned \(coreID) to \(systemIDs)")
+        #endif
+    }
+
+    /// Removes a manual assignment for a core.
+    static func unassignCore(_ coreID: String) {
+        manualCoreToSystemMap.removeValue(forKey: coreID)
+        saveManualCoreMap()
     }
 
     // MARK: - Minimal ZIP extraction

@@ -886,11 +886,13 @@ class LibretroInfoManager: ObservableObject {
         let coreToSystemMap: [String: [String]]
         let lastUpdated: Date
         var coreVersions: [String: String]
+        var coreExtensions: [String: [String]]
 
-        init(coreToSystemMap: [String: [String]], lastUpdated: Date, coreVersions: [String: String] = [:]) {
+        init(coreToSystemMap: [String: [String]], lastUpdated: Date, coreVersions: [String: String] = [:], coreExtensions: [String: [String]] = [:]) {
             self.coreToSystemMap = coreToSystemMap
             self.lastUpdated = lastUpdated
             self.coreVersions = coreVersions
+            self.coreExtensions = coreExtensions
         }
 
         init(from decoder: Decoder) throws {
@@ -898,6 +900,7 @@ class LibretroInfoManager: ObservableObject {
             coreToSystemMap = try container.decode([String: [String]].self, forKey: .coreToSystemMap)
             lastUpdated = try container.decode(Date.self, forKey: .lastUpdated)
             coreVersions = try container.decodeIfPresent([String: String].self, forKey: .coreVersions) ?? [:]
+            coreExtensions = try container.decodeIfPresent([String: [String]].self, forKey: .coreExtensions) ?? [:]
         }
     }
     
@@ -907,6 +910,10 @@ class LibretroInfoManager: ObservableObject {
     // Core versions from libretro-core-info .info files (display_version or version).
     // Only changes when the core is actually updated, not on nightly rebuilds.
     static var coreVersions: [String: String] = [:]
+
+    // Core-supported file extensions from .info files, keyed by core ID (e.g. "geardox_libretro").
+    // Used to suggest matching systems when assigning orphan cores.
+    static var coreExtensions: [String: [String]] = [:]
     
     // Helper to check if we have any mappings at all
     static var hasMappings: Bool {
@@ -1102,6 +1109,14 @@ class LibretroInfoManager: ObservableObject {
                         LibretroInfoManager.coreToSystemMap[coreID] = Set(ids)
                         coreSystemIDs = ids
                         
+                        // Store extensions per core ID for orphan-core matching.
+                        if let exts = infoDict["supported_extensions"] {
+                            let parsed = Set(exts.components(separatedBy: "|").map { $0.lowercased() }.filter { !$0.isEmpty })
+                            if !parsed.isEmpty {
+                                LibretroInfoManager.coreExtensions[coreID] = Array(parsed)
+                            }
+                        }
+                        
                         // Extract human-readable names and manufacturer
                         _ = infoDict["systemname"]?.components(separatedBy: "|") ?? []
                         let mfg = infoDict["manufacturer"] ?? "Various"
@@ -1127,9 +1142,9 @@ class LibretroInfoManager: ObservableObject {
                     // of them: that once taught NES that it plays .gb files.
                     // Matching is by exact system ID, never by substring.
                     if let exts = infoDict["supported_extensions"] {
+                        let parsed = Set(exts.components(separatedBy: "|").map { $0.lowercased() }.filter { !$0.isEmpty })
                         let targets = Set(coreSystemIDs).filter { $0 != "unknown" }
                         if targets.count == 1, let onlyID = targets.first {
-                            let parsed = Set(exts.components(separatedBy: "|").map { $0.lowercased() }.filter { !$0.isEmpty })
                             singleSystemExtAdds[onlyID, default: []].formUnion(parsed)
                         }
                     }

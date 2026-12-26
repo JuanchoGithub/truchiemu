@@ -9,10 +9,16 @@ struct CoreManagerView: View {
     @ObservedObject private var prefs = SystemPreferences.shared
     @ObservedObject private var themeManager = ThemeManager.shared
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(SystemDatabaseWrapper.self) private var systemDatabase
 
     @State private var showDeleteConfirmation = false
     @State private var coreToDelete: LibretroCore? = nil
     @State private var defaultSheetCoreID: String? = nil
+    @State private var showCreateSystem = false
+    @State private var creatingCoreID: String? = nil
+    @State private var showOrphanCores: Bool = false
+    @State private var cachedOrphanCores: [RemoteCoreInfo] = []
+    @State private var orphanRowContent: AnyView?
 
     var body: some View {
         Group {
@@ -21,8 +27,10 @@ struct CoreManagerView: View {
             } else {
                 ScrollView {
                     ScrollViewReader { proxy in
-                        VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                        VStack(alignment: .leading, spacing: AppSpacing.md) {
                             headerCard
+
+                            orphanCoresCard
 
                             installedCoresCard
 
@@ -44,6 +52,12 @@ struct CoreManagerView: View {
                             DispatchQueue.main.async {
                                 withAnimation { proxy.scrollTo("section-\(id)", anchor: .top) }
                             }
+                        }
+                        .onChange(of: coreManager.availableCores.count) {
+                            refreshOrphanCores()
+                        }
+                        .task {
+                            refreshOrphanCores()
                         }
                     }
                 }
@@ -79,6 +93,19 @@ struct CoreManagerView: View {
                let core = coreManager.installedCores.first(where: { $0.id == coreID }) {
                 DefaultCoreAssignmentSheet(core: core)
                     .gamepadDismissable { defaultSheetCoreID = nil }
+            }
+        }
+        .sheet(isPresented: $showCreateSystem) {
+            if let coreID = creatingCoreID,
+               let orphan = coreManager.availableCores.first(where: { $0.coreID == coreID }) {
+                CreateSystemView(
+                    remoteCore: orphan,
+                    coreManager: coreManager
+                ) { newSystemID in
+                    CoreManager.assignCore(orphan.coreID, to: [newSystemID])
+                    showCreateSystem = false
+                    creatingCoreID = nil
+                }
             }
         }
     }
@@ -117,62 +144,44 @@ struct CoreManagerView: View {
             icon: "cpu.fill",
             keywords: "core cores manager installed update version systems"
         ) {
-            VStack(alignment: .leading, spacing: AppSpacing.md) {
-                HStack(spacing: AppSpacing.md) {
-                    Text(String(format: loc.localized("coreManager.installedCount"), coreManager.installedCores.count))
-                        .font(.body)
-                        .fontWeight(.medium)
-                        .foregroundStyle(AppColors.textPrimary(colorScheme))
+            HStack(spacing: AppSpacing.md) {
+                Text(String(format: loc.localized("coreManager.installedCount"), coreManager.installedCores.count))
+                    .font(.body)
+                    .fontWeight(.medium)
+                    .foregroundStyle(AppColors.textPrimary(colorScheme))
 
-                    Spacer()
-
-                    if coreManager.coresNeedingUpdate.isEmpty && coreManager.hasCheckedForUpdates {
-                        Label(loc.localized("coreManager.allUpToDate"), systemImage: "checkmark.seal.fill")
-                            .font(.caption)
-                            .foregroundStyle(AppColors.success(colorScheme))
-                    } else if !coreManager.coresNeedingUpdate.isEmpty {
-                        Label(String(format: loc.localized("coreManager.updatesAvailableCount"), coreManager.coresNeedingUpdate.count),
-                              systemImage: "arrow.down.circle.fill")
-                            .font(.caption)
-                            .foregroundStyle(AppColors.warning(colorScheme))
-                    }
-
-                    SettingsActionButton(loc.localized("coreManager.updateAll"),
-                                         systemImage: "arrow.down.circle.fill",
-                                         role: .warning,
-                                         prominent: true) {
-                        Task {
-                            await coreManager.updateAllCores()
-                        }
-                    }
-                    .disabled(coreManager.isUpdatingAllCores || coreManager.isDownloadingCore || coreManager.isCheckingCoreUpdates)
-
-                    SettingsActionButton(loc.localized("coreManager.checkForUpdates"), systemImage: "arrow.triangle.2.circlepath") {
-                        Task {
-                            await coreManager.checkForCoreUpdates()
-                        }
-                    }
-                    .disabled(coreManager.isCheckingCoreUpdates || coreManager.isDownloadingCore)
+                if coreManager.coresNeedingUpdate.isEmpty && coreManager.hasCheckedForUpdates {
+                    Label(loc.localized("coreManager.allUpToDate"), systemImage: "checkmark.seal.fill")
+                        .font(.caption)
+                        .foregroundStyle(AppColors.success(colorScheme))
+                } else if !coreManager.coresNeedingUpdate.isEmpty {
+                    Label(String(format: loc.localized("coreManager.updatesAvailableCount"), coreManager.coresNeedingUpdate.count),
+                          systemImage: "arrow.down.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(AppColors.warning(colorScheme))
                 }
 
-                if coreManager.isCheckingCoreUpdates {
-                    HStack(spacing: AppSpacing.sm) {
-                        ProgressView().controlSize(.small)
-                        Text(loc.localized("coreUpdates.checkingForUpdates"))
-                            .font(.caption)
-                            .foregroundStyle(AppColors.textSecondary(colorScheme))
-                    }
-                    .padding(.top, AppSpacing.xs)
-                }
+                Spacer()
 
-                if coreManager.isUpdatingAllCores {
-                    HStack(spacing: AppSpacing.sm) {
-                        ProgressView().controlSize(.small)
-                        Text(loc.localized("coreManager.updatingAll"))
-                            .font(.caption)
-                            .foregroundStyle(AppColors.textSecondary(colorScheme))
+                SettingsActionButton(loc.localized("coreManager.updateAll"),
+                                     systemImage: "arrow.down.circle.fill",
+                                     role: .warning,
+                                     prominent: true) {
+                    Task {
+                        await coreManager.updateAllCores()
                     }
-                    .padding(.top, AppSpacing.xs)
+                }
+                .disabled(coreManager.isUpdatingAllCores || coreManager.isDownloadingCore || coreManager.isCheckingCoreUpdates)
+
+                SettingsActionButton(loc.localized("coreManager.checkForUpdates"), systemImage: "arrow.triangle.2.circlepath") {
+                    Task {
+                        await coreManager.checkForCoreUpdates()
+                    }
+                }
+                .disabled(coreManager.isCheckingCoreUpdates || coreManager.isDownloadingCore)
+
+                if coreManager.isCheckingCoreUpdates || coreManager.isUpdatingAllCores {
+                    ProgressView().controlSize(.small)
                 }
             }
         }
@@ -213,6 +222,56 @@ struct CoreManagerView: View {
         }
     }
 
+    // MARK: - Orphan Cores Card
+
+    /// Cores available on the buildbot that are not yet mapped to any system.
+    /// Collapsible section shown above installed cores so the user is aware of it.
+    private var orphanCoresCard: some View {
+        let orphans = cachedOrphanCores
+
+        return VStack(alignment: .leading, spacing: 0) {
+            // Collapsible header — always a single line
+            Button {
+                showOrphanCores.toggle()
+            } label: {
+                HStack(spacing: AppSpacing.md) {
+                    Image(systemName: "questionmark.circle")
+                        .foregroundColor(AppColors.warning(colorScheme))
+                        .font(.body)
+
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(loc.localized("cores.orphanCores"))
+                            .font(.body)
+                            .fontWeight(.medium)
+                            .foregroundStyle(AppColors.textPrimary(colorScheme))
+                        Text(String(format: loc.localized("cores.orphanCount"), orphans.count))
+                            .font(.caption2)
+                            .foregroundStyle(AppColors.textSecondary(colorScheme))
+                    }
+
+                    Spacer()
+
+                    Image(systemName: showOrphanCores ? "chevron.up" : "chevron.down")
+                        .font(.caption)
+                        .foregroundStyle(AppColors.textSecondary(colorScheme))
+                }
+                .padding(AppSpacing.md)
+                .background(AppColors.cardBackgroundSubtle(colorScheme))
+                .cornerRadius(AppRadius.md)
+            }
+            .buttonStyle(.plain)
+
+            if !orphans.isEmpty {
+                Divider().padding(.vertical, AppSpacing.xs)
+                orphanRowContent!
+                    .opacity(showOrphanCores ? 1 : 0)
+                    .frame(height: showOrphanCores ? nil : 0)
+                    .clipped()
+                    .animation(.easeInOut(duration: 0.2), value: showOrphanCores)
+            }
+        }
+    }
+
     private var filteredCores: [LibretroCore] {
         let all = coreManager.installedCores
         if searchText.isEmpty { return all }
@@ -233,6 +292,49 @@ struct CoreManagerView: View {
             }
         }
         return names
+    }
+
+    /// Recompute the orphan cores list once, so it's not recalculated on every
+    /// animation frame when expanding/collapsing.
+    private func refreshOrphanCores() {
+        let orphans = coreManager.availableCores.filter { remote in
+            remote.systemIDs.isEmpty
+            && !coreManager.installedCores.contains { $0.id == remote.coreID }
+            && !SystemDatabase.systems.contains { $0.defaultCoreID == remote.coreID }
+        }
+        cachedOrphanCores = orphans
+
+        // Pre-build the row content so expansion is instant (views are created
+        // once here, not during animation frames).
+        orphanRowContent = orphans.isEmpty ? nil : AnyView(
+            settingsCard(
+                id: "section-orphanCores",
+                icon: "questionmark.circle",
+                keywords: "cores orphan available buildbot unassigned"
+            ) {
+                VStack(alignment: .leading, spacing: AppSpacing.md) {
+                    Text(loc.localized("cores.orphanCoresDescription"))
+                        .font(.caption)
+                        .foregroundColor(AppColors.textSecondary(colorScheme))
+
+                    ForEach(orphans) { orphan in
+                        OrphanCoreRowView(
+                            remoteCore: orphan,
+                            coreManager: coreManager,
+                            onAssign: { sysID in
+                                CoreManager.assignCore(orphan.coreID, to: [sysID])
+                            },
+                            onCreateNewSystem: {
+                                creatingCoreID = orphan.coreID
+                                showCreateSystem = true
+                            }
+                        )
+                        Divider()
+                            .padding(.leading, 48)
+                    }
+                }
+            }
+        )
     }
 
     // MARK: - Empty State
@@ -276,7 +378,7 @@ struct CoreManagerView: View {
     @ViewBuilder
     private func settingsCard<Content: View>(
         id: String,
-        title: String,
+        title: String = "",
         icon: String,
         keywords: String,
         @ViewBuilder content: () -> Content
@@ -284,13 +386,15 @@ struct CoreManagerView: View {
         let visible = (!isSearching || matchesSearch(keywords))
         if visible {
             VStack(alignment: .leading, spacing: AppSpacing.md) {
-                HStack(spacing: AppSpacing.sm) {
-                    Image(systemName: icon)
-                        .font(.body)
-                        .foregroundStyle(AppColors.textTertiary(colorScheme))
-                    Text(title)
-                        .font(AppTypography.headingSmall)
-                        .foregroundStyle(AppColors.textPrimary(colorScheme))
+                if !title.isEmpty {
+                    HStack(spacing: AppSpacing.sm) {
+                        Image(systemName: icon)
+                            .font(.body)
+                            .foregroundStyle(AppColors.textTertiary(colorScheme))
+                        Text(title)
+                            .font(AppTypography.headingSmall)
+                            .foregroundStyle(AppColors.textPrimary(colorScheme))
+                    }
                 }
                 content()
             }
@@ -488,5 +592,258 @@ struct CoreManagerRowView: View {
                 Label(loc.localized("core.default.setForSystems"), systemImage: "star")
             }
         }
+    }
+}
+
+// MARK: - Orphan Core Row
+
+/// A row for an available (buildbot) core that has no system mapping yet.
+/// Lets the user assign it to an existing system or create a new one.
+struct OrphanCoreRowView: View {
+    let remoteCore: RemoteCoreInfo
+    @ObservedObject var coreManager: CoreManager
+    let onAssign: (String) -> Void
+    let onCreateNewSystem: () -> Void
+    @ObservedObject private var loc = LocalizationManager.shared
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(SystemDatabaseWrapper.self) private var systemDatabase
+
+    @State private var selectedSystemID: String? = nil
+    @State private var isAssigned = false
+
+    var assignableSystems: [SystemInfo] {
+        systemDatabase.systemsForDisplay.filter { sys in
+            !remoteCore.systemIDs.contains(sys.id) && sys.defaultCoreID != remoteCore.coreID
+        }
+    }
+
+    /// Systems whose extensions overlap with this core's extensions, ranked by overlap count.
+    var suggestedSystems: [SystemInfo] {
+        guard !remoteCore.validExtensions.isEmpty else { return [] }
+        let coreExts = Set(remoteCore.validExtensions.map { $0.lowercased() })
+        return assignableSystems
+            .map { sys -> (SystemInfo, Int) in
+                let sysExts = Set(sys.extensions.map { $0.lowercased() })
+                let overlap = coreExts.intersection(sysExts).count
+                return (sys, overlap)
+            }
+            .filter { $0.1 > 0 }
+            .sorted { $0.1 > $1.1 }
+            .map { $0.0 }
+    }
+
+    var body: some View {
+        HStack(spacing: AppSpacing.md) {
+            Image(systemName: "cpu")
+                .foregroundColor(AppColors.warning(colorScheme))
+                .font(.system(size: 16, weight: .medium))
+                .frame(width: 24, height: 24)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(remoteCore.displayName)
+                    .font(.body)
+                    .fontWeight(.medium)
+                Text(remoteCore.coreID)
+                    .font(.caption)
+                    .foregroundColor(AppColors.textSecondary(colorScheme))
+                    .fontDesign(.monospaced)
+            }
+
+            Spacer()
+
+            if isAssigned {
+                Image(systemName: "checkmark.seal.fill")
+                    .foregroundColor(AppColors.success(colorScheme))
+                    .font(.title3)
+            } else {
+                VStack(alignment: .trailing, spacing: AppSpacing.xs) {
+                    // Extension chips
+                    if !remoteCore.validExtensions.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: AppSpacing.xs) {
+                                ForEach(remoteCore.validExtensions.prefix(6), id: \.self) { ext in
+                                    Text(ext.uppercased())
+                                        .font(.caption)
+                                        .fontWeight(.medium)
+                                        .padding(.horizontal, AppSpacing.xs)
+                                        .padding(.vertical, 1)
+                                        .background(AppColors.cardBackground(colorScheme))
+                                        .cornerRadius(AppRadius.xs)
+                                }
+                                if remoteCore.validExtensions.count > 6 {
+                                    Text("+\(remoteCore.validExtensions.count - 6)")
+                                        .font(.caption)
+                                        .foregroundColor(AppColors.textMuted(colorScheme))
+                                        .padding(.horizontal, AppSpacing.xs)
+                                        .padding(.vertical, 1)
+                                        .background(AppColors.cardBackground(colorScheme))
+                                        .cornerRadius(AppRadius.xs)
+                                }
+                            }
+                        }
+                    }
+
+                    Picker(loc.localized("cores.orphanAssignSystem"), selection: Binding(
+                        get: { selectedSystemID ?? "" },
+                        set: { newValue in
+                            if newValue == "__create_new__" {
+                                onCreateNewSystem()
+                                selectedSystemID = nil
+                            } else {
+                                selectedSystemID = newValue.isEmpty ? nil : newValue
+                            }
+                        }
+                    )) {
+                        Text(loc.localized("cores.selectSystem")).tag("")
+
+                        if !suggestedSystems.isEmpty {
+                            Section(loc.localized("cores.orphanSuggestedSystems")) {
+                                ForEach(suggestedSystems) { sys in
+                                    Text(sys.name).tag(sys.id)
+                                }
+                            }
+                        }
+
+                        Section(loc.localized("cores.orphanAllSystems")) {
+                            ForEach(assignableSystems) { sys in
+                                Text(sys.name).tag(sys.id)
+                            }
+                            Text(loc.localized("cores.orphanCreateNewSystem")).tag("__create_new__")
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(width: 200)
+
+                    SettingsActionButton(loc.localized("cores.orphanAssignSystem")) {
+                        guard let sysID = selectedSystemID else { return }
+                        onAssign(sysID)
+                        isAssigned = true
+                    }
+                    .disabled(selectedSystemID == nil)
+                }
+            }
+        }
+        .padding(AppSpacing.sm)
+    }
+}
+
+// MARK: - Create System View
+
+/// Sheet to create a new system for an orphan core, pre-filled with the core's extensions.
+struct CreateSystemView: View {
+    let remoteCore: RemoteCoreInfo
+    @ObservedObject var coreManager: CoreManager
+    @ObservedObject private var loc = LocalizationManager.shared
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dismiss) private var dismiss
+    @Environment(SystemDatabaseWrapper.self) private var systemDatabase
+
+    var onCreate: (String) -> Void
+
+    @State private var systemName: String = ""
+    @State private var systemID: String = ""
+    @State private var extensions: String = ""
+    @State private var pathKeywords: String = ""
+    @State private var iconName: String = "gamecontroller"
+    @State private var manufacturer: String = "Various"
+    @State private var year: String = ""
+    @State private var isCreating = false
+    @State private var createError: String? = nil
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(loc.localized("cores.orphanCreateSystem")) {
+                    TextField(loc.localized("cores.systemName"), text: $systemName)
+                    TextField(loc.localized("cores.systemId"), text: $systemID)
+                        .fontDesign(.monospaced)
+                    Text(loc.localized("cores.systemIdDescription"))
+                        .font(.caption2)
+                        .foregroundColor(AppColors.textTertiary(colorScheme))
+
+                    TextField(loc.localized("cores.systemExtensions"), text: $extensions)
+                    Text(loc.localized("cores.systemExtensionsDescription"))
+                        .font(.caption2)
+                        .foregroundColor(AppColors.textTertiary(colorScheme))
+
+                    TextField(loc.localized("cores.systemPathKeywords"), text: $pathKeywords)
+                    Text(loc.localized("cores.systemPathKeywordsDescription"))
+                        .font(.caption2)
+                        .foregroundColor(AppColors.textTertiary(colorScheme))
+
+                    TextField(loc.localized("cores.systemIconName"), text: $iconName)
+                    Text(loc.localized("cores.systemIconNameDescription"))
+                        .font(.caption2)
+                        .foregroundColor(AppColors.textTertiary(colorScheme))
+
+                    TextField(loc.localized("cores.systemManufacturer"), text: $manufacturer)
+                    TextField(loc.localized("cores.systemYear"), text: $year)
+                }
+
+                if let error = createError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundColor(AppColors.error(colorScheme))
+                }
+            }
+            .navigationTitle(loc.localized("cores.orphanCreateSystem"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(loc.localized("core.cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(loc.localized("cores.systemCreate")) {
+                        createSystem()
+                    }
+                    .disabled(isCreating || systemName.isEmpty || systemID.isEmpty || extensions.isEmpty)
+                }
+            }
+        }
+        .onAppear {
+            extensions = remoteCore.validExtensions.joined(separator: "|")
+            if systemID.isEmpty {
+                systemID = remoteCore.coreID
+                    .replacingOccurrences(of: "_libretro", with: "")
+                    .replacingOccurrences(of: "_", with: "")
+                    .lowercased()
+            }
+            if systemName.isEmpty {
+                systemName = remoteCore.displayName
+            }
+        }
+    }
+
+    private func createSystem() {
+        isCreating = true
+        createError = nil
+
+        let extList = extensions.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }
+        let keywordList = pathKeywords.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+
+        let newSystem = SystemInfo(
+            id: systemID,
+            name: systemName,
+            pathKeywords: keywordList,
+            magicHeaders: [],
+            filenamePatterns: [],
+            manufacturer: manufacturer.isEmpty ? "Various" : manufacturer,
+            extensions: extList,
+            defaultCoreID: remoteCore.coreID,
+            iconName: iconName.isEmpty ? "gamecontroller" : iconName,
+            emuIconName: nil,
+            year: year.isEmpty ? nil : year,
+            sortOrder: 80,
+            defaultBoxType: .vertical,
+            displayInUI: true
+        )
+
+        var currentSystems = SystemDatabase.systems
+        currentSystems.removeAll { $0.id == systemID }
+        currentSystems.append(newSystem)
+        SystemDatabase.saveSystems(currentSystems)
+
+        isCreating = false
+        onCreate(systemID)
     }
 }

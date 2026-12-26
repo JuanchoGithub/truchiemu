@@ -138,19 +138,22 @@ struct RemoteCoreInfo: Identifiable, Codable {
     var systemIDs: [String]
     var displayName: String
     var version: String? // Parsed from .info file or build date
+    /// File extensions this core supports, from libretro-core-info .info file (e.g. ["exe","com","bat"]).
+    var validExtensions: [String] = []
     var source: CoreSource = .buildbot
 
     enum CodingKeys: String, CodingKey {
-        case coreID, fileName, downloadURL, systemIDs, displayName, version, source
+        case coreID, fileName, downloadURL, systemIDs, displayName, version, validExtensions, source
     }
 
-    init(coreID: String, fileName: String, downloadURL: URL, systemIDs: [String], displayName: String, version: String? = nil, source: CoreSource = .buildbot) {
+    init(coreID: String, fileName: String, downloadURL: URL, systemIDs: [String], displayName: String, version: String? = nil, validExtensions: [String] = [], source: CoreSource = .buildbot) {
         self.coreID = coreID
         self.fileName = fileName
         self.downloadURL = downloadURL
         self.systemIDs = systemIDs
         self.displayName = displayName
         self.version = version
+        self.validExtensions = validExtensions
         self.source = source
     }
 
@@ -162,6 +165,7 @@ struct RemoteCoreInfo: Identifiable, Codable {
         systemIDs = try c.decodeIfPresent([String].self, forKey: .systemIDs) ?? []
         displayName = try c.decode(String.self, forKey: .displayName)
         version = try c.decodeIfPresent(String.self, forKey: .version)
+        validExtensions = try c.decodeIfPresent([String].self, forKey: .validExtensions) ?? []
         source = try c.decodeIfPresent(CoreSource.self, forKey: .source) ?? .buildbot
     }
 
