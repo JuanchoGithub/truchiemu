@@ -158,6 +158,20 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
     /// libretro core has not yet produced its first frame.
     private var hasLoggedSlangNullFrame: Bool = false
 
+    // MARK: - Translation pipeline state
+
+    /// The most recent OCR + translation result, kept until replaced so the
+    /// overlay can render every frame while OCR runs on a throttle.
+    private var pendingTranslationResult: TranslationFrameResult?
+    /// Set while an OCR+translate task is in flight, to avoid launching
+    /// multiple concurrent tasks.
+    private var isTranslationPipelineInFlight = false
+    /// Frame counter used to throttle OCR to every Nth frame (reduces load
+    /// when translation is enabled; the overlay still renders every frame).
+    private var translationOcrFrameCounter: Int = 0
+    /// How many frames between OCR runs. 4 = ~15 fps OCR at 60 fps gameplay.
+    private let translationOcrInterval: Int = 4
+
     init(runner: EmulatorRunner) {
         self.runner = runner
     }
@@ -197,6 +211,9 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
         slangSourceSizedTextureHeight = 0
         slangSourceSizedTextureFormat = .invalid
         slangLetterboxBlitPipelines.removeAll()
+        pendingTranslationResult = nil
+        isTranslationPipelineInFlight = false
+        translationOcrFrameCounter = 0
     }
 
     /// Request a screenshot capture on the next drawn frame.
@@ -1892,6 +1909,88 @@ outputHeight: Float(viewport.height)
                 #if LOG_DEBUG
                 LoggerService.debug(category: "Metal", "Failed to get pipeline state for fragment shader")
                 #endif
+            }
+        }
+
+        // MARK: - Translation overlay (on-demand; zero cost when disabled)
+        if TranslationService.shared.isEnabled {
+            LoggerService.info(category: "TranslationOverlay", "draw: translation enabled")
+            TranslationOverlayRenderer.shared.prepare(device: device)
+
+            // Render overlay every frame translation is on, even without a
+            // frame texture — the corner indicator shows the feature is active.
+            let regions = pendingTranslationResult?.regions ?? []
+            let sourceSize = pendingTranslationResult?.frameSize
+                ?? CGSize(width: drawable.texture.width, height: drawable.texture.height)
+            let destSize = pendingTranslationResult?.drawableSize
+                ?? CGSize(width: drawable.texture.width, height: drawable.texture.height)
+            _ = TranslationOverlayRenderer.shared.renderOverlay(
+                into: drawable.texture,
+                sourceTexture: drawable.texture,
+                regions: regions,
+                commandBuffer: cmdBuffer,
+                device: device,
+                translationEnabled: true,
+                sourceSize: sourceSize,
+                destSize: destSize
+            )
+            if let result = pendingTranslationResult {
+                LoggerService.info(category: "TranslationOverlay", "draw: rendering \(result.regions.count) region(s)")
+            } else {
+                LoggerService.info(category: "TranslationOverlay", "draw: corner indicator only (no OCR result yet)")
+            }
+
+            // Only run OCR when we have a frame texture to read from.
+            guard let frameTex = runner.currentFrameTexture else { return }
+
+            // Throttled OCR → translate pipeline. Runs every Nth frame so the
+            // 60 fps render thread is never blocked; the overlay keeps rendering
+            // the previous result between OCR runs.
+            translationOcrFrameCounter += 1
+            if translationOcrFrameCounter >= translationOcrInterval,
+               !isTranslationPipelineInFlight {
+                translationOcrFrameCounter = 0
+                isTranslationPipelineInFlight = true
+
+                // Read frame bytes synchronously while the core texture is stable.
+                // The core overwrites currentFrameTexture each frame, so we copy
+                // the pixel data into a Data buffer before handing it off to OCR.
+                let bytesPerPixel = 4
+                let byteCount = frameTex.width * frameTex.height * bytesPerPixel
+                var frameBytes = [UInt8](repeating: 0, count: byteCount)
+                frameBytes.withUnsafeMutableBytes { pointer in
+                    guard let base = pointer.baseAddress else { return }
+                    frameTex.getBytes(
+                        base,
+                        bytesPerRow: frameTex.width * bytesPerPixel,
+                        from: MTLRegionMake2D(0, 0, frameTex.width, frameTex.height),
+                        mipmapLevel: 0
+                    )
+                }
+                let frameData = Data(frameBytes)
+                let targetLang = TranslationService.shared.targetLanguage
+
+                LoggerService.info(category: "TranslationOverlay", "draw: launching OCR task (frame \(frameCounter), \(frameTex.width)x\(frameTex.height))")
+
+                Task.detached(priority: .userInitiated) {
+                    let regions = await OCRService.shared.recognizeText(
+                        from: frameData,
+                        width: frameTex.width,
+                        height: frameTex.height,
+                        pixelFormat: frameTex.pixelFormat
+                    )
+                    LoggerService.info(category: "TranslationOverlay", "OCR: detected \(regions.count) region(s)")
+                    let translated = await TranslationEngine.shared.translateBatch(regions, to: targetLang)
+                    let result = TranslationFrameResult(
+                        regions: translated,
+                        frameSize: CGSize(width: frameTex.width, height: frameTex.height),
+                        drawableSize: CGSize(width: drawable.texture.width, height: drawable.texture.height)
+                    )
+                    await MainActor.run {
+                        self.pendingTranslationResult = result
+                        self.isTranslationPipelineInFlight = false
+                    }
+                }
             }
         }
 

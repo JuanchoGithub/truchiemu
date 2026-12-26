@@ -87,6 +87,9 @@ extension StandaloneGameWindowController {
         case .bezel:
             if source == .gamepad { exitGamepadToolbarModeForOverlay() }
             presentBezelSelectorForRunningGame()
+        case .translation:
+            if source == .gamepad { exitGamepadToolbarModeForOverlay() }
+            TranslationService.shared.isEnabled.toggle()
         case .fullscreen:
             toggleFullscreen()
         }
@@ -123,6 +126,8 @@ extension StandaloneGameWindowController {
             return isShaderEditorShown
         case .bezel:
             return bezelImage != nil
+        case .translation:
+            return TranslationService.shared.isEnabled
         case .fullscreen:
             return isFullscreen
         default:

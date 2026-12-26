@@ -16,6 +16,7 @@
 		00B6060ADE54C2D0E1CF4ABF /* FBNEO.png in Resources */ = {isa = PBXBuildFile; fileRef = 6FB61F03F6E10672E9A1D219 /* FBNEO.png */; };
 		010372A53ECA844CA98ED982 /* input_coreOverrides_picodrive.json in Resources */ = {isa = PBXBuildFile; fileRef = 0D2644D9E3B98CEAA3B28D1D /* input_coreOverrides_picodrive.json */; };
 		0156A555D87ABB90781E2ED0 /* Overview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F65A972093C6A03CF4512269 /* Overview.swift */; };
+		017BC88DF7EC18C024E8CFB2 /* TranslationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6C12A38CD04396E69BE0A6B /* TranslationService.swift */; };
 		01E1EE960ACDB2A6C0037158 /* fightdata_rumblef.json in Resources */ = {isa = PBXBuildFile; fileRef = 3F19F6DED869C2617DF45C55 /* fightdata_rumblef.json */; };
 		01E939931E424F75D8343F26 /* MetadataRateLimiter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 382562F08D57C0762A920806 /* MetadataRateLimiter.swift */; };
 		024AA9F0C40AE97D1A17D252 /* lynx@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 1C15E93AD0BC5E8C99A37FA9 /* lynx@132w.png */; };
@@ -41,6 +42,7 @@
 		05703F353B80FB8175ACF6E8 /* BezelSelectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47A009E54347F61469205751 /* BezelSelectorSheet.swift */; };
 		057E612106E85C4790AD81B3 /* SUPERVISION-alt.png in Resources */ = {isa = PBXBuildFile; fileRef = 9193295DAA1AD6AEF81EA1ED /* SUPERVISION-alt.png */; };
 		05C6D2C19AC57E93E4B23EF6 /* intellivision@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 3CFC8064FC294FEF184CB157 /* intellivision@132w.png */; };
+		05C76FF902FEF346BA45F1A4 /* TranslationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF7FB67BF3B78A4346D91FE8 /* TranslationEngine.swift */; };
 		05CF403E47F4424AD764E535 /* input_coreLabels_nestopia.json in Resources */ = {isa = PBXBuildFile; fileRef = 16B456469AB3E245A4BE1E37 /* input_coreLabels_nestopia.json */; };
 		061763CC2FC485C981DA6AF2 /* SFC.png in Resources */ = {isa = PBXBuildFile; fileRef = EF4EE9662C25333E518E3670 /* SFC.png */; };
 		0634BC64EC65683842C7C84B /* fightdata_xmcota.json in Resources */ = {isa = PBXBuildFile; fileRef = D38445855A43685B5D9BC652 /* fightdata_xmcota.json */; };
@@ -444,6 +446,7 @@
 		452E0E7F7A9630C725D08395 /* RetroAchievementsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335FB3D776E0D41A27C64844 /* RetroAchievementsSettingsView.swift */; };
 		4596D0538A126CE340A86004 /* Header.swift in Sources */ = {isa = PBXBuildFile; fileRef = 312DD29D6B77A5CC9B13F942 /* Header.swift */; };
 		45B66EECA434F3285FEC8AED /* Shader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6CE8DDABCE1ABFA58C62123 /* Shader.swift */; };
+		45DCBAAFDB530D79AF48C8E7 /* OCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7840472F3183B7F3DA995AEC /* OCRService.swift */; };
 		45EE5A222618B1A5B72A1EFD /* HoloGridCollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D3B5D16F868D592F38DD258 /* HoloGridCollectionView.swift */; };
 		46562AE38F9A1FBE7EA258CB /* ZX81.png in Resources */ = {isa = PBXBuildFile; fileRef = A45EA20C4287368A7F4F5E45 /* ZX81.png */; };
 		468C4859F176F6A621F5E335 /* RTMPStreamingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFCF99B1E8C5D1C076C32D31 /* RTMPStreamingService.swift */; };
@@ -992,6 +995,7 @@
 		9B925803A17E7F9D43679470 /* JaguarBIOSService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B57968ED5BE5EC0BF7BE93EB /* JaguarBIOSService.swift */; };
 		9BA88DAC28728BC3B9FEF862 /* segacd@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 7E3EFA7FF680E96BA5E3719A /* segacd@132w.png */; };
 		9C0148E6E8847F7537E526D1 /* GenreGroupingDiagram.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CBD9194B4C14F777B32C4CD /* GenreGroupingDiagram.swift */; };
+		9C07A01486937D1635ED8C64 /* TranslationOverlayRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0DDEDA97D7BFBDC47F77CD1 /* TranslationOverlayRenderer.swift */; };
 		9C326B88CFB1F6410DFFB954 /* fightdata_ts2.json in Resources */ = {isa = PBXBuildFile; fileRef = AF3CADF1ABA18B787DBEA3B2 /* fightdata_ts2.json */; };
 		9C3D9899FE4CE75F8400F4B1 /* holo_ancient_alpha.png in Resources */ = {isa = PBXBuildFile; fileRef = 69EBF8CD0FD2145C3DC45046 /* holo_ancient_alpha.png */; };
 		9C4953DA8A9873CAA8622D6B /* gg-cheats.zip in Resources */ = {isa = PBXBuildFile; fileRef = EB3C2FF168A6FB90476E49BC /* gg-cheats.zip */; };
@@ -1437,8 +1441,10 @@
 		DFE64955E966667039F15DCE /* CoreOptions_Metadata.json in Resources */ = {isa = PBXBuildFile; fileRef = D50724411FC168016C5A0128 /* CoreOptions_Metadata.json */; };
 		DFF2C66041E018B1D7319306 /* CHAILOVE.png in Resources */ = {isa = PBXBuildFile; fileRef = 579FF46D161EC2DD3CE4C105 /* CHAILOVE.png */; };
 		E00EAE903043223165F86FF6 /* dinothawr@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 42793B84ECC39BAE98C75221 /* dinothawr@132w.png */; };
+		E013A8080C821DBB828D7B3A /* TranslationModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F098AFF7D18A1DA2B8794C69 /* TranslationModels.swift */; };
 		E069BCDFDD70DD5195EF6E86 /* input_coreLabels_opera.json in Resources */ = {isa = PBXBuildFile; fileRef = 48DC654FE1A1A438A8E17D0A /* input_coreLabels_opera.json */; };
 		E08990940E23A05B3C9E8A70 /* TVModeSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 538AB49C132C82E063E21D0A /* TVModeSettingsView.swift */; };
+		E0AF56D720D5CBC0C4269C12 /* TranslationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FFB3ED9CC407A78470A04B5 /* TranslationSettingsView.swift */; };
 		E0BD0AA661359907DC9D17FF /* N64.png in Resources */ = {isa = PBXBuildFile; fileRef = 5B369817A06C01C6361538D0 /* N64.png */; };
 		E0C2CD378A7EA6B8EACDF759 /* GameFacingTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 029257F6DDB6FBE6A1D22F65 /* GameFacingTracker.swift */; };
 		E107DC014CE9AB5A50304BFF /* lowresnx@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 391CA7F24511092DB80E9EC5 /* lowresnx@132w.png */; };
@@ -2407,6 +2413,7 @@
 		6FA6F0077547C094AAD1CCAE /* AppearanceMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceMode.swift; sourceTree = "<group>"; };
 		6FB61F03F6E10672E9A1D219 /* FBNEO.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = FBNEO.png; sourceTree = "<group>"; };
 		6FE5AC794E01A00A6401CA78 /* ConfettiView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfettiView.swift; sourceTree = "<group>"; };
+		6FFB3ED9CC407A78470A04B5 /* TranslationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationSettingsView.swift; sourceTree = "<group>"; };
 		701DC9C7DAC7993EC30E4DE5 /* fightdata_fatfury3.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_fatfury3.json; sourceTree = "<group>"; };
 		7071672F4855616C9D2564D6 /* ModernSectionCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModernSectionCard.swift; sourceTree = "<group>"; };
 		70B077E4EEFEFF94C0EF6F75 /* poke@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "poke@132w.png"; sourceTree = "<group>"; };
@@ -2462,6 +2469,7 @@
 		77B28CDDCE43182179E6F8EE /* fightdata_bloodstm.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_bloodstm.json; sourceTree = "<group>"; };
 		78131EAC3F8B4141AAFC799F /* LOWRESNX.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = LOWRESNX.png; sourceTree = "<group>"; };
 		782632B65454EB0AC251613D /* duckstation_libretro_default.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = duckstation_libretro_default.json; sourceTree = "<group>"; };
+		7840472F3183B7F3DA995AEC /* OCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRService.swift; sourceTree = "<group>"; };
 		793FA63AE2914D1E48BBEBEC /* SystemType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemType.swift; sourceTree = "<group>"; };
 		794825E4A27DACE1EB61F442 /* easyrpg@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "easyrpg@132w.png"; sourceTree = "<group>"; };
 		79B7BD3E77517A0D8CE83A07 /* segapico@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "segapico@132w.png"; sourceTree = "<group>"; };
@@ -2815,6 +2823,7 @@
 		AF3CADF1ABA18B787DBEA3B2 /* fightdata_ts2.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_ts2.json; sourceTree = "<group>"; };
 		AF5178B62127C536CDCCBBF3 /* fightdata_dbzhd.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_dbzhd.json; sourceTree = "<group>"; };
 		AF788D5FF4246D13FC54962E /* MoveListOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoveListOverlay.swift; sourceTree = "<group>"; };
+		AF7FB67BF3B78A4346D91FE8 /* TranslationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationEngine.swift; sourceTree = "<group>"; };
 		AFA7F83CAB75DE3B88763E0C /* atarilynx-cheats.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "atarilynx-cheats.zip"; sourceTree = "<group>"; };
 		AFA91C05F6CA9D4CBFCC4157 /* fightdata_dbzbr.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_dbzbr.json; sourceTree = "<group>"; };
 		AFE2965FAA27F897E6415688 /* gb.ico */ = {isa = PBXFileReference; lastKnownFileType = image.ico; path = gb.ico; sourceTree = "<group>"; };
@@ -2830,6 +2839,7 @@
 		B0ACFB2417F39777ACCAE33B /* openlara@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "openlara@132w.png"; sourceTree = "<group>"; };
 		B0B100CCB0D7D954E68F18C1 /* ScrollPerfAuditRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollPerfAuditRunner.swift; sourceTree = "<group>"; };
 		B0DC4EC33790957080FB1AB3 /* DeckComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckComponents.swift; sourceTree = "<group>"; };
+		B0DDEDA97D7BFBDC47F77CD1 /* TranslationOverlayRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationOverlayRenderer.swift; sourceTree = "<group>"; };
 		B10ACE737699B0B6D68E5066 /* input_coreLabels_citra_canary.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_citra_canary.json; sourceTree = "<group>"; };
 		B12A98BB2EE2B24AACBFFF1F /* frame.m3d */ = {isa = PBXFileReference; path = frame.m3d; sourceTree = "<group>"; };
 		B1635E744F6AAC5F638DF434 /* CoreOverrideBridge-Swift.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "CoreOverrideBridge-Swift.h"; sourceTree = "<group>"; };
@@ -3209,6 +3219,7 @@
 		F039B0EC7475BCB02CE1EE15 /* archive.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = archive.h; sourceTree = "<group>"; };
 		F04AE8A330E9E5DB2EF8ECDC /* fightdata_kof99.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_kof99.json; sourceTree = "<group>"; };
 		F061D20BC78148EE13F2B859 /* atari2600-cheats.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = "atari2600-cheats.zip"; sourceTree = "<group>"; };
+		F098AFF7D18A1DA2B8794C69 /* TranslationModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationModels.swift; sourceTree = "<group>"; };
 		F0B9076AD7BB7925979F39EE /* x68000@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "x68000@132w.png"; sourceTree = "<group>"; };
 		F0E151101CCDA536A7AD927F /* QUAKE.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = QUAKE.png; sourceTree = "<group>"; };
 		F165BE0632AAC9584CEB6749 /* THOMSON.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = THOMSON.png; sourceTree = "<group>"; };
@@ -3252,6 +3263,7 @@
 		F6AC5AEAF2DBC887362D62F7 /* onsyuri@132w.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "onsyuri@132w.png"; sourceTree = "<group>"; };
 		F6AC9D71CF30D6A8EC6BB1EA /* reicast_libretro_default.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = reicast_libretro_default.json; sourceTree = "<group>"; };
 		F6BC2D971B660ACD5CC70339 /* SATURN.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = SATURN.png; sourceTree = "<group>"; };
+		F6C12A38CD04396E69BE0A6B /* TranslationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationService.swift; sourceTree = "<group>"; };
 		F6CFC52641BA0B6FB051708D /* fightdata_ggx15.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_ggx15.json; sourceTree = "<group>"; };
 		F73EE592565F9E5482E0CB9B /* GamepadNavConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamepadNavConfig.swift; sourceTree = "<group>"; };
 		F7913A46643B16EB13FFCB6E /* input_coreLabels_mgba.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreLabels_mgba.json; sourceTree = "<group>"; };
@@ -3878,6 +3890,7 @@
 				42388487227F2DC60AC9BACA /* ShareButtonConfig.swift */,
 				877712809C49391F63BB9C37 /* SlangPreset.swift */,
 				E7A3FCEEB46E51A8BCEA836E /* TrainingModeModels.swift */,
+				F098AFF7D18A1DA2B8794C69 /* TranslationModels.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -5015,6 +5028,7 @@
 				9069327937C4BD5B3CED4E12 /* MoveForest.swift */,
 				A94757847430E98D2FD0C8BC /* MoveListService.swift */,
 				C0D2689389A8F41C564E8983 /* NotationTokenImageCache.swift */,
+				7840472F3183B7F3DA995AEC /* OCRService.swift */,
 				076672C41168A7989D90F677 /* RollingVideoBufferService.swift */,
 				BFCF99B1E8C5D1C076C32D31 /* RTMPStreamingService.swift */,
 				D380F0ACA26A2082BD1DAA08 /* RunningGamesTracker.swift */,
@@ -5028,6 +5042,9 @@
 				DE971EA2E2A3B852CA7C7401 /* TapeDeck.swift */,
 				A39DD6DF363A2A9C56EE1CC4 /* TrainingInputManager.swift */,
 				D832E76DC170355207B293CE /* TrainingModeManager.swift */,
+				AF7FB67BF3B78A4346D91FE8 /* TranslationEngine.swift */,
+				B0DDEDA97D7BFBDC47F77CD1 /* TranslationOverlayRenderer.swift */,
+				F6C12A38CD04396E69BE0A6B /* TranslationService.swift */,
 				A0B1F2F955A185DAE33D99BF /* Bezels */,
 			);
 			path = Services;
@@ -5512,6 +5529,7 @@
 				98356D9ABF21CB7FD7FDF6E5 /* ThemeStudioView.swift */,
 				059B489FC9D5EFEFA26D850F /* TimeMachineSettingsView.swift */,
 				35D7945D8B7FD0CFC656C535 /* ToolbarSettingsView.swift */,
+				6FFB3ED9CC407A78470A04B5 /* TranslationSettingsView.swift */,
 				4742B5293D8F02279D7A5427 /* TVModeMainSettingsView.swift */,
 				C6E39A1DA6685C2C22E7F0E9 /* UpdateAvailableView.swift */,
 				A534F2D85440714CF65708BD /* UpdateWizardView.swift */,
@@ -7504,6 +7522,7 @@
 				2D61E69C106B977772B1D173 /* NotificationPopoverView.swift in Sources */,
 				C859879DFE4BE2B0AC1E85D9 /* NotificationRowView.swift in Sources */,
 				87B10EFAD98B1F06174C53D9 /* NotificationService.swift in Sources */,
+				45DCBAAFDB530D79AF48C8E7 /* OCRService.swift in Sources */,
 				674D4683BC0F2CDAA199CF4B /* OpenCritic.swift in Sources */,
 				A8DCE8C53D9F78C6ED48AF6A /* OpenCriticService.swift in Sources */,
 				27AAD6EBD24C3A463A413FD8 /* OtherFiltersPopover.swift in Sources */,
@@ -7682,6 +7701,11 @@
 				EEA23D26837A6E53183BF1DC /* TrainingModeModels.swift in Sources */,
 				C5021605B5A1B387E0904EFF /* TrainingModeOverlay.swift in Sources */,
 				BE7C2C0DF4F71AE2FF2E50EF /* TrainingModeOverlayViewModel.swift in Sources */,
+				05C76FF902FEF346BA45F1A4 /* TranslationEngine.swift in Sources */,
+				E013A8080C821DBB828D7B3A /* TranslationModels.swift in Sources */,
+				9C07A01486937D1635ED8C64 /* TranslationOverlayRenderer.swift in Sources */,
+				017BC88DF7EC18C024E8CFB2 /* TranslationService.swift in Sources */,
+				E0AF56D720D5CBC0C4269C12 /* TranslationSettingsView.swift in Sources */,
 				143935AD9FE85898D24551D8 /* TrashBinService.swift in Sources */,
 				DC04E65A0A0068C4291426D5 /* TruchiEmuApp.swift in Sources */,
 				E9C0F23EA1F3DB9AEE465065 /* TypeToSearch.swift in Sources */,

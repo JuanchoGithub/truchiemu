@@ -32,6 +32,7 @@ enum GameToolbarItemID: String, CaseIterable, Codable, Identifiable {
     case guide
     case shader
     case bezel
+    case translation
     case fullscreen
 
     var id: String { rawValue }
@@ -73,6 +74,7 @@ enum GameToolbarModel {
         GameToolbarItem(id: .guide, group: .tools, labelKey: "toolbar.gameGuide", icon: "book", priority: 11, isRequired: false),
         GameToolbarItem(id: .shader, group: .tools, labelKey: "toolbar.shader", icon: "sparkles", priority: 30, isRequired: false),
         GameToolbarItem(id: .bezel, group: .tools, labelKey: "toolbar.bezel", icon: "rectangle.on.rectangle", priority: 5, isRequired: false),
+        GameToolbarItem(id: .translation, group: .tools, labelKey: "toolbar.translation", icon: "text.bubble", priority: 4, isRequired: false),
         GameToolbarItem(id: .fullscreen, group: .view, labelKey: "toolbar.fullscreen", icon: "arrow.up.left.and.arrow.down.right", priority: 50, isRequired: false)
     ]
 
@@ -114,6 +116,8 @@ enum GameToolbarModel {
             guard runner != nil, let rom = windowController.currentGameROM else { return false }
             let systemID = rom.systemID ?? "default"
             return windowController.library != nil && BezelManager.shared.hasBezelSupport(for: systemID)
+        case .translation:
+            return runner != nil
         }
     }
 }

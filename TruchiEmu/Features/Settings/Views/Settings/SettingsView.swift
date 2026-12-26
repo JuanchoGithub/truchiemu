@@ -35,7 +35,7 @@ struct SettingsView: View {
     enum Page: Hashable, Codable, RawRepresentable, Identifiable {
 
         var id: String { rawValue }
-        case general, saves, library, controllers, analogMouse, dosJoystick, boxArt, holo, gameToolbar, cheats, bezels, retroAchievements, genre, logging, moveList, hotkeys, timeMachine, perSystem, streaming, tvMode, help, about, reset, coreManager, metadataSources
+        case general, saves, library, controllers, analogMouse, dosJoystick, boxArt, holo, gameToolbar, translation, cheats, bezels, retroAchievements, genre, logging, moveList, hotkeys, timeMachine, perSystem, streaming, tvMode, help, about, reset, coreManager, metadataSources
 
         var rawValue: String {
             switch self {
@@ -48,6 +48,7 @@ struct SettingsView: View {
             case .boxArt: return "boxArt"
             case .holo: return "holo"
             case .gameToolbar: return "gameToolbar"
+            case .translation: return "translation"
             case .cheats: return "cheats"
             case .bezels: return "bezels"
             case .retroAchievements: return "retroAchievements"
@@ -78,6 +79,7 @@ struct SettingsView: View {
             case "boxArt": self = .boxArt
             case "holo": self = .holo
             case "gameToolbar": self = .gameToolbar
+            case "translation": self = .translation
             case "cheats": self = .cheats
             case "bezels": self = .bezels
             case "retroAchievements": self = .retroAchievements
@@ -100,7 +102,7 @@ struct SettingsView: View {
 
         var sidebarSection: SidebarSection {
             switch self {
-            case .general, .saves, .boxArt, .holo, .gameToolbar, .bezels, .perSystem, .tvMode, .coreManager, .metadataSources:
+            case .general, .saves, .boxArt, .holo, .gameToolbar, .translation, .bezels, .perSystem, .tvMode, .coreManager, .metadataSources:
                 return .general
             case .library, .controllers, .analogMouse, .dosJoystick, .hotkeys:
                 return .library
@@ -122,6 +124,7 @@ struct SettingsView: View {
             case .boxArt: return "photo.stack.fill"
             case .holo: return "sparkles"
             case .gameToolbar: return "menubar.rectangle"
+            case .translation: return "text.bubble"
             case .cheats: return "wand.and.stars"
             case .bezels: return "rectangle.on.rectangle"
             case .retroAchievements: return "trophy.fill"
@@ -152,6 +155,7 @@ struct SettingsView: View {
             case .boxArt: return LocalizationManager.shared.localized("settings.boxArt")
             case .holo: return LocalizationManager.shared.localized("settings.holo")
             case .gameToolbar: return LocalizationManager.shared.localized("settings.gameToolbar")
+            case .translation: return LocalizationManager.shared.localized("settings.translation")
             case .cheats: return LocalizationManager.shared.localized("settings.cheats")
             case .bezels: return LocalizationManager.shared.localized("settings.bezels")
             case .retroAchievements: return LocalizationManager.shared.localized("settings.retroAchievements")
@@ -191,6 +195,8 @@ struct SettingsView: View {
                 return "holo holographic foil sparkles effect mask masks vision layer character sky background freeze reveal folder"
             case .gameToolbar:
                 return "toolbar overlay game controls buttons items show hide pause save load record rewind screenshot slot fullscreen training guide shader bezel auto hide pin"
+            case .translation:
+                return "translation japanese OCR vision text overlay language translate"
             case .cheats:
                 return "cheats codes cheat code action replay"
             case .bezels:
@@ -239,7 +245,7 @@ struct SettingsView: View {
     }
 
     static let allPages: [Page] = [
-        .general, .saves, .boxArt, .holo, .gameToolbar, .bezels, .perSystem, .tvMode,
+        .general, .saves, .boxArt, .holo, .gameToolbar, .translation, .bezels, .perSystem, .tvMode,
         .library, .controllers, .analogMouse, .dosJoystick, .hotkeys,
         .cheats, .retroAchievements, .moveList, .streaming, .genre, .timeMachine,
         .metadataSources, .logging, .reset, .help, .about, .coreManager
@@ -988,6 +994,7 @@ struct SettingsView: View {
             case .metadataSources: MetadataSourcesSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
             case .holo: HoloSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
             case .gameToolbar: ToolbarSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
+            case .translation: TranslationSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
             case .cheats:      CheatSettingsView(systemID: effectiveSystemID, searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
             case .bezels:     BezelSettingsView(systemID: effectiveSystemID, searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID)
             case .retroAchievements: RetroAchievementsSettingsView(searchText: $searchText, focusedSectionID: $focusedSectionID, scopedSectionID: $scopedSectionID, system: system)
