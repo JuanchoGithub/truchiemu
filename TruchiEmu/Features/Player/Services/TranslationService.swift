@@ -28,14 +28,17 @@ final class TranslationService: ObservableObject {
         didSet { AppSettings.setString(Self.sourceLanguageKey, value: sourceLanguage) }
     }
 
-    /// Target language code (ISO 639-1). Defaults to `"en"`.
+    /// Target language code (ISO 639-1). Defaults to the app's current UI language.
     @Published var targetLanguage: String {
         didSet { AppSettings.setString(Self.targetLanguageKey, value: targetLanguage) }
     }
 
     private init() {
         self.sourceLanguage = AppSettings.getString(Self.sourceLanguageKey) ?? "auto"
-        self.targetLanguage = AppSettings.getString(Self.targetLanguageKey) ?? "en"
+        // Default target language to the app's current UI language
+        self.targetLanguage = AppSettings.getString(Self.targetLanguageKey)
+            ?? LocalizationManager.shared.currentLanguage
+            ?? "en"
     }
 }
 

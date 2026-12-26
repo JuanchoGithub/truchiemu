@@ -291,8 +291,8 @@ final class TranslationOverlayRenderer: ObservableObject {
             // Choose font size iteratively: start large, reduce until the
             // wrapped text fits within the box height. Menlo is monospace, so
             // character advance ≈ 0.602 × pointSize and line height ≈ 1.2 ×
-            // pointSize. English is typically 2-3× longer than Japanese, so we
-            // size for width first, then check height.
+            // pointSize. Translated text is typically longer than source text,
+            // so we size for width first, then check height.
             let textLength = region.translatedText.count
             let boxW = clampedRect.width
             let boxH = clampedRect.height

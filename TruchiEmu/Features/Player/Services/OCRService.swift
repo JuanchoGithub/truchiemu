@@ -32,7 +32,7 @@ final class OCRService: ObservableObject {
     ///
     /// Bounding boxes are expressed in pixel coordinates with origin top-left.
     /// When `sourceLanguage` is `"auto"`, Vision auto-detects the language;
-    /// otherwise OCR is tuned to that language (e.g. `"ja-JP"`).
+    /// otherwise OCR is tuned to that language (e.g. `"en-US"`).
     func recognizeText(from data: Data, width: Int, height: Int, pixelFormat: MTLPixelFormat, sourceLanguage: String = "auto") async -> [TranslationTextRegion] {
         guard width > 0, height > 0, !data.isEmpty else {
             #if LOG_DEBUG
@@ -53,7 +53,7 @@ final class OCRService: ObservableObject {
             request.recognitionLevel = .accurate
             // When sourceLanguage is "auto", leave recognitionLanguages unset
             // so Vision detects the language automatically. Otherwise tune to
-            // the requested language (e.g. "ja-JP", "en-US").
+            // the requested language (e.g. "en-US", "ja-JP").
             if sourceLanguage != "auto" {
                 request.recognitionLanguages = ["\(sourceLanguage)-\(sourceLanguage.uppercased())"]
             }

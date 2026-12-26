@@ -2,11 +2,11 @@ import Foundation
 import CoreGraphics
 
 /// A single region of text detected on a game frame, with its recognized
-/// Japanese source text and the screen-space bounding box (in texture pixels,
+/// source text and the screen-space bounding box (in texture pixels,
 /// origin top-left).
 struct TranslationTextRegion: Identifiable, Sendable {
     let id: Int
-    /// Recognized Japanese source text.
+    /// Recognized source text.
     let sourceText: String
     /// Translated text (populated after translation).
     var translatedText: String
