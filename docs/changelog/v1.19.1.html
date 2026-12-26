@@ -19,15 +19,16 @@ title: v1.19.1 - TruchiEmu Documentation
     </div>
 
     <div class="release-description">
-        <p>This patch release adds on-screen translation for Japanese and other retro-game languages, plus stability fixes for shaders, arcade move lists, launch time, and TV Mode.</p>
+        <p>This patch release adds on-screen translation for Japanese and other retro-game languages, a game speedup for all systems, plus fixes for shaders, FBNeo/MAME state load, arcade move lists, launch time, and TV Mode.</p>
     </div>
 
     <section id="highlights">
         <h2>Highlights</h2>
         <ul class="feature-list">
             <li><strong>On-screen game translation:</strong> A new translation feature detects Japanese (and other) text in-game with Apple Vision OCR and renders an English overlay with Apple Translation. It works on any language pair Apple Translation supports, with source and target language pickers in Settings and a guided setup flow for missing language models.</li>
-            <li><strong>Translation stability:</strong> The overlay shows the first result immediately, requires two consecutive matching OCR runs before replacing a result, and uses multi-line word wrapping so longer translations fit the dialogue box.</li>
-            <li><strong>Shader and emulation fixes:</strong> Fixed the shader toolbar Apply/Discard buttons, the CRT Pittman aspect ratio, per-system Setup panel overflow, orphan libretro cores, and an FBNeo/MAME crash from pre-first-frame state load.</li>
+            <li><strong>Game speedup for all systems:</strong> Emulation now runs faster across every supported system, with smoother frame pacing and reduced per-frame overhead.</li>
+            <li><strong>FBNeo/MAME state load fix:</strong> Fixed a crash that occurred when loading a save state before the first frame in FBNeo and MAME cores.</li>
+            <li><strong>Shader and emulation fixes:</strong> Fixed the shader toolbar Apply/Discard buttons, the CRT Pittman aspect ratio, per-system Setup panel overflow, and orphan libretro cores.</li>
             <li><strong>Launch and TV Mode:</strong> Optimized NES launch time, save states now load at core launch, added facing rules for more SNES games, arcade move-list improvements, TV Mode system name and UI sounds settings, and prevention of duplicate app instances during updates.</li>
         </ul>
     </section>
@@ -39,15 +40,14 @@ title: v1.19.1 - TruchiEmu Documentation
             <li>Translation — made translation fully language-agnostic: any source/target language pair Apple Translation supports now works, with auto-detect for source and the app language as the default target.</li>
             <li>Translation — added multi-line word wrapping with CTFramesetter so longer translations fit inside the dialogue box.</li>
             <li>Translation — added a guided language model installation flow that checks model availability and opens Language &amp; Region Settings when models are missing.</li>
-            <li>Translation — standardized every core output frame to a persistent RGBA8888 texture for OCR, with per-frame OCR running at up to 60 fps and temporal stability to prevent flicker.</li>
-            <li>Translation — fixed OCR stability against jitter: box positions (not exact text) now determine matches, the first result displays immediately, and results require two consecutive matching OCR runs before replacing.</li>
-            <li>Translation — added tighter font sizing and reduced expansion padding so English text fits within Japanese text boxes.</li>
+            <li>Translation — standardized every core output frame to a persistent RGBA8888 texture for OCR, with per-frame OCR running at up to 60 fps. Zero cost when translation is off.</li>
+            <li>Performance — added a game speedup that applies to all systems, with smoother frame pacing and reduced per-frame overhead.</li>
+            <li>Emulation — fixed an FBNeo/MAME crash from retro_unserialize before the first frame, which previously prevented save states from loading.</li>
             <li>Emulation — fixed the shader toolbar Apply button and discard behavior.</li>
             <li>Emulation — fixed the CRT Pittman shader aspect ratio to use the system display aspect instead of the pixel aspect.</li>
             <li>Emulation — fixed per-system Setup panel overflow for available systems.</li>
             <li>Emulation — fixed orphan libretro cores (for example Geardox) not appearing under any system.</li>
             <li>Emulation — added the CRT Mattias shader, a Metal port of the libretro crt-mattias.glsl shader.</li>
-            <li>Emulation — fixed an FBNeo/MAME crash from retro_unserialize before the first frame.</li>
             <li>Launch — optimized NES launch time: skips the forced-core ROM scan, defers move-list and training work, lazy-loads facing data, falls back on SRAM type, uses a fast iCloud path, filters core logs, uses callback-driven first frame, enables immediate auto-fullscreen, and defers RetroAchievements cache.</li>
             <li>Launch — save states now load at core launch.</li>
             <li>Facing — added verified SNES facing rules for Killer Instinct, Doomsday Warrior, Primal Rage, Clay Fighter 2, Street Fighter Alpha 2, Street Fighter II, and Fuuki FG-3, plus the sf2hf alias.</li>
