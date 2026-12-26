@@ -291,6 +291,16 @@ struct AboutView: View {
                             licenseURL: "https://github.com/OutThisLife/crt-shader/blob/main/LICENSE",
                             description: "Multi-pass CRT reconstruction for WebGL, using horizontal beam spread, vertical beam and phosphor mask, and optics passes. Ported to Metal as the CRT Shader presets in TruchiEmu."
                         )
+
+                        Divider()
+
+                        DependencyGroup(
+                            name: "CRT Emulation by Mattias (Shadertoy lsB3DV)",
+                            url: "https://www.shadertoy.com/view/lsB3DV",
+                            license: "Not specified",
+                            licenseURL: nil,
+                            description: "CRT emulation with curved screen geometry, crawling scanlines, per-channel chroma blur, vignette, and film grain. Source: libretro/glsl-shaders crt-mattias.glsl. Ported to Metal as the CRT Mattias shader in TruchiEmu."
+                        )
                     }
                     
                     // --- Box Art ---

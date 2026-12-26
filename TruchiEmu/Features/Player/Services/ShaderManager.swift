@@ -488,6 +488,7 @@ class ShaderManager: ObservableObject {
         case "GlyphText": result = "fragmentGlyphText"
         case "LCDGrid": result = "fragmentLCDGrid"
         case "LiteCRT": result = "fragmentLiteCRT"
+        case "MattiasCRT": result = "fragmentMattiasCRT"
         case "ScaleSmooth": result = "fragmentScaleSmooth"
         case "Passthrough": result = "fragmentPassthrough"
         case "8bGameBoyColor": result = "fragment8BitGBC"

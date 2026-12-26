@@ -1591,6 +1591,21 @@ outputHeight: Float(viewport.height)
                             colorBoost: colorB
                         )
                         enc.setFragmentBytes(&u, length: MemoryLayout<LiteCRTUniforms>.stride, index: 0)
+                    case "fragmentMattiasCRT":
+                        var u = MattiasCRTUniforms(
+                            curvature: getUniform("curvature", fallback: 0.5),
+                            scanSpeed: getUniform("scanSpeed", fallback: 1.0),
+                            time: time,
+                            texSizeX: fw,
+                            texSizeY: fh,
+                            outputW: Float(viewport.width),
+                            outputH: Float(viewport.height),
+                            sourceW: fw,
+                            sourceH: fh,
+                            sourceAspect: fw / fh
+                        )
+                        enc.setFragmentBytes(&u, length: MemoryLayout<MattiasCRTUniforms>.stride, index: 0)
+                        enc.setFragmentTexture(frameTex, index: 0)
                     case "fragmentScaleSmooth":
                         let colorB = getUniform("colorBoost", fallback: 1.0)
                         var u = ScaleSmoothUniforms(

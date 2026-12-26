@@ -228,6 +228,21 @@ struct LiteCRTUniforms {
     var colorBoost: Float
 }
 
+// Mattias CRT uniforms - matches MattiasCRTUniforms in MattiasCRT.metal.
+// Field order must match the Metal struct exactly (all Float, sequential layout).
+struct MattiasCRTUniforms {
+    var curvature: Float
+    var scanSpeed: Float
+    var time: Float
+    var texSizeX: Float
+    var texSizeY: Float
+    var outputW: Float
+    var outputH: Float
+    var sourceW: Float
+    var sourceH: Float
+    var sourceAspect: Float
+}
+
 // Game Boy Color GBC uniforms - matches GBCUniforms in 8bGameBoyColor.metal
 struct GBCUniforms {
     var dotOpacity: Float

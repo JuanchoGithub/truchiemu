@@ -871,7 +871,28 @@ description: "Game Boy Color with temporal feedback, ghosting, and iridescent LC
             description: "Lightweight CRT effect with simple scanlines and phosphors.",
             recommendedSystems: ["nes", "snes", "genesis"]
         ),
-        
+
+        // CRT Mattias (Shadertoy lsB3DV port)
+        ShaderPreset(
+            id: "builtin-crt-mattias",
+            name: "CRT Mattias",
+            shaderType: .crt,
+            passes: [
+                ShaderPass(
+                    shaderFile: "MattiasCRT",
+                    filter: .linear,
+                    scaleX: 1.0, scaleY: 1.0,
+                    scaleTypeX: .viewport, scaleTypeY: .viewport
+                )
+            ],
+            globalUniforms: [
+                ShaderUniform(name: "curvature", defaultValue: 0.5, minValue: 0.0, maxValue: 1.0, step: 0.05, displayName: "Curvature"),
+                ShaderUniform(name: "scanSpeed", defaultValue: 1.0, minValue: 0.0, maxValue: 10.0, step: 0.5, displayName: "Scanline Crawl Speed"),
+            ],
+            description: "CRT emulation by Mattias (Shadertoy lsB3DV). Curved screen geometry, crawling scanlines, per-channel chroma blur, vignette, and film grain.",
+            recommendedSystems: ["nes", "snes", "genesis", "psx", "arcade"]
+        ),
+
         // CRT Multipass (High Quality)
         ShaderPreset(
             id: "builtin-crt-multipass",
