@@ -1,0 +1,69 @@
+---
+layout: default
+title: v1.19.1 - Documentação do TruchiEmu
+
+---
+
+<div class="feature-docs">
+    <nav class="breadcrumbs">
+        <a href="{{ '/pt/changelog.html' | relative_url }}">Registro de mudanças</a>
+        <span class="separator">/</span>
+        <span class="current">v1.19.1</span>
+    </nav>
+
+    <div class="release-header">
+        <h1>v1.19.1</h1>
+        <div class="release-meta">
+            <span class="release-date">26 de dezembro de 2026</span>
+        </div>
+    </div>
+
+    <div class="release-description">
+        <p>Esta versão de correção adiciona tradução na tela para jogos em japonês e outros idiomas de consoles retrô, além de correções de estabilidade para shaders, listas de movimentos de arcade, tempo de inicialização e o Modo TV.</p>
+    </div>
+
+    <section id="highlights">
+        <h2>Destaques</h2>
+        <ul class="feature-list">
+            <li><strong>Tradução na tela de jogos:</strong> Um novo recurso de tradução detecta texto em japonês (e outros idiomas) dentro do jogo com OCR da Apple Vision e exibe uma sobreposição em inglês com o serviço de tradução da Apple. Funciona com qualquer par de idiomas suportado pelo serviço de tradução da Apple, com seletores de idioma de origem e destino em Configurações e um fluxo de configuração guiado para modelos de idioma ausentes.</li>
+            <li><strong>Estabilidade da tradução:</strong> A sobreposição mostra o primeiro resultado imediatamente, requer duas execuções consecutivas de OCR correspondentes antes de substituir um resultado e usa quebra de linha em várias linhas para que traduções mais longas caibam na caixa de diálogo.</li>
+            <li><strong>Correções de shaders e emulação:</strong> Corrigidos os botões Aplicar/Descartar da barra de ferramentas de shaders, a proporção de aspecto do shader CRT Pittman, o transbordamento do painel de Configuração por sistema, núcleos libretro órfãos e uma falha do FBNeo/MAME por carregamento de estado antes do primeiro frame.</li>
+            <li><strong>Inicialização e Modo TV:</strong> Otimizado o tempo de inicialização do NES, os estados salvos agora carregam na inicialização do núcleo, adicionadas regras de orientação (facing) para mais jogos de SNES, melhorias nas listas de movimentos de arcade, configurações de nome do sistema e sons da interface no Modo TV, e prevenção de instâncias duplicadas do app durante atualizações.</li>
+        </ul>
+    </section>
+
+    <section id="details">
+        <h2>Mudanças detalhadas</h2>
+        <ul>
+            <li>Tradução — adicionou um alternador de tradução de jogos japoneses que detecta texto dentro do jogo com OCR da Apple Vision e exibe uma sobreposição de tradução em inglês com o serviço de tradução da Apple.</li>
+            <li>Tradução — tornou a tradução totalmente agnóstica a idiomas: qualquer par de idiomas de origem/destino suportado pelo serviço de tradução da Apple agora funciona, com detecção automática da origem e o idioma do app como destino padrão.</li>
+            <li>Tradução — adicionou quebra de linha em várias linhas com CTFramesetter para que traduções mais longas caibam dentro da caixa de diálogo.</li>
+            <li>Tradução — adicionou um fluxo de instalação guiado de modelos de idioma que verifica a disponibilidade dos modelos e abre Idioma e Região quando faltam modelos.</li>
+            <li>Tradução — padronizou cada frame de saída do núcleo em uma textura RGBA8888 persistente para OCR, com OCR por frame de até 60 fps e estabilidade temporal para evitar piscar.</li>
+            <li>Tradução — corrigiu a estabilidade do OCR contra oscilação: as posições das regiões (não o texto exato) determinam as correspondências, o primeiro resultado é exibido imediatamente e os resultados exigem duas execuções consecutivas de OCR correspondentes antes de serem substituídos.</li>
+            <li>Tradução — adicionou ajuste mais apertado do tamanho da fonte e reduziu o preenchimento de expansão para que o texto em inglês caiba dentro das caixas de texto em japonês.</li>
+            <li>Emulação — corrigido o botão Aplicar e o comportamento de descarte da barra de ferramentas de shaders.</li>
+            <li>Emulação — corrigida a proporção de aspecto do shader CRT Pittman para usar a proporção de aspecto da exibição do sistema em vez da proporção de aspecto do pixel.</li>
+            <li>Emulação — corrigido o transbordamento do painel de Configuração por sistema para sistemas disponíveis.</li>
+            <li>Emulação — corrigidos núcleos libretro órfãos (por exemplo, Geardox) que não apareciam sob nenhum sistema.</li>
+            <li>Emulação — adicionado o shader CRT Mattias, um port para Metal do shader crt-mattias.glsl da libretro.</li>
+            <li>Emulação — corrigida uma falha do FBNeo/MAME por retro_unserialize antes do primeiro frame.</li>
+            <li>Inicialização — otimizado o tempo de inicialização do NES: ignora o escaneamento forçado de ROM do núcleo, adia o trabalho de lista de movimentos e treinamento, carrega dados de orientação de forma preguiçosa, usa fallback de tipo de SRAM, caminho rápido do iCloud, filtra logs do núcleo, usa primeiro frame baseado em callback, ativa tela cheia imediata e adia o cache do RetroAchievements.</li>
+            <li>Inicialização — os estados salvos agora carregam na inicialização do núcleo.</li>
+            <li>Orientação (facing) — adicionadas regras de orientação verificadas do SNES para Killer Instinct, Doomsday Warrior, Primal Rage, Clay Fighter 2, Street Fighter Alpha 2, Street Fighter II e Fuuki FG-3, além do alias sf2hf.</li>
+            <li>Listas de movimentos de arcade — correspondidas listas de movimentos de console de Mortal Kombat e Street Fighter, e adicionada detecção automática de orientação do jogador com mais regras.</li>
+            <li>Modo TV — adicionadas configurações de nome do sistema e sons da interface.</li>
+            <li>Modo TV — adicionada navegação com controle para menus dentro do jogo.</li>
+            <li>Modo TV — corrigido o pivô de holo do herói permanecendo no trilho dos sistemas.</li>
+            <li>Biblioteca — rolamento suave do seletor de gêneros e adicionado filtragem de detalhamento por gênero.</li>
+            <li>App — evitado instâncias duplicadas do app durante atualizações.</li>
+            <li>Localização — adicionadas as novas strings da interface em inglês, espanhol, português e japonês.</li>
+            <li>Versão de marketing incrementada para 1.19.1 e número de build para 49 em project.yml, ambos Info.plists e docs/_config.yml.</li>
+        </ul>
+    </section>
+
+    <nav class="release-nav">
+        <a href="{{ '/pt/changelog/v1.19.0.html' | relative_url }}" class="release-prev">&larr; v1.19.0</a>
+        <a href="{{ '/pt/changelog.html' | relative_url }}" class="release-all">Todas as versões</a>
+    </nav>
+</div>
