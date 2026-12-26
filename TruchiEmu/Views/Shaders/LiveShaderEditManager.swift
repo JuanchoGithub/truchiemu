@@ -86,6 +86,16 @@ class LiveShaderEditManager: ObservableObject {
     }
 
     func presentEditor(on controller: StandaloneGameWindowController, rom: ROM, closeGameOnDiscard: Bool = false) {
+        // Track this as an active live-edit session so that discard/cleanup
+        // actually closes the game and reverts live-applied shader changes.
+        // Called directly from the game toolbar (not via start()), so the
+        // session state must be initialized here.
+        self.isActive = true
+        self.activeGameController = controller
+        self.activeRomID = rom.id
+        self.activeROMSettings = rom.settings
+        self.library = controller.library
+
         let settings = ShaderWindowSettings(
             shaderPresetID: ShaderManager.effectivePresetID(for: rom),
             uniformValues: extractCurrentUniformValues(from: rom.settings),
@@ -93,6 +103,13 @@ class LiveShaderEditManager: ObservableObject {
             contextDescription: rom.displayName,
             contextImageData: boxArtData(for: rom)
         )
+
+        // Snapshot the shader state at editor-open time so discard can revert
+        // live-applied changes back to what was active before the editor opened.
+        // These are value copies; `settings.originalUniformValues` may be
+        // rebased later by the sidebar's Apply flow and must not be used here.
+        var revertPresetID = settings.shaderPresetID
+        var revertUniformValues = settings.uniformValues
 
         controller.showShaderEditor(
             settings: settings,
@@ -107,10 +124,25 @@ class LiveShaderEditManager: ObservableObject {
                 if let library = controller?.library ?? self.library {
                     library.updateROM(updated)
                 }
+                // After Apply, changes are committed. Update the revert snapshot
+                // so a later Discard reverts to the applied state (no visible
+                // change) instead of undoing the user's applied edits.
+                revertPresetID = newPresetID
+                revertUniformValues = newUniformValues
             },
             onDiscard: { [weak self, weak controller] in
+                guard let self else { return }
+                // Revert the live shader to the state when the editor opened,
+                // then dismiss without applying any of the user's edits.
+                self.applyToRunningGame(presetID: revertPresetID, uniformValues: revertUniformValues)
+                var updated = rom
+                updated.settings.shaderPresetID = revertPresetID
+                self.applyUniformValues(revertUniformValues, to: &updated.settings)
+                if let library = controller?.library ?? self.library {
+                    library.updateROM(updated)
+                }
                 if closeGameOnDiscard {
-                    self?.cleanup()
+                    self.cleanup()
                 } else {
                     controller?.dismissShaderEditor()
                 }

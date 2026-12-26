@@ -83,35 +83,6 @@ struct ShaderEditorSidebar: View {
         return !settings.uniformValues.isEmpty
     }
 
-    private var uniformsDifferFromDefaults: Bool {
-        guard !settings.shaderPresetID.isEmpty else { return false }
-        // Built-in preset
-        if let preset = ShaderPreset.preset(id: settings.shaderPresetID) {
-            // Only this preset's own parameters count; the live session also
-            // carries unrelated legacy keys, which must not read as edits.
-            return preset.globalUniforms.contains { uniform in
-                let current = settings.uniformValues[uniform.name] ?? uniform.defaultValue
-                return current != uniform.defaultValue
-            }
-        }
-        // Saved preset – defaults are base preset defaults overridden by saved values
-        if let saved = savedPresets.first(where: { $0.id.uuidString == settings.shaderPresetID }) {
-            if let base = ShaderPreset.preset(id: saved.basePresetID) {
-                var defaults: [String: Float] = [:]
-                for u in base.globalUniforms { defaults[u.name] = u.defaultValue }
-                for (k, v) in saved.uniformValues { defaults[k] = v }
-                return settings.uniformValues != defaults
-            }
-            return !settings.uniformValues.isEmpty
-        }
-        // Slang preset
-        if isSlangPresetSelected {
-            let defaults = slangService.activePreset?.parameterDefaults ?? reflectedSlangParams.reduce(into: [:]) { $0[$1.name] = $1.defaultValue }
-            return settings.uniformValues != defaults
-        }
-        return false
-    }
-
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
@@ -208,7 +179,7 @@ struct ShaderEditorSidebar: View {
 
     private var statusBar: some View {
         let shaderChanged = settings.shaderPresetID != settings.originalPresetID
-        let paramsChanged = uniformsDifferFromDefaults
+        let paramsChanged = settings.uniformValues != settings.originalUniformValues
         let hasChanges = shaderChanged || paramsChanged
         let leftTitle = hasChanges ? loc.localized("shader.cancel") : loc.localized("app.close")
         return HStack(spacing: 8) {
@@ -272,7 +243,7 @@ struct ShaderEditorSidebar: View {
 
     private func performStatusApply() {
         let shaderChanged = settings.shaderPresetID != settings.originalPresetID
-        let paramsChanged = uniformsDifferFromDefaults
+        let paramsChanged = settings.uniformValues != settings.originalUniformValues
         if paramsChanged {
             savePresetName = "\(shaderName) Custom"
             presentSaveDialog()
@@ -840,6 +811,10 @@ struct ShaderEditorSidebar: View {
         for uniform in preset.globalUniforms {
             settings.uniformValues[uniform.name] = uniform.defaultValue
         }
+        // Rebase the uniform baseline so switching to a preset's defaults
+        // reads as "Apply" (preset changed) rather than "Save As"
+        // (parameters changed from session baseline).
+        settings.rebaseUniformBaseline()
         ShaderManager.shared.activatePreset(preset)
     }
 
@@ -850,6 +825,7 @@ struct ShaderEditorSidebar: View {
         }
         settings.shaderPresetID = preset.id.uuidString
         settings.uniformValues = preset.uniformValues
+        settings.rebaseUniformBaseline()
         compileErrorMessage = nil
         if !ShaderManager.shared.activateSavedPreset(preset) {
             compileErrorMessage = String(
@@ -864,6 +840,7 @@ struct ShaderEditorSidebar: View {
                 var merged = live.parameterDefaults
                 for (n, v) in preset.uniformValues { merged[n] = v }
                 settings.uniformValues = merged
+                settings.rebaseUniformBaseline()
             } else {
                 // Clear now; repopulate when the async reflection lands.
                 reflectedSlangParams = []
@@ -879,6 +856,7 @@ struct ShaderEditorSidebar: View {
                         var merged = reflected.defaults
                         for (n, v) in self.settings.uniformValues { merged[n] = v }
                         self.settings.uniformValues = merged
+                        self.settings.rebaseUniformBaseline()
                     }
                 }
             }
@@ -906,9 +884,11 @@ struct ShaderEditorSidebar: View {
             if live?.path.path == preset.path.path, let live {
                 reflectedSlangParams = live.parameters
                 settings.uniformValues = live.parameterDefaults
+                settings.rebaseUniformBaseline()
             } else {
                 reflectedSlangParams = reflected.parameters
                 settings.uniformValues = reflected.defaults
+                settings.rebaseUniformBaseline()
             }
         } onError: { [self] name in
             compileErrorMessage = String(
@@ -992,7 +972,7 @@ struct ShaderEditorSidebar: View {
     // MARK: - Gamepad navigation
 
     private var statusHasChanges: Bool {
-        settings.shaderPresetID != settings.originalPresetID || uniformsDifferFromDefaults
+        settings.hasPendingChanges
     }
 
     private var categoryFilters: [CategoryFilter] {
@@ -1349,6 +1329,10 @@ struct ShaderEditorSidebar: View {
                 var values = settings.uniformValues
                 for (n, v) in live.parameterDefaults where values[n] == nil { values[n] = v }
                 settings.uniformValues = values
+                // Backfill only fills in missing default keys; rebase the
+                // change baseline so `hasPendingChanges` does not report
+                // spurious changes before the user has touched anything.
+                settings.markApplied()
             } else {
                 // Clear now; repopulate when the async reflection lands.
                 reflectedSlangParams = []
@@ -1369,6 +1353,9 @@ struct ShaderEditorSidebar: View {
                             var values = self.settings.uniformValues
                             for (n, v) in reflected.defaults where values[n] == nil { values[n] = v }
                             self.settings.uniformValues = values
+                            // Rebase the baseline so `hasPendingChanges` stays
+                            // false until the user actually changes a value.
+                            self.settings.markApplied()
                         }
                         self.isReflectingParameters = false
                     }

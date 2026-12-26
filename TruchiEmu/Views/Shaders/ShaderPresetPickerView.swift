@@ -23,7 +23,18 @@ shaderPresetID != originalPresetID || uniformValues != originalUniformValues
 /// Marks the current selection as the saved baseline so `hasPendingChanges`
 /// becomes false (used by the live-edit sidebar, where Apply keeps the panel open).
 func markApplied() {
+    objectWillChange.send()
     originalPresetID = shaderPresetID
+    originalUniformValues = uniformValues
+}
+
+/// Rebases only the uniform baseline, keeping the preset baseline intact.
+/// Used when the user selects a new preset: the new preset's defaults become
+/// the reference point for "did the user change parameters?", while the
+/// preset change itself is still tracked (`shaderChanged` stays true so the
+/// button reads "Apply" instead of "Save As").
+func rebaseUniformBaseline() {
+    objectWillChange.send()
     originalUniformValues = uniformValues
 }
 
