@@ -771,6 +771,14 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
         let coreAspect = XPCBridgeAdapter.shared.aspectRatio()
         if coreAspect > 0.0 {
             targetAspect = isRotated ? (1.0 / CGFloat(coreAspect)) : CGFloat(coreAspect)
+        } else if let systemID = systemID, let info = SystemDatabase.system(forID: systemID) {
+            // Use the system's declared display aspect ratio (defaults to 4:3)
+            // rather than the raw frame pixel dimensions: frameW/frameH is the
+            // pixel aspect ratio, not the display aspect (e.g. NES is 256x240
+            // pixels but displays at 4:3). Without this, systems whose pixel
+            // aspect is wider than 4:3 (e.g. Genesis 320x224 = 1.43) render
+            // widescreen instead of their correct display aspect.
+            targetAspect = isRotated ? (1.0 / info.displayAspectRatio) : info.displayAspectRatio
         } else {
             targetAspect = isRotated ? (frameH / frameW) : (frameW / frameH)
         }
@@ -2368,6 +2376,8 @@ outputHeight: Float(viewport.height)
         var targetAspect: CGFloat
         if coreAspect > 0.0 {
             targetAspect = isRotated ? (1.0 / CGFloat(coreAspect)) : CGFloat(coreAspect)
+        } else if let systemID = systemID, let info = SystemDatabase.system(forID: systemID) {
+            targetAspect = isRotated ? (1.0 / info.displayAspectRatio) : info.displayAspectRatio
         } else {
             targetAspect = isRotated ? (frameH / frameW) : (frameW / frameH)
         }
