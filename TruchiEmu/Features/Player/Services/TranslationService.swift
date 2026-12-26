@@ -42,17 +42,25 @@ final class TranslationService: ObservableObject {
     }
 
     /// Target language code (ISO 639-1). Defaults to the app's current UI language.
+    /// Use `"app"` to always follow the app's current UI language.
     @Published var targetLanguage: String {
         didSet { AppSettings.setString(Self.targetLanguageKey, value: targetLanguage) }
+    }
+
+    /// Resolved target language code. If `targetLanguage` is `"app"`, resolves
+    /// to the app's current UI language; otherwise returns `targetLanguage` as-is.
+    var resolvedTargetLanguage: String {
+        if targetLanguage == "app" {
+            return LocalizationManager.shared.currentLanguage
+        }
+        return targetLanguage
     }
 
     private init() {
         self.featureEnabled = AppSettings.getBool(Self.featureEnabledKey, defaultValue: false)
         self.sourceLanguage = AppSettings.getString(Self.sourceLanguageKey) ?? "auto"
-        // Default target language to the app's current UI language
-        self.targetLanguage = AppSettings.getString(Self.targetLanguageKey)
-            ?? LocalizationManager.shared.currentLanguage
-            ?? "en"
+        // Default target language to "app" so it follows the app UI language
+        self.targetLanguage = AppSettings.getString(Self.targetLanguageKey) ?? "app"
     }
 }
 
@@ -61,6 +69,7 @@ final class TranslationService: ObservableObject {
 /// these are the most commonly needed ones.
 let translationLanguages: [(code: String, name: String)] = [
     ("auto", "Auto-detect"),
+    ("app", "App language"),
     ("en", "English"),
     ("es", "Spanish"),
     ("pt", "Portuguese"),

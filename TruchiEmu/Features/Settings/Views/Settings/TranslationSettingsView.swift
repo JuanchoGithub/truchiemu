@@ -98,7 +98,7 @@ struct TranslationSettingsView: View {
                     .fontWeight(.semibold)
                     .foregroundColor(AppColors.textPrimary(colorScheme))
                 Picker(loc.localized("translation.sourceLanguage"), selection: $translation.sourceLanguage) {
-                    ForEach(translationLanguages, id: \.code) { lang in
+                    ForEach(translationLanguages.filter { $0.code != "app" }, id: \.code) { lang in
                         Text(verbatim: lang.name).tag(lang.code)
                     }
                 }
@@ -202,7 +202,7 @@ struct TranslationSettingsView: View {
         availabilityChecked = true
 
         let source = translation.sourceLanguage == "auto" ? "en" : translation.sourceLanguage
-        let target = translation.targetLanguage
+        let target = translation.resolvedTargetLanguage
 
         let status = await TranslationEngine.shared.checkAvailability(from: source, to: target)
         availabilityStatus = status

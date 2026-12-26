@@ -2104,7 +2104,7 @@ outputHeight: Float(viewport.height)
                 }
                 let frameData = Data(frameBytes)
                 let sourceLang = TranslationService.shared.sourceLanguage
-                let targetLang = TranslationService.shared.targetLanguage
+                let targetLang = TranslationService.shared.resolvedTargetLanguage
 
                 LoggerService.info(category: "TranslationOverlay", "OCR: launching task (frame \(frameCounter), \(ocrTex.width)x\(ocrTex.height), \(sourceLang)→\(targetLang))")
 
