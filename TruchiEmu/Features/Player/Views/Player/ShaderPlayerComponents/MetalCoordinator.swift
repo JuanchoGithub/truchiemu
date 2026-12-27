@@ -190,6 +190,11 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
     private var candidateTranslationResult: TranslationFrameResult?
     /// How many consecutive OCR runs have produced the same candidate.
     private var candidateStabilityCount: Int = 0
+    /// The viewport used to draw the current game frame, in drawable pixels
+    /// (top-left origin). The translation overlay maps OCR source coordinates
+    /// through this rect so text lands on the actual game picture instead of
+    /// the full drawable (which includes letterbox bars).
+    private var currentGameViewport: MTLViewport?
 
     init(runner: EmulatorRunner) {
         self.runner = runner
@@ -238,6 +243,7 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
         translationOcrFrameCounter = 0
         translationFrameTexture = nil
         translationBlitPipeline = nil
+        currentGameViewport = nil
     }
 
     /// Ensures the translation blit pipeline exists for converting any core
@@ -1324,6 +1330,7 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
                         systemID: runner.rom?.systemID
                     )
                     let viewport = computeViewport(targetAspect: targetAspect, viewSize: view.drawableSize)
+                    currentGameViewport = viewport
                     enc.setViewport(viewport)
 
                     let fw = Float(frameTex.width)
@@ -2040,10 +2047,14 @@ outputHeight: Float(viewport.height)
             // Render from stableTranslationResult (not pendingTranslationResult)
             // to prevent flicker when OCR detects slightly different boxes.
             let regions = stableTranslationResult?.regions ?? []
-            let sourceSize = stableTranslationResult?.frameSize
-                ?? CGSize(width: drawable.texture.width, height: drawable.texture.height)
-            let destSize = stableTranslationResult?.drawableSize
-                ?? CGSize(width: drawable.texture.width, height: drawable.texture.height)
+            let drawableSize = CGSize(width: drawable.texture.width, height: drawable.texture.height)
+            let sourceSize = stableTranslationResult?.frameSize ?? drawableSize
+            let gameRect: CGRect
+            if let vp = currentGameViewport {
+                gameRect = CGRect(x: vp.originX, y: vp.originY, width: vp.width, height: vp.height)
+            } else {
+                gameRect = CGRect(origin: .zero, size: drawableSize)
+            }
             _ = TranslationOverlayRenderer.shared.renderOverlay(
                 into: drawable.texture,
                 sourceTexture: drawable.texture,
@@ -2052,7 +2063,7 @@ outputHeight: Float(viewport.height)
                 device: device,
                 translationEnabled: true,
                 sourceSize: sourceSize,
-                destSize: destSize
+                gameRect: gameRect
             )
             if let result = stableTranslationResult {
                 LoggerService.info(category: "TranslationOverlay", "draw: rendering \(result.regions.count) stable region(s)")
@@ -2107,8 +2118,6 @@ outputHeight: Float(viewport.height)
                 let targetLang = TranslationService.shared.resolvedTargetLanguage
                 let ocrWidth = ocrTex.width
                 let ocrHeight = ocrTex.height
-                let drawableW = drawable.texture.width
-                let drawableH = drawable.texture.height
 
                 LoggerService.info(category: "TranslationOverlay", "OCR: launching task (frame \(frameCounter), \(ocrWidth)x\(ocrHeight), \(sourceLang)→\(targetLang))")
 
@@ -2124,8 +2133,7 @@ outputHeight: Float(viewport.height)
                     let translated = await TranslationEngine.shared.translateBatch(regions, from: sourceLang, to: targetLang)
                     let result = TranslationFrameResult(
                         regions: translated,
-                        frameSize: CGSize(width: ocrWidth, height: ocrHeight),
-                        drawableSize: CGSize(width: drawableW, height: drawableH)
+                        frameSize: CGSize(width: ocrWidth, height: ocrHeight)
                     )
                     await MainActor.run {
                         // First result — accept immediately as both stable and candidate.

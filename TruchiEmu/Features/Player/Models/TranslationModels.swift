@@ -22,6 +22,4 @@ struct TranslationFrameResult: Sendable {
     let regions: [TranslationTextRegion]
     /// Source frame dimensions (what OCR ran on, e.g. 256×224 for NES).
     let frameSize: CGSize
-    /// Destination/drawable dimensions (what the overlay renders on, e.g. window size).
-    let drawableSize: CGSize
 }

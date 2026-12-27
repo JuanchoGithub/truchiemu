@@ -118,44 +118,51 @@ final class OCRService: ObservableObject {
 
     /// Merge text boxes that belong to the same dialogue line.
     ///
-    /// Two boxes are merged when they overlap vertically (within a tolerance)
-    /// and are horizontally close (within `maxGap`). This prevents Vision from
-    /// returning one box per character or per word on the same line.
+    /// Two boxes are merged only when they are fragments on the same line:
+    /// their heights are similar, they overlap substantially in Y, and they
+    /// are separated by a small gap (less than half a text height). Separate
+    /// menu columns with wider gaps stay as independent regions so their
+    /// translated text does not run across multiple columns.
     private nonisolated static func mergeBoxes(_ boxes: [TranslationTextRegion]) -> [TranslationTextRegion] {
         guard boxes.count > 1 else { return boxes }
 
-        // Sort by Y then X for top-to-bottom, left-to-right processing.
+        // Sort top-to-bottom, left-to-right within a row.
         let sorted = boxes.sorted { b0, b1 in
-            if abs(b0.boundingBox.origin.y - b1.boundingBox.origin.y) < 5 {
-                return b0.boundingBox.origin.x < b1.boundingBox.origin.x
+            let rowTolerance = max(2.0, min(b0.boundingBox.height, b1.boundingBox.height) * 0.35)
+            if abs(b0.boundingBox.midY - b1.boundingBox.midY) <= rowTolerance {
+                return b0.boundingBox.minX < b1.boundingBox.minX
             }
-            return b0.boundingBox.origin.y < b1.boundingBox.origin.y
+            return b0.boundingBox.minY < b1.boundingBox.minY
         }
 
         var merged: [TranslationTextRegion] = []
         var current = sorted[0]
 
         for next in sorted.dropFirst() {
-            let currentBox = current.boundingBox
-            let nextBox = next.boundingBox
+            let a = current.boundingBox
+            let b = next.boundingBox
+            let minH = min(a.height, b.height)
+            let maxH = max(a.height, b.height)
 
-            // Vertical overlap tolerance: boxes on the same line overlap in Y.
-            let verticalOverlap = min(currentBox.maxY, nextBox.maxY) - max(currentBox.minY, nextBox.minY)
-            let verticalTolerance: CGFloat = currentBox.height * 0.5
+            // Real vertical overlap: boxes on the same line overlap strongly.
+            let verticalOverlap = min(a.maxY, b.maxY) - max(a.minY, b.minY)
+            // Require similar heights so a tall box does not swallow small ones.
+            let similarHeight = minH > 0 && maxH <= minH * 1.35
+            // Small horizontal gap: word/character fragments on one line.
+            // Negative gap means the boxes already overlap slightly.
+            let horizontalGap = b.minX - a.maxX
+            let closeOnLine = minH > 0 && horizontalGap >= -minH * 0.5 && horizontalGap <= minH * 0.5
 
-            // Horizontal gap tolerance: boxes on the same line are close in X.
-            let horizontalGap = nextBox.origin.x - currentBox.maxX
-            let maxGap: CGFloat = currentBox.height * 1.5
-
-            if verticalOverlap > -verticalTolerance && horizontalGap <= maxGap {
-                // Merge: union of both boxes, keep higher confidence text.
-                let union = currentBox.union(nextBox)
+            if similarHeight && verticalOverlap >= minH * 0.5 && closeOnLine {
+                let left = a.minX <= b.minX ? current : next
+                let right = a.minX <= b.minX ? next : current
+                let union = a.union(b)
                 current = TranslationTextRegion(
-                    id: current.id,
-                    sourceText: current.sourceText + " " + next.sourceText,
+                    id: left.id,
+                    sourceText: left.sourceText + " " + right.sourceText,
                     translatedText: "",
                     boundingBox: union,
-                    confidence: max(current.confidence, next.confidence)
+                    confidence: max(left.confidence, right.confidence)
                 )
             } else {
                 merged.append(current)

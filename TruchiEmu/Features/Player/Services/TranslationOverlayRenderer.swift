@@ -140,11 +140,14 @@ final class TranslationOverlayRenderer: ObservableObject {
                     srcPix.x >= r.min.x && srcPix.x < r.max.x &&
                     srcPix.y >= r.min.y && srcPix.y < r.max.y;
                 if (!inside) { continue; }
+                insideAnyRegion = true;
 
                 // Erasure: fill the region with a background color sampled
                 // from pixels just outside the bounding box (top-left outside
                 // corner), clamped to the texture so edges never OOB-read.
-                const float2 offset = float2(2.0, 2.0);
+                // data.y/data.z hold the sample offset in drawable pixels
+                // (two source pixels, scaled to the drawable).
+                const float2 offset = float2(max(r.data.y, 1.0), max(r.data.z, 1.0));
                 const float2 samplePt = clamp(r.min - offset,
                                               float2(0.0, 0.0),
                                               float2(float(sw) - 1.0, float(sh) - 1.0));
@@ -222,26 +225,28 @@ final class TranslationOverlayRenderer: ObservableObject {
     }
 
     /// Renders all translated text regions to a single mask texture (white text,
-    /// transparent background) at destSize. Uses CoreGraphics so fonts, kerning,
+    /// transparent background) at `size`. Uses CoreGraphics so fonts, kerning,
     /// and wrapping are handled by the OS.
     ///
     /// - Parameters:
     ///   - regions: All detected regions (only those with non-empty translatedText are drawn).
-    ///   - scaleX / scaleY: Scale from OCR source-space to dest-space.
+    ///   - sourceSize: Dimensions of the OCR source frame.
+    ///   - gameRect: Rect in destination pixels where the source frame is presented.
     ///   - size: Destination texture size.
     ///   - device: Metal device (used to create the texture from the CGImage).
     /// - Returns: An MTLTexture where text pixels are white with alpha, everything
     ///            else is fully transparent. Returns nil if rendering fails.
     private func renderTextMask(
         regions: [TranslationTextRegion],
-        scaleX: Double,
-        scaleY: Double,
+        sourceSize: CGSize,
+        gameRect: CGRect,
         size: CGSize,
         device: MTLDevice
     ) -> MTLTexture? {
         let width = Int(size.width)
         let height = Int(size.height)
-        guard width > 0, height > 0 else { return nil }
+        guard width > 0, height > 0,
+              sourceSize.width > 0, sourceSize.height > 0 else { return nil }
 
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         let bytesPerRow = width * 4
@@ -262,54 +267,63 @@ final class TranslationOverlayRenderer: ObservableObject {
         context.translateBy(x: 0, y: size.height)
         context.scaleBy(x: 1, y: -1)
 
-        // Expansion factor: small padding around OCR boxes to cover the text
-        // glyphs without extending into neighboring dialogue boxes.
-        let expansionX: CGFloat = 0.02
-        let expansionY: CGFloat = 0.05
-        let minPad: CGFloat = 2.0
+        let scaleX = gameRect.width / sourceSize.width
+        let scaleY = gameRect.height / sourceSize.height
 
         for region in regions {
             guard !region.translatedText.isEmpty else { continue }
 
             let bb = region.boundingBox
-            let w = bb.size.width * CGFloat(scaleX)
-            let h = bb.size.height * CGFloat(scaleY)
-            let padX = max(minPad, w * expansionX)
-            let padY = max(minPad, h * expansionY)
-
+            // Padding in source pixels, scaled to destination pixels.
+            let padSrcX = max(1.5, bb.size.width * 0.02)
+            let padSrcY = max(1.5, bb.size.height * 0.10)
             let textRect = CGRect(
-                x: bb.origin.x * CGFloat(scaleX) - padX,
-                y: bb.origin.y * CGFloat(scaleY) - padY,
-                width: w + padX * 2,
-                height: h + padY * 2
+                x: gameRect.minX + (bb.minX - padSrcX) * scaleX,
+                y: gameRect.minY + (bb.minY - padSrcY) * scaleY,
+                width: (bb.width + padSrcX * 2) * scaleX,
+                height: (bb.height + padSrcY * 2) * scaleY
             )
 
-            // Clamp to texture bounds.
-            let clampedRect = textRect.intersection(CGRect(origin: .zero, size: size))
+            // Clamp to the game picture.
+            let clampedRect = textRect.intersection(gameRect)
             guard clampedRect.width > 0, clampedRect.height > 0 else { continue }
 
-            // Choose font size iteratively: start large, reduce until the
-            // wrapped text fits within the box height. Menlo is monospace, so
-            // character advance ≈ 0.602 × pointSize and line height ≈ 1.2 ×
-            // pointSize. Translated text is typically longer than source text,
-            // so we size for width first, then check height.
-            let textLength = region.translatedText.count
-            let boxW = clampedRect.width
-            let boxH = clampedRect.height
-            var fontSize: CGFloat = min(boxH * 0.8, 48.0)
-            var finalFontSize: CGFloat = 8.0
-            while fontSize >= 8.0 {
-                let charW = 0.602 * fontSize
-                let charsPerLine = max(1, Int(boxW / charW))
-                let linesNeeded = ceil(CGFloat(textLength) / CGFloat(charsPerLine))
-                let totalHeight = linesNeeded * 1.2 * fontSize
-                if totalHeight <= boxH {
-                    finalFontSize = fontSize
-                    break
+            // Choose the largest font size whose wrapped text fits completely
+            // inside the box, so long translations never extend past the
+            // original text area. Verified with a real CoreText frame (the
+            // visible range must cover the whole string), not a width estimate.
+            let maxFontSize = min(clampedRect.height * 0.9, 48.0)
+            let minFontSize: CGFloat = 5.0
+            var fontSize = maxFontSize
+            var fittedSize: CGSize?
+            var finalFontSize: CGFloat?
+            while fontSize >= minFontSize {
+                let candidateFont = CTFontCreateWithName("Menlo" as CFString, fontSize, nil)
+                let probe = NSAttributedString(string: region.translatedText, attributes: [.font: candidateFont])
+                let probeFramesetter = CTFramesetterCreateWithAttributedString(probe)
+                var fitRange = CFRange()
+                let suggested = CTFramesetterSuggestFrameSizeWithConstraints(
+                    probeFramesetter,
+                    CFRangeMake(0, 0),
+                    nil,
+                    CGSize(width: clampedRect.width, height: .greatestFiniteMagnitude),
+                    &fitRange
+                )
+                if suggested.width <= clampedRect.width + 0.5,
+                   suggested.height <= clampedRect.height + 0.5 {
+                    let path = CGPath(rect: CGRect(origin: .zero, size: clampedRect.size), transform: nil)
+                    let probeFrame = CTFramesetterCreateFrame(probeFramesetter, CFRangeMake(0, 0), path, nil)
+                    if CTFrameGetVisibleStringRange(probeFrame).length >= probe.length {
+                        fittedSize = suggested
+                        finalFontSize = fontSize
+                        break
+                    }
                 }
                 fontSize -= 1.0
             }
-            let font = CTFontCreateWithName("Menlo" as CFString, finalFontSize, nil)
+
+            let drawFontSize = finalFontSize ?? minFontSize
+            let font = CTFontCreateWithName("Menlo" as CFString, drawFontSize, nil)
 
             let shadow = NSShadow()
             shadow.shadowOffset = CGSize(width: 2, height: 2)
@@ -325,24 +339,27 @@ final class TranslationOverlayRenderer: ObservableObject {
                 ]
             )
 
-            // Draw text with automatic word wrapping inside the expanded box.
-            // CTFramesetter breaks the text into multiple lines to fit the
-            // clamped rect width, so longer English translations wrap instead
-            // of overflowing.
+            // Vertically center the text block inside the box.
+            let textHeight = min(fittedSize?.height ?? clampedRect.height, clampedRect.height)
+            let frameRect = CGRect(
+                x: clampedRect.minX,
+                y: clampedRect.minY + (clampedRect.height - textHeight) / 2,
+                width: clampedRect.width,
+                height: textHeight
+            )
             let framesetter = CTFramesetterCreateWithAttributedString(attrString)
-            let path = CGPath(rect: clampedRect, transform: nil)
+            let path = CGPath(rect: frameRect, transform: nil)
             let frame = CTFramesetterCreateFrame(framesetter, CFRangeMake(0, 0), path, nil)
 
-            // Draw the frame upright and left-to-right inside the expanded box.
-            // The context has a global Y-flip (Metal top-left origin), so flip
-            // Y here to cancel it so CoreText draws glyphs upright in Metal
-            // screen space.
+            // Draw the frame upright and left-to-right inside the box. The
+            // context has a global Y-flip (Metal top-left origin), so flip Y
+            // around the frame center to cancel it. Clip to the box so glyph
+            // overhang never leaks onto neighboring UI.
             context.saveGState()
-            context.translateBy(x: clampedRect.origin.x + clampedRect.width / 2,
-                                y: clampedRect.origin.y + clampedRect.height / 2)
+            context.clip(to: clampedRect)
+            context.translateBy(x: frameRect.midX, y: frameRect.midY)
             context.scaleBy(x: 1, y: -1)
-            context.translateBy(x: -(clampedRect.origin.x + clampedRect.width / 2),
-                                y: -(clampedRect.origin.y + clampedRect.height / 2))
+            context.translateBy(x: -frameRect.midX, y: -frameRect.midY)
             CTFrameDraw(frame, context)
             context.restoreGState()
         }
@@ -388,8 +405,11 @@ final class TranslationOverlayRenderer: ObservableObject {
     ///     the feature is active even before OCR detects text.
     ///   - sourceSize: The size of the source frame that OCR ran on
     ///     (e.g. 256×224 for NES).
-    ///   - destSize: The size of the destination drawable (e.g. window size).
-    ///     Region bounding boxes are scaled from sourceSize to destSize.
+    ///   - gameRect: Rect in destination pixels where the source frame is
+    ///     presented (the viewport used to draw the game). Region bounding
+    ///     boxes are mapped from sourceSize through this rect so they land on
+    ///     the actual game picture, not the full drawable (which may include
+    ///     letterbox bars).
     /// - Returns: The composited texture (`drawableTexture`).
     func renderOverlay(
         into drawableTexture: MTLTexture,
@@ -399,7 +419,7 @@ final class TranslationOverlayRenderer: ObservableObject {
         device: MTLDevice,
         translationEnabled: Bool = false,
         sourceSize: CGSize,
-        destSize: CGSize
+        gameRect: CGRect
     ) -> MTLTexture {
         // (Re)build the pipeline if it is missing or the drawable's pixel
         // format changed.
@@ -418,11 +438,15 @@ final class TranslationOverlayRenderer: ObservableObject {
         let textRegions = regions.filter { !$0.translatedText.isEmpty }
         let regionCount = textRegions.count
 
-        LoggerService.info(category: "TranslationOverlay", "renderOverlay: \(regionCount) text region(s) with translated text out of \(regions.count) total, texture \(drawableTexture.width)x\(drawableTexture.height)")
+        LoggerService.info(category: "TranslationOverlay", "renderOverlay: \(regionCount) text region(s) with translated text out of \(regions.count) total, texture \(drawableTexture.width)x\(drawableTexture.height), gameRect \(gameRect)")
 
-        // Scale from OCR source-space to drawable dest-space.
-        let scaleX = destSize.width / sourceSize.width
-        let scaleY = destSize.height / sourceSize.height
+        // Map OCR source-space to destination drawable-space through the game
+        // presentation rect (top-left origin, y down).
+        guard sourceSize.width > 0, sourceSize.height > 0 else {
+            return drawableTexture
+        }
+        let scaleX = gameRect.width / sourceSize.width
+        let scaleY = gameRect.height / sourceSize.height
 
         // Metal cannot read from and write to the same texture in one render
         // pass. When source and destination are the same drawable, copy into a
@@ -453,8 +477,8 @@ final class TranslationOverlayRenderer: ObservableObject {
         // CoreGraphics uses bottom-left origin; Metal uses top-left, so we flip Y.
         let textMaskTexture = renderTextMask(
             regions: textRegions,
-            scaleX: scaleX,
-            scaleY: scaleY,
+            sourceSize: sourceSize,
+            gameRect: gameRect,
             size: CGSize(width: drawableTexture.width, height: drawableTexture.height),
             device: device
         )
@@ -467,31 +491,25 @@ final class TranslationOverlayRenderer: ObservableObject {
             var data: SIMD4<Float> // .x = text length
         }
         let stride = MemoryLayout<Region>.stride
-        // Expansion factor: minimal padding around OCR boxes for erasure so
-        // text glyphs have breathing room without extending into neighboring
-        // dialogue boxes.
-        let expansionX: Float = 0.02
-        let expansionY: Float = 0.05
-        let minPad: Float = 2.0
+        // Sample offset for the erase background color: two source pixels,
+        // scaled to drawable pixels.
+        let sampleOffsetX = Float(max(1.0, 2.0 * scaleX))
+        let sampleOffsetY = Float(max(1.0, 2.0 * scaleY))
 
         let buffers: [Region] = textRegions.map { region in
             let bb = region.boundingBox
-            let w = Float(bb.size.width) * Float(scaleX)
-            let h = Float(bb.size.height) * Float(scaleY)
-            let padX = max(minPad, w * expansionX)
-            let padY = max(minPad, h * expansionY)
-            let texW = Float(destSize.width)
-            let texH = Float(destSize.height)
+            // Padding in source pixels, scaled to drawable pixels, so the erase
+            // rect covers glyph edges and antialiasing.
+            let padSrcX = max(1.5, bb.size.width * 0.02)
+            let padSrcY = max(1.5, bb.size.height * 0.10)
+            let minX = max(gameRect.minX, gameRect.minX + (bb.minX - padSrcX) * scaleX)
+            let minY = max(gameRect.minY, gameRect.minY + (bb.minY - padSrcY) * scaleY)
+            let maxX = min(gameRect.maxX, gameRect.minX + (bb.maxX + padSrcX) * scaleX)
+            let maxY = min(gameRect.maxY, gameRect.minY + (bb.maxY + padSrcY) * scaleY)
             return Region(
-                min: SIMD2<Float>(
-                    max(0.0, Float(bb.origin.x) * Float(scaleX) - padX),
-                    max(0.0, Float(bb.origin.y) * Float(scaleY) - padY)
-                ),
-                max: SIMD2<Float>(
-                    min(texW, Float(bb.origin.x + bb.size.width) * Float(scaleX) + padX),
-                    min(texH, Float(bb.origin.y + bb.size.height) * Float(scaleY) + padY)
-                ),
-                data: SIMD4<Float>(Float(region.translatedText.count), 0, 0, 0)
+                min: SIMD2<Float>(Float(minX), Float(minY)),
+                max: SIMD2<Float>(Float(maxX), Float(maxY)),
+                data: SIMD4<Float>(Float(region.translatedText.count), sampleOffsetX, sampleOffsetY, 0)
             )
         }
 
