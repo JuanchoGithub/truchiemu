@@ -26,6 +26,38 @@ int g_analog_as_mouse_stick_index[MAX_PLAYERS] = {0};
 
 FramePollCallback g_frame_poll_callback = NULL;
 
+// Memory map descriptors (set by RETRO_ENVIRONMENT_SET_MEMORY_MAPS).
+// Cores like RustyNES use this to expose VRAM (RETRO_MEMDESC_VIDEO_RAM).
+static struct retro_memory_descriptor g_memory_descriptors[64] = {{0}};
+static unsigned g_memory_descriptor_count = 0;
+
+/// Look up a memory descriptor by flag (e.g. RETRO_MEMDESC_VIDEO_RAM).
+/// Returns the pointer and size via out parameters.
+static bool memory_descriptor_for_flag(uint64_t flag, void **out_ptr, size_t *out_len) {
+    for (unsigned i = 0; i < g_memory_descriptor_count; i++) {
+        if (g_memory_descriptors[i].flags & flag) {
+            if (out_ptr) *out_ptr = g_memory_descriptors[i].ptr;
+            if (out_len) *out_len = g_memory_descriptors[i].len;
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Exposed for LibretroBridge to query memory map descriptors.
+extern "C" bool truchiemu_memory_map_has_flag(uint64_t flag) {
+    return memory_descriptor_for_flag(flag, NULL, NULL);
+}
+
+/// Exposed for LibretroBridge to query memory map descriptor data.
+extern "C" void *truchiemu_memory_map_data_for_flag(uint64_t flag, size_t *out_size) {
+    void *ptr = NULL;
+    if (memory_descriptor_for_flag(flag, &ptr, out_size)) {
+        return ptr;
+    }
+    return NULL;
+}
+
 // Local struct definitions for interfaces not defined in libretro.h
 // These are used by the core to determine which features are supported
 struct retro_rumble_interface {
@@ -94,7 +126,11 @@ uintptr_t bridge_get_current_framebuffer(void) {
 }
 
 bool bridge_environment(unsigned cmd, void *data) {
-  if (!g_instance) return false;
+  if (!g_instance) {
+    bridge_log_printf(RETRO_LOG_DEBUG, "[Environment] cmd=%u (no instance, returning false)", cmd);
+    return false;
+  }
+  bridge_log_printf(RETRO_LOG_DEBUG, "[Environment] cmd=%u", cmd);
 
   switch (cmd) {
   case RETRO_ENVIRONMENT_SET_ROTATION:
@@ -369,13 +405,33 @@ case RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE: {
      }
   case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
     return false;
+  case RETRO_ENVIRONMENT_SET_MEMORY_MAPS: {
+      const struct retro_memory_map *map = (const struct retro_memory_map *)data;
+      if (map && map->descriptors && map->num_descriptors > 0) {
+          g_memory_descriptor_count = 0;
+          unsigned maxDescs = map->num_descriptors < 64 ? map->num_descriptors : 64;
+          for (unsigned i = 0; i < maxDescs; i++) {
+              const struct retro_memory_descriptor *d = &map->descriptors[i];
+              if (d->ptr == NULL && d->len == 0) break;
+              g_memory_descriptors[i] = *d;
+              g_memory_descriptor_count++;
+              bridge_log_printf(RETRO_LOG_DEBUG,
+                  "[MemoryMaps] desc[%u] flags=0x%llx ptr=%p start=%zu len=%zu addrspace=%s",
+                  i, (unsigned long long)d->flags, d->ptr,
+                  d->start, d->len, d->addrspace ? d->addrspace : "(null)");
+          }
+          bridge_log_printf(RETRO_LOG_INFO, "[MemoryMaps] Registered %u descriptors", g_memory_descriptor_count);
+      }
+      return true;
+  }
   case RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE:
     if (data) *(int *)data = 3;
     return true;
   case RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS:
     return true;
   default:
-    return false;
+      bridge_log_printf(RETRO_LOG_DEBUG, "[Environment] Unknown cmd=%u (returning false)", cmd);
+      return false;
   }
 }
 

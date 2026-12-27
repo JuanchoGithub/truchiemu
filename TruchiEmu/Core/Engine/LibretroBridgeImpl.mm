@@ -5,6 +5,13 @@
 #import <dlfcn.h>
 #include <mach/mach_time.h>
 
+// Track whether retro_set_environment has been called for this core in this
+// process. The core panics internally if retro_set_environment is called a
+// second time without an intervening retro_deinit, which happens when
+// discovery/core-info refresh calls it before a game launch reuses the same
+// dylib handle (dlopen returns the cached handle, so static state persists).
+static BOOL g_retro_set_environment_called = NO;
+
 @implementation LibretroBridgeImpl
 
 - (instancetype)init {
@@ -126,13 +133,6 @@ LOAD_SYM(retro_get_memory_data)
   _retainedRomData = nil;
   BOOL initialStateLoaded = NO;
 
-  _retro_set_environment(bridge_environment);
-  _retro_set_video_refresh(bridge_video_refresh);
-  _retro_set_audio_sample(bridge_audio_sample);
-  _retro_set_audio_sample_batch(bridge_audio_sample_batch);
-  _retro_set_input_poll(bridge_input_poll);
-  _retro_set_input_state(bridge_input_state);
-
   _isMameLaunch = g_coreCapabilities.isMame;
   if (_isMameLaunch) {
     _pixelFormat = 1; 
@@ -167,6 +167,35 @@ LOAD_SYM(retro_get_memory_data)
     // call made during retro_init gets clobbered — leaving XRGB8888 even for
     // cores that explicitly requested RGB565.
     _pixelFormat = RETRO_PIXEL_FORMAT_XRGB8888;
+
+  // Guard: refuse to launch if the core is missing any required callback.
+  // A missing symbol means the core is incomplete/incompatible; fail loudly
+  // with a log instead of jumping into a nil function pointer.
+  if (!_retro_set_environment || !_retro_set_video_refresh ||
+      !_retro_set_audio_sample || !_retro_set_audio_sample_batch ||
+      !_retro_set_input_poll || !_retro_set_input_state) {
+    bridge_log_printf(RETRO_LOG_ERROR,
+        "[Bridge] Missing required core callbacks — cannot launch %s. "
+        "The core may be incomplete or incompatible.",
+        _retainedRomPath ? _retainedRomPath.UTF8String : "(null)");
+    goto shutdown;
+  }
+
+  // The core panics internally if retro_set_environment is called a second
+  // time without an intervening retro_deinit. Discovery and core-info refresh
+  // may already have called it, reusing the same dylib handle (dlopen returns
+  // the cached handle, so static state persists across instances). Skip the
+  // redundant call — the callback is already registered from the first call.
+  if (!g_retro_set_environment_called) {
+    _retro_set_environment(bridge_environment);
+    g_retro_set_environment_called = YES;
+  }
+
+  _retro_set_video_refresh(bridge_video_refresh);
+  _retro_set_audio_sample(bridge_audio_sample);
+  _retro_set_audio_sample_batch(bridge_audio_sample_batch);
+  _retro_set_input_poll(bridge_input_poll);
+  _retro_set_input_state(bridge_input_state);
 
   @try {
       if (_retro_init) {
@@ -538,6 +567,7 @@ BOOL isDOSBox = g_coreCapabilities.isDOSBox;
   }
 
 shutdown:
+  g_retro_set_environment_called = NO;
   if ([_audioEngine isRunning]) {[_audioEngine stop];}[_coreLock lock];
   if (_hwRenderEnabled && _glContext) CGLSetCurrentContext(_glContext);
 
