@@ -908,8 +908,19 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     // This runs after windows are created to catch any that were already restored.
     DispatchQueue.main.async {
       self.closeRestoredGameInfoWindows()
+      self.closeDuplicateMainWindows()
     }
-    
+
+    // Guard against duplicate main windows appearing after launch (e.g. from
+    // notification clicks, manual window creation, or macOS restoration).
+    NotificationCenter.default.addObserver(
+        forName: NSWindow.didBecomeKeyNotification,
+        object: nil,
+        queue: .main
+    ) { [weak self] _ in
+        self?.closeDuplicateMainWindows()
+    }
+
         // Setup periodic log maintenance timer (every 12 hours)
         Timer.scheduledTimer(withTimeInterval: 12 * 60 * 60, repeats: true) { _ in
             #if LOG_DEBUG
@@ -1009,6 +1020,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
                    window.representedURL?.lastPathComponent == "game-info"
         }
         for window in gameInfoWindows {
+            window.close()
+        }
+    }
+
+    // Close every main-library window except one, so the user never ends up
+    // with two (or more) main windows open at the same time. Keeps the key
+    // window (the one the user is interacting with) and closes the rest.
+    private func closeDuplicateMainWindows() {
+        let mainWindows = NSApp.windows.filter {
+            $0.identifier?.rawValue == "main-library"
+        }
+        guard mainWindows.count > 1 else { return }
+        let keyWindow = NSApp.keyWindow
+        for window in mainWindows where window !== keyWindow {
+            LoggerService.info(category: "App", "Closing duplicate main window")
             window.close()
         }
     }
