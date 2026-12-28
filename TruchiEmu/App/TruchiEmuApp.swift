@@ -294,7 +294,7 @@ LoggerService.debug(category: category, message)
     }
     
 var body: some Scene {
-    WindowGroup {
+    WindowGroup(id: "main-library") {
       ContentWithPrepopulationView()
         .appearanceColorScheme()
         .tint(AppColors.brandAccentSecondary)
@@ -934,7 +934,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
 		let userInfo = response.notification.request.content.userInfo
 		if let raGameId = userInfo["raGameId"] as? Int, raGameId > 0 {
 			NotificationCenter.default.post(name: .openGameAchievements, object: nil, userInfo: ["raGameId": raGameId])
+			completionHandler()
+			return
 		}
+
+		// Notifications with no deep-link action (e.g. core updates) must bring the
+		// existing main window forward. Otherwise macOS opens a duplicate window and
+		// the user ends up with 2 windows.
+		DispatchQueue.main.async {
+			NSApp.activate(ignoringOtherApps: true)
+			if let mainWindow = NSApp.windows.first(where: { $0.identifier?.rawValue == "main-library" }) {
+				mainWindow.makeKeyAndOrderFront(nil)
+			}
+		}
+
 		completionHandler()
 	}
 
