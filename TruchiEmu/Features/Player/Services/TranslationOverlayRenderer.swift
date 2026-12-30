@@ -8,11 +8,13 @@ import AppKit
 ///
 /// Takes a source game frame (`MTLTexture`) and a list of
 /// `TranslationTextRegion`s (with `translatedText` populated) and produces
-/// a composited texture where each text region is erased and a placeholder
-/// indicator is drawn over it.
+/// a composited texture where each text region is erased and translated text
+/// is drawn over it.
 ///
-/// This is a placeholder renderer: real pixel-font glyph rendering is not
-/// yet implemented (see the `TODO` in the Metal fragment shader).
+/// The overlay is composited at source-frame resolution BEFORE the active
+/// Metal shader runs. The shader then transforms the translated frame with
+/// the same geometry (curvature, overscan) and CRT effects (scanlines, tint,
+/// vignette, mask) as the game picture.
 @MainActor
 final class TranslationOverlayRenderer: ObservableObject {
     static let shared = TranslationOverlayRenderer()
@@ -26,6 +28,15 @@ final class TranslationOverlayRenderer: ObservableObject {
     /// Pixel format the current pipeline was built for.
     private var pipelinePixelFormat: MTLPixelFormat = .bgra8Unorm
 
+    /// Source-space rectangles for one translated region: the tight erase
+    /// rect and the wider text layout rect (expanded into free space beside
+    /// the original text so translations do not wrap unnecessarily).
+    private struct RegionLayout {
+        let region: TranslationTextRegion
+        let eraseRect: CGRect
+        let textRect: CGRect
+    }
+
     private init() {}
 
     // MARK: - Preparation
@@ -35,7 +46,7 @@ final class TranslationOverlayRenderer: ObservableObject {
     /// use).
     func prepare(device: MTLDevice) {
         guard pipelineState == nil else { return }
-        buildPipeline(device: device, pixelFormat: .bgra8Unorm)
+        buildPipeline(device: device, pixelFormat: .rgba8Unorm)
         buildSampler(device: device)
         buildTextSampler(device: device)
         buildBlankTexture(device: device)
@@ -63,9 +74,9 @@ final class TranslationOverlayRenderer: ObservableObject {
         using namespace metal;
 
         struct TranslationRegion {
-            float2 min;       // bounding-box origin in source texture pixel space
+            float2 min;       // bounding-box origin in source-frame pixel space
             float2 max;       // bounding-box origin + size
-            float4 data;      // .x = translated text length (char count)
+            float4 backgroundColor; // dominant local background color
         };
 
         struct VertexOut {
@@ -114,9 +125,11 @@ final class TranslationOverlayRenderer: ObservableObject {
             float4 color = sourceTexture.sample(sourceSampler, in.texCoord);
 
             // Corner indicator: small box in top-right when translation is on.
+            // The overlay is rendered at source resolution before the shader,
+            // so size the indicator relative to the source height.
             if (translationEnabled > 0.5) {
-                const float boxSize = 24.0;
-                const float margin = 8.0;
+                const float boxSize = max(2.0, floor(float(sh) * 0.014));
+                const float margin = max(1.0, floor(boxSize / 3.0));
                 const float2 iMin = float2(float(sw) - margin - boxSize, margin);
                 const float2 iMax = float2(float(sw) - margin, margin + boxSize);
                 const bool insideIndicator =
@@ -132,43 +145,25 @@ final class TranslationOverlayRenderer: ObservableObject {
                 }
             }
 
-            // Track whether we're inside any region for erasure.
-            bool insideAnyRegion = false;
+            // Fade covered source glyphs toward the region's local background
+            // color. The 50% mix keeps large boxes from hiding the game art
+            // behind them while still reducing the original text contrast.
             for (uint i = 0; i < regionCount; ++i) {
                 device const TranslationRegion& r = regions[i];
                 const bool inside =
                     srcPix.x >= r.min.x && srcPix.x < r.max.x &&
                     srcPix.y >= r.min.y && srcPix.y < r.max.y;
                 if (!inside) { continue; }
-                insideAnyRegion = true;
-
-                // Erasure: fill the region with a background color sampled
-                // from pixels just outside the bounding box (top-left outside
-                // corner), clamped to the texture so edges never OOB-read.
-                // data.y/data.z hold the sample offset in drawable pixels
-                // (two source pixels, scaled to the drawable).
-                const float2 offset = float2(max(r.data.y, 1.0), max(r.data.z, 1.0));
-                const float2 samplePt = clamp(r.min - offset,
-                                              float2(0.0, 0.0),
-                                              float2(float(sw) - 1.0, float(sh) - 1.0));
-                const float4 bgColor = sourceTexture.sample(sourceSampler,
-                                                            samplePt / float2(float(sw), float(sh)));
-
-                // Base color inside the region is the erased background.
-                color = bgColor;
-                break; // first matching region wins
+                const float eraseOpacity = 0.5;
+                color = float4(mix(color.rgb, r.backgroundColor.rgb, eraseOpacity), 1.0);
+                break;
             }
 
-            // Sample the text mask: composite mask color (text + bg) over current.
+            // Composite the premultiplied text mask over the background.
             const float4 mask = textMask.sample(textSampler, in.texCoord);
             if (mask.a > 0.0) {
-                // Alpha-composite mask (white text + semi-transparent black bg)
-                // over the erased background or source frame.
-                color.rgb = mix(color.rgb, mask.rgb, mask.a);
+                color.rgb = mask.rgb + color.rgb * (1.0 - mask.a);
                 color.a = 1.0;
-            } else if (!insideAnyRegion) {
-                // Not inside any region and no text here: keep source.
-                color = sourceTexture.sample(sourceSampler, in.texCoord);
             }
 
             return color;
@@ -224,20 +219,66 @@ final class TranslationOverlayRenderer: ObservableObject {
         textSamplerState = device.makeSamplerState(descriptor: desc)
     }
 
-    /// Renders all translated text regions to a single mask texture (white text,
-    /// transparent background) at `size`. Uses CoreGraphics so fonts, kerning,
-    /// and wrapping are handled by the OS.
+    /// Computes the erase rect and horizontally expanded text layout rect for
+    /// each region in source-frame coordinates.
+    private func makeRegionLayouts(regions: [TranslationTextRegion], sourceSize: CGSize) -> [RegionLayout] {
+        let bounds = CGRect(origin: .zero, size: sourceSize)
+        return regions.enumerated().map { index, region in
+            let bb = region.boundingBox
+            let padX = max(1.5, bb.width * 0.02)
+            let padY = max(1.5, bb.height * 0.10)
+            let eraseRect = CGRect(
+                x: bb.minX - padX,
+                y: bb.minY - padY,
+                width: bb.width + padX * 2,
+                height: bb.height + padY * 2
+            ).intersection(bounds)
+
+            let centerX = bb.midX
+            var leftBound: CGFloat = 0
+            var rightBound: CGFloat = sourceSize.width
+            for (otherIndex, other) in regions.enumerated() where otherIndex != index {
+                let ob = other.boundingBox
+                let overlap = min(bb.maxY, ob.maxY) - max(bb.minY, ob.minY)
+                let minHeight = min(bb.height, ob.height)
+                guard minHeight > 0, overlap >= minHeight * 0.5 else { continue }
+                if ob.midX < centerX {
+                    leftBound = max(leftBound, (ob.maxX + bb.minX) / 2)
+                } else if ob.midX > centerX {
+                    rightBound = min(rightBound, (bb.maxX + ob.minX) / 2)
+                }
+            }
+
+            // Keep a clear gutter between columns on the same row so
+            // neighboring translations never touch.
+            let gutter = max(1.5, bb.height * 0.2)
+            let baseHalf = bb.width / 2 + padX
+            let availableLeft = max(0, centerX - leftBound - gutter)
+            let availableRight = max(0, rightBound - centerX - gutter)
+            let halfWidth = max(baseHalf, min(availableLeft, availableRight))
+            let textRect = CGRect(
+                x: centerX - halfWidth,
+                y: eraseRect.minY,
+                width: halfWidth * 2,
+                height: eraseRect.height
+            ).intersection(bounds)
+            return RegionLayout(region: region, eraseRect: eraseRect, textRect: textRect)
+        }
+    }
+
+    /// Renders all translated text regions to a single mask texture at `size`.
+    /// Uses CoreGraphics so fonts, kerning, and wrapping are handled by the OS.
     ///
     /// - Parameters:
-    ///   - regions: All detected regions (only those with non-empty translatedText are drawn).
+    ///   - layouts: Precomputed region layouts (only regions with non-empty
+    ///     translatedText are drawn).
     ///   - sourceSize: Dimensions of the OCR source frame.
     ///   - gameRect: Rect in destination pixels where the source frame is presented.
     ///   - size: Destination texture size.
     ///   - device: Metal device (used to create the texture from the CGImage).
-    /// - Returns: An MTLTexture where text pixels are white with alpha, everything
-    ///            else is fully transparent. Returns nil if rendering fails.
+    /// - Returns: An MTLTexture with the rendered text, or nil if rendering fails.
     private func renderTextMask(
-        regions: [TranslationTextRegion],
+        layouts: [RegionLayout],
         sourceSize: CGSize,
         gameRect: CGRect,
         size: CGSize,
@@ -270,27 +311,41 @@ final class TranslationOverlayRenderer: ObservableObject {
         let scaleX = gameRect.width / sourceSize.width
         let scaleY = gameRect.height / sourceSize.height
 
-        for region in regions {
+        for layout in layouts {
+            let region = layout.region
             guard !region.translatedText.isEmpty else { continue }
 
-            let bb = region.boundingBox
-            // Padding in source pixels, scaled to destination pixels.
-            let padSrcX = max(1.5, bb.size.width * 0.02)
-            let padSrcY = max(1.5, bb.size.height * 0.10)
-            let textRect = CGRect(
-                x: gameRect.minX + (bb.minX - padSrcX) * scaleX,
-                y: gameRect.minY + (bb.minY - padSrcY) * scaleY,
-                width: (bb.width + padSrcX * 2) * scaleX,
-                height: (bb.height + padSrcY * 2) * scaleY
+            let textRect = layout.textRect
+            let destTextRect = CGRect(
+                x: gameRect.minX + textRect.minX * scaleX,
+                y: gameRect.minY + textRect.minY * scaleY,
+                width: textRect.width * scaleX,
+                height: textRect.height * scaleY
             )
 
             // Clamp to the game picture.
-            let clampedRect = textRect.intersection(gameRect)
+            let clampedRect = destTextRect.intersection(gameRect)
             guard clampedRect.width > 0, clampedRect.height > 0 else { continue }
+
+            // Pick a contrasting text color from the erased background using
+            // sRGB relative luminance (black has more contrast above ~0.179).
+            let background = region.backgroundColor
+            func linearize(_ value: Float) -> Double {
+                let v = Double(max(0, min(1, value)))
+                return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            }
+            let relativeLuminance = 0.2126 * linearize(background.red)
+                + 0.7152 * linearize(background.green)
+                + 0.0722 * linearize(background.blue)
+            let useDarkText = relativeLuminance > 0.179
+
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = .center
+            paragraph.lineBreakMode = .byWordWrapping
 
             // Choose the largest font size whose wrapped text fits completely
             // inside the box, so long translations never extend past the
-            // original text area. Verified with a real CoreText frame (the
+            // original text slot. Verified with a real CoreText frame (the
             // visible range must cover the whole string), not a width estimate.
             let maxFontSize = min(clampedRect.height * 0.9, 48.0)
             let minFontSize: CGFloat = 5.0
@@ -299,7 +354,10 @@ final class TranslationOverlayRenderer: ObservableObject {
             var finalFontSize: CGFloat?
             while fontSize >= minFontSize {
                 let candidateFont = CTFontCreateWithName("Menlo" as CFString, fontSize, nil)
-                let probe = NSAttributedString(string: region.translatedText, attributes: [.font: candidateFont])
+                let probe = NSAttributedString(
+                    string: region.translatedText,
+                    attributes: [.font: candidateFont, .paragraphStyle: paragraph]
+                )
                 let probeFramesetter = CTFramesetterCreateWithAttributedString(probe)
                 var fitRange = CFRange()
                 let suggested = CTFramesetterSuggestFrameSizeWithConstraints(
@@ -328,14 +386,17 @@ final class TranslationOverlayRenderer: ObservableObject {
             let shadow = NSShadow()
             shadow.shadowOffset = CGSize(width: 2, height: 2)
             shadow.shadowBlurRadius = 2.0
-            shadow.shadowColor = NSColor.black.withAlphaComponent(0.9)
+            shadow.shadowColor = useDarkText
+                ? NSColor.white.withAlphaComponent(0.85)
+                : NSColor.black.withAlphaComponent(0.9)
 
             let attrString = NSAttributedString(
                 string: region.translatedText,
                 attributes: [
                     .font: font,
-                    .foregroundColor: NSColor.white,
-                    .shadow: shadow
+                    .foregroundColor: useDarkText ? NSColor(calibratedWhite: 0.08, alpha: 1.0) : NSColor.white,
+                    .shadow: shadow,
+                    .paragraphStyle: paragraph
                 ]
             )
 
@@ -353,8 +414,8 @@ final class TranslationOverlayRenderer: ObservableObject {
 
             // Draw the frame upright and left-to-right inside the box. The
             // context has a global Y-flip (Metal top-left origin), so flip Y
-            // around the frame center to cancel it. Clip to the box so glyph
-            // overhang never leaks onto neighboring UI.
+            // around the frame center to cancel it. Clip to the text rect so
+            // glyph overhang never leaks onto neighboring UI.
             context.saveGState()
             context.clip(to: clampedRect)
             context.translateBy(x: frameRect.midX, y: frameRect.midY)
@@ -473,10 +534,15 @@ final class TranslationOverlayRenderer: ObservableObject {
             sourceForRender = sourceTexture
         }
 
+        // Precompute erase and text layout rects (source space) from all
+        // regions, so neighboring translated regions never overlap.
+        let layouts = makeRegionLayouts(regions: regions, sourceSize: sourceSize)
+        let textLayouts = layouts.filter { !$0.region.translatedText.isEmpty }
+
         // Render translated text to a mask texture (white text on transparent).
         // CoreGraphics uses bottom-left origin; Metal uses top-left, so we flip Y.
         let textMaskTexture = renderTextMask(
-            regions: textRegions,
+            layouts: textLayouts,
             sourceSize: sourceSize,
             gameRect: gameRect,
             size: CGSize(width: drawableTexture.width, height: drawableTexture.height),
@@ -488,28 +554,21 @@ final class TranslationOverlayRenderer: ObservableObject {
         struct Region {
             var min: SIMD2<Float>
             var max: SIMD2<Float>
-            var data: SIMD4<Float> // .x = text length
+            var backgroundColor: SIMD4<Float>
         }
         let stride = MemoryLayout<Region>.stride
-        // Sample offset for the erase background color: two source pixels,
-        // scaled to drawable pixels.
-        let sampleOffsetX = Float(max(1.0, 2.0 * scaleX))
-        let sampleOffsetY = Float(max(1.0, 2.0 * scaleY))
 
-        let buffers: [Region] = textRegions.map { region in
-            let bb = region.boundingBox
-            // Padding in source pixels, scaled to drawable pixels, so the erase
-            // rect covers glyph edges and antialiasing.
-            let padSrcX = max(1.5, bb.size.width * 0.02)
-            let padSrcY = max(1.5, bb.size.height * 0.10)
-            let minX = max(gameRect.minX, gameRect.minX + (bb.minX - padSrcX) * scaleX)
-            let minY = max(gameRect.minY, gameRect.minY + (bb.minY - padSrcY) * scaleY)
-            let maxX = min(gameRect.maxX, gameRect.minX + (bb.maxX + padSrcX) * scaleX)
-            let maxY = min(gameRect.maxY, gameRect.minY + (bb.maxY + padSrcY) * scaleY)
+        let buffers: [Region] = textLayouts.map { layout in
+            let erase = layout.eraseRect
+            let minX = max(gameRect.minX, gameRect.minX + erase.minX * scaleX)
+            let minY = max(gameRect.minY, gameRect.minY + erase.minY * scaleY)
+            let maxX = min(gameRect.maxX, gameRect.minX + erase.maxX * scaleX)
+            let maxY = min(gameRect.maxY, gameRect.minY + erase.maxY * scaleY)
+            let bg = layout.region.backgroundColor
             return Region(
                 min: SIMD2<Float>(Float(minX), Float(minY)),
                 max: SIMD2<Float>(Float(maxX), Float(maxY)),
-                data: SIMD4<Float>(Float(region.translatedText.count), sampleOffsetX, sampleOffsetY, 0)
+                backgroundColor: SIMD4<Float>(bg.red, bg.green, bg.blue, 1)
             )
         }
 

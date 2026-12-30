@@ -165,6 +165,10 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
     /// what the core outputs. This is the raw unshadered core frame (before
     /// scanlines/CRT effects), which is ideal for OCR.
     private var translationFrameTexture: MTLTexture?
+    /// Source-resolution frame with the translation overlay composited into
+    /// it. Passed to the active shader so the shader processes translated
+    /// text and erasure boxes exactly like the game picture.
+    private var translationCompositeTexture: MTLTexture?
     /// Pipeline for converting any core frame format to RGBA8888 for OCR.
     private var translationBlitPipeline: MTLRenderPipelineState?
 
@@ -190,11 +194,6 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
     private var candidateTranslationResult: TranslationFrameResult?
     /// How many consecutive OCR runs have produced the same candidate.
     private var candidateStabilityCount: Int = 0
-    /// The viewport used to draw the current game frame, in drawable pixels
-    /// (top-left origin). The translation overlay maps OCR source coordinates
-    /// through this rect so text lands on the actual game picture instead of
-    /// the full drawable (which includes letterbox bars).
-    private var currentGameViewport: MTLViewport?
 
     init(runner: EmulatorRunner) {
         self.runner = runner
@@ -242,8 +241,8 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
         isProcessingOCR = false
         translationOcrFrameCounter = 0
         translationFrameTexture = nil
+        translationCompositeTexture = nil
         translationBlitPipeline = nil
-        currentGameViewport = nil
     }
 
     /// Ensures the translation blit pipeline exists for converting any core
@@ -338,6 +337,140 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
                                     znear: 0, zfar: 1))
         enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         enc.endEncoding()
+    }
+
+    /// Composites the translation overlay onto a source-resolution copy of the
+    /// raw core frame, BEFORE the active Metal shader runs. The shader then
+    /// transforms the translated frame with the same geometry and CRT effects
+    /// as the game picture, so erasure boxes and text stay aligned and shaded.
+    /// Also launches the OCR+translation task when the throttle allows it.
+    /// Returns nil when translation is off or no core frame is ready.
+    private func prepareTranslationOverlay(device: MTLDevice,
+                                           commandBuffer: MTLCommandBuffer) -> MTLTexture? {
+        guard TranslationService.shared.isEnabled,
+              let rawTex = runner.currentFrameTexture else { return nil }
+        TranslationOverlayRenderer.shared.prepare(device: device)
+        ensureTranslationBlitPipeline(device: device)
+        ensureTranslationFrameTexture(frameTex: rawTex, device: device, commandBuffer: commandBuffer)
+        guard let rawOcrTex = translationFrameTexture else { return nil }
+
+        let w = rawTex.width
+        let h = rawTex.height
+        if translationCompositeTexture == nil ||
+           translationCompositeTexture!.width != w ||
+           translationCompositeTexture!.height != h {
+            let desc = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: .rgba8Unorm,
+                width: w,
+                height: h,
+                mipmapped: false
+            )
+            desc.usage = [.shaderRead, .renderTarget]
+            desc.storageMode = .private
+            translationCompositeTexture = device.makeTexture(descriptor: desc)
+        }
+        guard let composite = translationCompositeTexture else { return nil }
+
+        if let blit = commandBuffer.makeBlitCommandEncoder() {
+            blit.copy(from: rawOcrTex, to: composite)
+            blit.endEncoding()
+        }
+
+        let regions = stableTranslationResult?.regions ?? []
+        let sourceSize = CGSize(width: w, height: h)
+        _ = TranslationOverlayRenderer.shared.renderOverlay(
+            into: composite,
+            sourceTexture: rawOcrTex,
+            regions: regions,
+            commandBuffer: commandBuffer,
+            device: device,
+            translationEnabled: true,
+            sourceSize: sourceSize,
+            gameRect: CGRect(origin: .zero, size: sourceSize)
+        )
+        if let result = stableTranslationResult {
+            LoggerService.info(category: "TranslationOverlay", "draw: composited \(result.regions.count) stable region(s) before shader")
+        } else {
+            LoggerService.info(category: "TranslationOverlay", "draw: composited corner indicator before shader (no OCR result yet)")
+        }
+
+        // Per-frame OCR → translate pipeline. Runs every frame so the overlay
+        // stays in sync with gameplay. OCR always reads the RAW core frame.
+        translationOcrFrameCounter += 1
+        if translationOcrFrameCounter >= translationOcrInterval,
+           !isProcessingOCR {
+            translationOcrFrameCounter = 0
+            isProcessingOCR = true
+
+            let bytesPerPixel = 4
+            let bytesPerRow = rawOcrTex.width * bytesPerPixel
+            let byteCount = rawOcrTex.width * rawOcrTex.height * bytesPerPixel
+            var frameBytes = [UInt8](repeating: 0, count: byteCount)
+            frameBytes.withUnsafeMutableBytes { pointer in
+                guard let base = pointer.baseAddress else { return }
+                rawOcrTex.getBytes(
+                    base,
+                    bytesPerRow: bytesPerRow,
+                    from: MTLRegionMake2D(0, 0, rawOcrTex.width, rawOcrTex.height),
+                    mipmapLevel: 0
+                )
+            }
+            let frameData = Data(frameBytes)
+            let sourceLang = TranslationService.shared.sourceLanguage
+            let targetLang = TranslationService.shared.resolvedTargetLanguage
+            let ocrWidth = rawOcrTex.width
+            let ocrHeight = rawOcrTex.height
+
+            LoggerService.info(category: "TranslationOverlay", "OCR: launching task (frame \(frameCounter), \(ocrWidth)x\(ocrHeight), \(sourceLang)→\(targetLang))")
+
+            Task.detached(priority: .userInitiated) {
+                let regions = await OCRService.shared.recognizeText(
+                    from: frameData,
+                    width: ocrWidth,
+                    height: ocrHeight,
+                    pixelFormat: rawOcrTex.pixelFormat,
+                    sourceLanguage: sourceLang
+                )
+                LoggerService.info(category: "TranslationOverlay", "OCR: detected \(regions.count) region(s)")
+                let translated = await TranslationEngine.shared.translateBatch(regions, from: sourceLang, to: targetLang)
+                let result = TranslationFrameResult(
+                    regions: translated,
+                    frameSize: CGSize(width: ocrWidth, height: ocrHeight)
+                )
+                await MainActor.run {
+                    // First result — accept immediately as both stable and candidate.
+                    if self.stableTranslationResult == nil {
+                        self.pendingTranslationResult = result
+                        self.stableTranslationResult = result
+                        self.candidateTranslationResult = result
+                        self.candidateStabilityCount = 1
+                        LoggerService.info(category: "TranslationOverlay", "First translation result (\(result.regions.count) region(s))")
+                    } else if self.regionsMatch(result, self.stableTranslationResult!) {
+                        // Matches what's already displayed — clear any candidate.
+                        self.candidateTranslationResult = nil
+                        self.candidateStabilityCount = 0
+                    } else if let candidate = self.candidateTranslationResult,
+                               self.regionsMatch(result, candidate) {
+                        // Same candidate as before — accumulate stability.
+                        self.candidateStabilityCount += 1
+                        if self.candidateStabilityCount >= self.translationStabilityThreshold {
+                            // Promote candidate to stable.
+                            self.pendingTranslationResult = result
+                            self.stableTranslationResult = result
+                            self.candidateTranslationResult = nil
+                            self.candidateStabilityCount = 0
+                            LoggerService.info(category: "TranslationOverlay", "Translation result updated (\(result.regions.count) region(s))")
+                        }
+                    } else {
+                        // Completely new result — start tracking as candidate.
+                        self.candidateTranslationResult = result
+                        self.candidateStabilityCount = 1
+                    }
+                    self.isProcessingOCR = false
+                }
+            }
+        }
+        return composite
     }
 
     /// Request a screenshot capture on the next drawn frame.
@@ -1049,6 +1182,12 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
 
         let fragmentName = getFragmentFunctionName()
 
+        // Composite the translation overlay into the source frame BEFORE the
+        // active shader runs. Every shader path (built-in and slang) consumes
+        // this texture so translated text and erasure boxes get the same
+        // geometry and CRT processing as the game picture.
+        let translationSourceTex = prepareTranslationOverlay(device: device, commandBuffer: cmdBuffer)
+
         // Early path for slang shaders - use librashader filter chain
         if fragmentName == "slang" {
             guard let frameTex = runner.currentFrameTexture else {
@@ -1061,6 +1200,7 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
                 return
             }
             hasLoggedSlangNullFrame = false
+            let inputFrameTex = translationSourceTex ?? frameTex
 
             let isRotated = (runner.currentFrameRotation == 1 || runner.currentFrameRotation == 3)
             let targetAspect = computeTargetAspect(
@@ -1169,7 +1309,7 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
                                           znear: 0.0, zfar: 1.0)
                 SlangCompilerService.shared.renderFrame(
                     commandBuffer: cmdBuffer,
-                    inputTexture: frameTex,
+                    inputTexture: inputFrameTex,
                     outputTexture: chainOutput,
                     frameCount: UInt64(frameCounter),
                     viewport: chainVP,
@@ -1200,7 +1340,7 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
                                           znear: 0.0, zfar: 1.0)
                 SlangCompilerService.shared.renderFrame(
                     commandBuffer: cmdBuffer,
-                    inputTexture: frameTex,
+                    inputTexture: inputFrameTex,
                     outputTexture: chainOutput,
                     frameCount: UInt64(frameCounter),
                     viewport: chainVP,
@@ -1221,7 +1361,7 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
             } else {
                 SlangCompilerService.shared.renderFrame(
                     commandBuffer: cmdBuffer,
-                    inputTexture: frameTex,
+                    inputTexture: inputFrameTex,
                     outputTexture: drawable.texture,
                     frameCount: UInt64(frameCounter),
                     viewport: slangVP,
@@ -1306,7 +1446,8 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
 
         let pipeline = getPipelineState(device: device)
         if let pipeline = pipeline {
-            if let frameTex = runner.currentFrameTexture {
+            if let rawFrameTex = runner.currentFrameTexture {
+                let frameTex = translationSourceTex ?? rawFrameTex
                 // Pittman CRTSim chain: encode composite + blur passes into
                 // intermediate targets before the main drawable encoder. The
                 // final present runs in the shared switch below.
@@ -1330,7 +1471,6 @@ class MetalCoordinator: NSObject, MTKViewDelegate {
                         systemID: runner.rom?.systemID
                     )
                     let viewport = computeViewport(targetAspect: targetAspect, viewSize: view.drawableSize)
-                    currentGameViewport = viewport
                     enc.setViewport(viewport)
 
                     let fw = Float(frameTex.width)
@@ -2034,139 +2174,6 @@ outputHeight: Float(viewport.height)
                 #if LOG_DEBUG
                 LoggerService.debug(category: "Metal", "Failed to get pipeline state for fragment shader")
                 #endif
-            }
-        }
-
-        // MARK: - Translation overlay (on-demand; zero cost when disabled)
-        if TranslationService.shared.isEnabled {
-            LoggerService.info(category: "TranslationOverlay", "draw: translation enabled")
-            TranslationOverlayRenderer.shared.prepare(device: device)
-
-            // Render overlay every frame translation is on, even without a
-            // frame texture — the corner indicator shows the feature is active.
-            // Render from stableTranslationResult (not pendingTranslationResult)
-            // to prevent flicker when OCR detects slightly different boxes.
-            let regions = stableTranslationResult?.regions ?? []
-            let drawableSize = CGSize(width: drawable.texture.width, height: drawable.texture.height)
-            let sourceSize = stableTranslationResult?.frameSize ?? drawableSize
-            let gameRect: CGRect
-            if let vp = currentGameViewport {
-                gameRect = CGRect(x: vp.originX, y: vp.originY, width: vp.width, height: vp.height)
-            } else {
-                gameRect = CGRect(origin: .zero, size: drawableSize)
-            }
-            _ = TranslationOverlayRenderer.shared.renderOverlay(
-                into: drawable.texture,
-                sourceTexture: drawable.texture,
-                regions: regions,
-                commandBuffer: cmdBuffer,
-                device: device,
-                translationEnabled: true,
-                sourceSize: sourceSize,
-                gameRect: gameRect
-            )
-            if let result = stableTranslationResult {
-                LoggerService.info(category: "TranslationOverlay", "draw: rendering \(result.regions.count) stable region(s)")
-            } else {
-                LoggerService.info(category: "TranslationOverlay", "draw: corner indicator only (no OCR result yet)")
-            }
-
-            // Only run OCR when we have a frame texture to read from.
-            guard let frameTex = runner.currentFrameTexture else { return }
-
-            // Standardize the core frame to RGBA8888 for OCR. This runs once
-            // per frame when translation is on, converting any core output
-            // format (NES .rgba8Unorm, SNES .b5g6r5Unorm, etc.) to a single
-            // format that OCR can always read. This is the raw unshadered
-            // core frame — before CRT/scanline effects — which is ideal for
-            // text detection.
-            ensureTranslationBlitPipeline(device: device)
-            ensureTranslationFrameTexture(frameTex: frameTex, device: device, commandBuffer: cmdBuffer)
-            guard let ocrTex = translationFrameTexture else {
-                #if LOG_DEBUG
-                LoggerService.debug(category: "TranslationOverlay", "OCR: could not create standardized texture")
-                #endif
-                return
-            }
-
-            // Per-frame OCR → translate pipeline. Runs every frame so the
-            // overlay stays in sync with gameplay. If OCR is slower than
-            // 1 frame, newer frames simply skip (we never fall behind).
-            translationOcrFrameCounter += 1
-            if translationOcrFrameCounter >= translationOcrInterval,
-               !isProcessingOCR {
-                translationOcrFrameCounter = 0
-                isProcessingOCR = true
-
-                // Read bytes from the standardized RGBA8888 texture on the
-                // render thread (fast copy), then hand off to OCR queue.
-                let bytesPerPixel = 4
-                let bytesPerRow = ocrTex.width * bytesPerPixel
-                let byteCount = ocrTex.width * ocrTex.height * bytesPerPixel
-                var frameBytes = [UInt8](repeating: 0, count: byteCount)
-                frameBytes.withUnsafeMutableBytes { pointer in
-                    guard let base = pointer.baseAddress else { return }
-                    ocrTex.getBytes(
-                        base,
-                        bytesPerRow: bytesPerRow,
-                        from: MTLRegionMake2D(0, 0, ocrTex.width, ocrTex.height),
-                        mipmapLevel: 0
-                    )
-                }
-                let frameData = Data(frameBytes)
-                let sourceLang = TranslationService.shared.sourceLanguage
-                let targetLang = TranslationService.shared.resolvedTargetLanguage
-                let ocrWidth = ocrTex.width
-                let ocrHeight = ocrTex.height
-
-                LoggerService.info(category: "TranslationOverlay", "OCR: launching task (frame \(frameCounter), \(ocrWidth)x\(ocrHeight), \(sourceLang)→\(targetLang))")
-
-                Task.detached(priority: .userInitiated) {
-                    let regions = await OCRService.shared.recognizeText(
-                        from: frameData,
-                        width: ocrWidth,
-                        height: ocrHeight,
-                        pixelFormat: ocrTex.pixelFormat,
-                        sourceLanguage: sourceLang
-                    )
-                    LoggerService.info(category: "TranslationOverlay", "OCR: detected \(regions.count) region(s)")
-                    let translated = await TranslationEngine.shared.translateBatch(regions, from: sourceLang, to: targetLang)
-                    let result = TranslationFrameResult(
-                        regions: translated,
-                        frameSize: CGSize(width: ocrWidth, height: ocrHeight)
-                    )
-                    await MainActor.run {
-                        // First result — accept immediately as both stable and candidate.
-                        if self.stableTranslationResult == nil {
-                            self.pendingTranslationResult = result
-                            self.stableTranslationResult = result
-                            self.candidateTranslationResult = result
-                            self.candidateStabilityCount = 1
-                            LoggerService.info(category: "TranslationOverlay", "First translation result (\(result.regions.count) region(s))")
-                        } else if self.regionsMatch(result, self.stableTranslationResult!) {
-                            // Matches what's already displayed — clear any candidate.
-                            self.candidateTranslationResult = nil
-                            self.candidateStabilityCount = 0
-                        } else if let candidate = self.candidateTranslationResult,
-                                   self.regionsMatch(result, candidate) {
-                            // Same candidate as before — accumulate stability.
-                            self.candidateStabilityCount += 1
-                            if self.candidateStabilityCount >= self.translationStabilityThreshold {
-                                // Promote candidate to stable.
-                                self.pendingTranslationResult = result
-                                self.stableTranslationResult = result
-                                self.candidateTranslationResult = nil
-                                self.candidateStabilityCount = 0
-                                LoggerService.info(category: "TranslationOverlay", "Translation result updated (\(result.regions.count) region(s))")
-                            }
-                        } else {
-                            // Completely new result — start tracking as candidate.
-                            self.candidateTranslationResult = result
-                            self.candidateStabilityCount = 1
-                        }
-                        self.isProcessingOCR = false
-                    }
-                }
             }
         }
 
