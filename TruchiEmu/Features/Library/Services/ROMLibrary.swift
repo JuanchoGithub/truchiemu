@@ -1366,10 +1366,29 @@ class ROMLibrary: ObservableObject {
         let existingPaths = Set(existingROMs.map { $0.path.path })
 
         let scanner = ROMScanner()
+        // Load the on-disk file index so unchanged files can be skipped on re-scan.
+        loadFileIndexFromStorage()
         let romFileURLs = await scanner.getROMFiles(in: folderURL) { p in DispatchQueue.main.async { self.scanProgress = p } }
-        let scannedPaths = Set(romFileURLs.map { $0.path })
+        
+        // Determine which files need to be rescanned.
+        // A file needs rescanning if it is not in our saved index, or if its size or
+        // modification time has changed since it was last indexed.
+        let newFileURLs: [URL] = romFileURLs.filter { url in
+            let resourceValues = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+            guard let rv = resourceValues else { return true }
+            let fileSize = Int64(rv.fileSize ?? 0)
+            let modTime = rv.contentModificationDate?.timeIntervalSince1970 ?? -1
+            
+            // Check if this file is already in our index with matching size/modTime.
+            if let sig = fileIndex[url.path] {
+                // File is in index → only include if size or modTime changed.
+                return sig.size != fileSize || sig.modTime != modTime
+            }
+            // Not in index → must scan to discover it.
+            return true
+        }
+        let scannedPaths = Set(newFileURLs.map { $0.path })
 
-        let newFileURLs = romFileURLs.filter { !existingPaths.contains($0.path) }
         var newROMsToAdd: [ROM] = []
         if !newFileURLs.isEmpty {
             let scannedROMs = await scanner.scan(urls: newFileURLs) { _ in }
@@ -1404,6 +1423,14 @@ class ROMLibrary: ObservableObject {
         if !newROMsToAdd.isEmpty {
             withAnimation(.easeInOut(duration: 0.3)) { self.roms.append(contentsOf: newROMsToAdd); self.roms.sort { $0.displayName < $1.displayName } }
             repository.saveROMs(newROMsToAdd)
+
+            // Record file signatures so future refreshes skip unchanged files.
+            for rom in newROMsToAdd {
+                let resourceValues = try? rom.path.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+                if let rv = resourceValues {
+                    recordFileInIndex(path: rom.path.path, size: Int64(rv.fileSize ?? 0), modTime: rv.contentModificationDate?.timeIntervalSince1970 ?? 0)
+                }
+            }
 
             if !RunningGamesTracker.shared.isGameRunning {
                 await LibraryAutomationCoordinator.shared.runAfterLibraryUpdate(library: self, targetROMs: newROMsToAdd)
