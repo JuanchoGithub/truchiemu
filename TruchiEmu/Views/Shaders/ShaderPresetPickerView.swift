@@ -629,6 +629,8 @@ struct ShaderPresetPickerView: View {
 @ObservedObject private var slangDiscovery = SlangPresetDiscoveryService.shared
 @ObservedObject private var slangService = SlangCompilerService.shared
 @State private var reflectedSlangParams: [ShaderUniform] = []
+	// Cache for slang preset lookup by path (avoids O(n) search on every appear)
+	@State private var slangPresetPathCache: [String: SlangPreset] = [:]
 @State private var isReflectingParameters: Bool = false
 @State private var showSaveDialog = false
 @State private var savePresetName: String = ""
@@ -791,7 +793,7 @@ controller.close()
             // Load uniform values if the initial preset is a saved custom shader
             if let savedPreset = savedPresets.first(where: { $0.id.uuidString == settings.shaderPresetID }) {
                 // Saved preset whose base is a slang path
-                if let slangPreset = SlangPresetDiscoveryService.shared.presets.first(where: { $0.path.path == savedPreset.basePresetID }) {
+                if let slangPreset = slangPresetPathCache[savedPreset.basePresetID] {
                     if let live = SlangCompilerService.shared.activePreset, live.path.path == slangPreset.path.path {
                         // Chain already active (live edit of a running game): merge live defaults + saved overrides
                         reflectedSlangParams = live.parameters
@@ -839,7 +841,7 @@ controller.close()
             }
             // Slang preset selected directly (not via saved preset): ensure its reflected
             // parameters populate the right column even when no game is running.
-            else if let slangPreset = SlangPresetDiscoveryService.shared.presets.first(where: { $0.path.path == settings.shaderPresetID }) {
+            else if let slangPreset = slangPresetPathCache[settings.shaderPresetID] {
                 if let live = SlangCompilerService.shared.activePreset, live.path.path == slangPreset.path.path {
                     // Live chain already loaded (e.g. game running). Backfill any missing keys with reflected defaults.
                     reflectedSlangParams = live.parameters

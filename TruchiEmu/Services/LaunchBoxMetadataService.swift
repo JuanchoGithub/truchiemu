@@ -200,7 +200,12 @@ final class LaunchBoxMetadataService: ObservableObject {
     // MARK: - Staleness Check
 
     func needsUpdate() -> Bool {
-        isStale || !zipExists || !hasPlatformFiles
+        // Only re-parse/index when the on-disk data is missing. A stale
+        // timestamp (> 24 h) must NOT trigger a full re-extract of Metadata.xml
+        // (106 MB -> 501 MB) and re-parse of 183,999 games on every library
+        // refresh — that was the ~30 s LaunchBox phase. forceSync() bypasses
+        // this check for explicit full rebuilds.
+        !zipExists || !hasPlatformFiles
     }
 
     private var hasPlatformFiles: Bool {

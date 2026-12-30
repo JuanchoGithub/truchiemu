@@ -593,11 +593,10 @@ class ROMLibrary: ObservableObject {
             // with metadata-rich ROMs in the library.
             await LibraryAutomationCoordinator.shared.runAfterLibraryUpdate(library: self, targetROMs: self.lastAddedROMs)
             LoggerService.info(category: "ROMLibrary", "=== SCAN-TO-ENRICHED COMPLETE in \(String(format: "%.2f", Date().timeIntervalSince(scanStart)))s ===")
-            // Background: LaunchBox + any deferred work that LibraryAutomationCoordinator
-            // itself spawns (box art Phase 3). Not awaited.
-            Task { @MainActor in
-                await MetadataSyncCoordinator.shared.runAfterLibraryUpdate(library: self, targetROMs: self.lastAddedROMs)
-            }
+            // LaunchBox sync (Phase 3b) is owned by LibraryAutomationCoordinator's
+            // background Task — called right above. Do NOT launch it here too:
+            // two concurrent runAfterLibraryUpdate calls both saw needsUpdate()==true
+            // and re-parsed/indexed the full LaunchBox database (~30 s each).
         }
 
         // 8. Pre-generate on-disk thumbnails for the whole library so that
@@ -1408,7 +1407,10 @@ class ROMLibrary: ObservableObject {
 
             if !RunningGamesTracker.shared.isGameRunning {
                 await LibraryAutomationCoordinator.shared.runAfterLibraryUpdate(library: self, targetROMs: newROMsToAdd)
-                await MetadataSyncCoordinator.shared.runAfterLibraryUpdate(library: self, targetROMs: newROMsToAdd)
+                // MetadataSyncCoordinator.runAfterLibraryUpdate is launched from
+                // LibraryAutomationCoordinator Phase 3b (background Task). Calling it
+                // here too would run the LaunchBox parse/index twice on the same
+                // refresh — the ~30 s regression we are fixing.
             }
         }
 

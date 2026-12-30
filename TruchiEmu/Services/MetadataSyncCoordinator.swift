@@ -22,6 +22,13 @@ final class MetadataSyncCoordinator: ObservableObject {
 
     private init() {}
 
+    // Reentrancy guard: only one metadata sync in flight at a time.
+    // ROMLibrary used to call runAfterLibraryUpdate from both scanROMs and
+    // refreshFolder, and LibraryAutomationCoordinator calls it from Phase 3b —
+    // without the guard, two concurrent refreshes both saw needsUpdate()==true
+    // and re-parsed/indexed the full LaunchBox database (~30 s each).
+    private var isRunningSync = false
+
     func runAfterLibraryUpdate(library: ROMLibrary, targetROMs: [ROM]? = nil) async {
         guard LaunchBoxGamesDBService.shared.isEnabled else { return }
 
@@ -73,8 +80,17 @@ final class MetadataSyncCoordinator: ObservableObject {
 
         guard !needMetadata.isEmpty else { return }
 
+        guard !isRunningSync else {
+            #if LOG_DEBUG
+            LoggerService.debug(category: "MetadataSync", "Skipping metadata sync — already running")
+            #endif
+            return
+        }
+        isRunningSync = true
+
         isActive = true
         defer {
+            isRunningSync = false
             isActive = false
             phase = .idle
             progress = 0

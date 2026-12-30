@@ -26,6 +26,22 @@ int g_analog_as_mouse_stick_index[MAX_PLAYERS] = {0};
 
 FramePollCallback g_frame_poll_callback = NULL;
 
+// Memory map types (RETRO_ENVIRONMENT_SET_MEMORY_MAPS).
+// Not defined in the bundled libretro.h, so define them locally here.
+struct retro_memory_descriptor {
+    uint64_t flags;
+    void *ptr;
+    size_t offset;
+    size_t start;
+    size_t len;
+    const char *addrspace;
+};
+
+struct retro_memory_map {
+    const struct retro_memory_descriptor *descriptors;
+    unsigned num_descriptors;
+};
+
 // Memory map descriptors (set by RETRO_ENVIRONMENT_SET_MEMORY_MAPS).
 // Cores like RustyNES use this to expose VRAM (RETRO_MEMDESC_VIDEO_RAM).
 static struct retro_memory_descriptor g_memory_descriptors[64] = {{0}};
