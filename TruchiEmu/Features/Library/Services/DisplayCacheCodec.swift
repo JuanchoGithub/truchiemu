@@ -12,7 +12,7 @@ import Foundation
 /// Bump `version` whenever the field layout changes.
 enum DisplayCacheCodec {
 
-    static let version: UInt32 = 5
+    static let version: UInt32 = 6
     private static let magic: [UInt8] = [0x54, 0x45, 0x4C, 0x43] // "TELC"
 
     // MARK: - Errors
@@ -98,6 +98,7 @@ enum DisplayCacheCodec {
         appendByte(&out, r.needsAutomaticBoxArt ? 1 : 0)
         appendByte(&out, r.enrichmentAttempted ? 1 : 0)
         appendByte(&out, r.enrichmentFailed ? 1 : 0)
+        appendByte(&out, r.isNewSeen ? 1 : 0)
 
         appendDouble(&out, r.lastPlayed?.timeIntervalSince1970 ?? 0)
         appendDouble(&out, r.dateAdded.timeIntervalSince1970)
@@ -157,6 +158,7 @@ enum DisplayCacheCodec {
         let needsAutomaticBoxArt = (try readByte(&bytes, &offset)) != 0
         let enrichmentAttempted = (try readByte(&bytes, &offset)) != 0
         let enrichmentFailed = (try readByte(&bytes, &offset)) != 0
+        let isNewSeen = (try readByte(&bytes, &offset)) != 0
 
         let lastPlayed = try readDateOrNil(&bytes, &offset)
         let dateAdded = try readDate(&bytes, &offset)
@@ -227,6 +229,7 @@ enum DisplayCacheCodec {
         r.hasTitleScreen = hasTitleScreen
         r.titleScreenLocalPath = URL(fileURLWithPath: titleScreenLocalPath)
         r.hasScreenshots = hasScreenshots
+        r.isNewSeen = isNewSeen
         return r
     }
 

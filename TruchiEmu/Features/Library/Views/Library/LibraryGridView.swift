@@ -1887,6 +1887,14 @@ struct LibraryGridView: View {
                     Label(loc.localized("contextMenu.renameGame"), systemImage: "pencil")
                 }
 
+                if NewGamesPolicy.isNew(rom) {
+                    Button {
+                        library.markNewSeen(rom)
+                    } label: {
+                        Label(loc.localized("contextMenu.markAsSeen"), systemImage: "checkmark.circle")
+                    }
+                }
+
                 Divider()
 
                 Menu {

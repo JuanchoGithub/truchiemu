@@ -10,6 +10,9 @@ struct ROM: Identifiable, Codable, Hashable, Sendable {
     var isFavorite: Bool = false
     var lastPlayed: Date?
     var dateAdded: Date = Date()
+    // New-games badge acknowledged: true after the user marks the game as
+    // seen (context menu, Mark All as Seen, or launch). Persisted.
+    var isNewSeen: Bool = false
     // Total playtime across all sessions (in seconds)
     var totalPlaytimeSeconds: Double = 0
     // Number of times this game has been launched

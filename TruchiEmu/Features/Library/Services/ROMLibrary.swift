@@ -1107,7 +1107,42 @@ class ROMLibrary: ObservableObject {
         guard let idx = roms.firstIndex(where: { $0.id == rom.id }) else { return }
         var updated = roms[idx]
         updated.lastPlayed = Date()
+        // Playing a game acknowledges its NEW badge.
+        updated.isNewSeen = true
         updateROM(updated)
+    }
+
+    /// Clears the NEW badge of one game (context menu action).
+    func markNewSeen(_ rom: ROM) {
+        guard let idx = roms.firstIndex(where: { $0.id == rom.id }),
+              !roms[idx].isNewSeen else { return }
+        var updated = roms[idx]
+        updated.isNewSeen = true
+        updateROM(updated)
+    }
+
+    /// Clears the NEW badge of every game in the current new window (Sort
+    /// menu action). One batch write instead of one save per game.
+    func markAllNewSeen() {
+        let cutoff = NewGamesPolicy.cutoff()
+        let changedIndices = roms.indices.filter { idx in
+            let candidate = roms[idx]
+            return !candidate.isNewSeen && candidate.dateAdded >= cutoff
+        }
+        guard !changedIndices.isEmpty else { return }
+        lastChangeDate = Date()
+        objectWillChange.send()
+        var changedIDs: [UUID] = []
+        for idx in changedIndices {
+            roms[idx].isNewSeen = true
+            changedIDs.append(roms[idx].id)
+        }
+        let changedSet = Set(changedIDs)
+        for updated in roms where changedSet.contains(updated.id) {
+            LibraryMetadataStore.shared.persist(rom: updated)
+        }
+        LibraryMetadataStore.shared.flushDirtyToSwiftData()
+        saveROMsToDatabase(only: changedIDs)
     }
     func recordPlaySession(_ rom: ROM, duration: TimeInterval) {
         guard let idx = roms.firstIndex(where: { $0.id == rom.id }) else { return }

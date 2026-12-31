@@ -89,6 +89,17 @@ class LibraryViewModel: ObservableObject {
             .debounce(for: .milliseconds(50), scheduler: DispatchQueue.main)
             .sink { [weak self] _ in self?.refreshData() }
             .store(in: &cancellables)
+
+        // New-games settings (enable flag, duration) change the new block's
+        // membership and ordering. Invalidate the cached signature so the
+        // next pass recomputes even when the ROM list is unchanged.
+        NotificationCenter.default.publisher(for: .newGamesSettingsChanged)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.lastComputedSignature = nil
+                self.refreshData()
+            }
+            .store(in: &cancellables)
     }
 
     private func currentInputsFingerprint() -> Int {
@@ -99,6 +110,8 @@ class LibraryViewModel: ObservableObject {
         hasher.combine(sortOrder)
         hasher.combine(sortAscending)
         hasher.combine(selectedGenres)
+        hasher.combine(NewGamesPolicy.isEnabled)
+        hasher.combine(NewGamesPolicy.durationHours)
         hasher.combine(library.roms.count)
         hasher.combine(library.lastChangeDate)
         return hasher.finalize()
@@ -127,6 +140,8 @@ class LibraryViewModel: ObservableObject {
             sortOrder: sortOrder,
             sortAscending: sortAscending,
             selectedGenres: selectedGenres,
+            newGamesEnabled: NewGamesPolicy.isEnabled,
+            newGamesDurationHours: NewGamesPolicy.durationHours,
             romsCount: library.roms.count,
             lastChangeDate: library.lastChangeDate
         )
@@ -192,7 +207,9 @@ class LibraryViewModel: ObservableObject {
                 genreLookup: genreLookup,
                 ancestorLookup: ancestorLookup,
                 precomputedSystemIDs: precomputedSystemIDs,
-                systemSortInfo: systemSortInfo
+                systemSortInfo: systemSortInfo,
+                newGamesEnabled: NewGamesPolicy.isEnabled,
+                newGamesDurationHours: NewGamesPolicy.durationHours
             )
 
             // Heavy filter+sort runs OFF the MainActor so a 4 000-ROM MAME filter
@@ -308,7 +325,52 @@ class LibraryViewModel: ObservableObject {
         }
 
         // 5. Sorting
-        return applySorting(to: filtered, sortOrder: inputs.sortOrder, ascending: inputs.sortAscending, systemInfo: inputs.systemSortInfo)
+        let sorted = applySorting(to: filtered, sortOrder: inputs.sortOrder, ascending: inputs.sortAscending, systemInfo: inputs.systemSortInfo)
+
+        // 6. New-games block: games in the new window (and not marked seen)
+        // float to the top, newest first, regardless of the selected sort.
+        // Filters and search ran above, so they still limit the pool.
+        return inputs.newGamesEnabled
+            ? applyNewGamesBlock(to: sorted, durationHours: inputs.newGamesDurationHours, sortOrder: inputs.sortOrder, systemInfo: inputs.systemSortInfo)
+            : sorted
+    }
+
+    /// Moves games in the new window to the top, newest first. Under a system
+    /// sort the reorder happens inside each display-system group so the
+    /// per-system sections stay contiguous.
+    nonisolated private static func applyNewGamesBlock(
+        to roms: [ROM],
+        durationHours: Int,
+        sortOrder: LibrarySortOrder,
+        systemInfo: [String: SystemSortInfo]
+    ) -> [ROM] {
+        guard !roms.isEmpty, durationHours > 0 else { return roms }
+        let cutoff = Date().addingTimeInterval(-Double(durationHours) * 3600)
+        func isNew(_ rom: ROM) -> Bool { !rom.isNewSeen && rom.dateAdded >= cutoff }
+        func newFirst(_ group: [ROM]) -> [ROM] {
+            let fresh = group.filter(isNew).sorted { $0.dateAdded > $1.dateAdded }
+            guard !fresh.isEmpty else { return group }
+            return fresh + group.filter { !isNew($0) }
+        }
+
+        guard sortOrder.isSystemSort else { return newFirst(roms) }
+
+        // Walk consecutive runs keyed by the display-system name, matching
+        // LibrarySectionBuilder.displayList so merged systems stay together.
+        func displayName(for rom: ROM) -> String {
+            systemInfo[rom.systemID ?? ""]?.name ?? (rom.systemID ?? "")
+        }
+        var result: [ROM] = []
+        result.reserveCapacity(roms.count)
+        var start = 0
+        while start < roms.count {
+            let name = displayName(for: roms[start])
+            var end = start + 1
+            while end < roms.count, displayName(for: roms[end]) == name { end += 1 }
+            result.append(contentsOf: newFirst(Array(roms[start..<end])))
+            start = end
+        }
+        return result
     }
 
     nonisolated private static func applySorting(to roms: [ROM], sortOrder: LibrarySortOrder, ascending: Bool, systemInfo: [String: SystemSortInfo]) -> [ROM] {
@@ -428,6 +490,10 @@ struct FilterInputs: Sendable {
     /// captured on the MainActor (SystemDatabase lookups read AppSettings).
     /// Used by the system sorts (`.systemName` / `.systemAge`).
     let systemSortInfo: [String: SystemSortInfo]
+    /// New-games feature snapshot, read on the MainActor. The cutoff date is
+    /// derived from Date() during the sort so it stays out of the signature.
+    let newGamesEnabled: Bool
+    let newGamesDurationHours: Int
 }
 
 struct FilterSignature: Equatable {
@@ -437,6 +503,8 @@ struct FilterSignature: Equatable {
     let sortOrder: LibrarySortOrder
     let sortAscending: Bool
     let selectedGenres: Set<String>
+    let newGamesEnabled: Bool
+    let newGamesDurationHours: Int
     let romsCount: Int
     let lastChangeDate: Date
 
@@ -447,6 +515,8 @@ struct FilterSignature: Equatable {
             && lhs.sortOrder == rhs.sortOrder
             && lhs.sortAscending == rhs.sortAscending
             && lhs.selectedGenres == rhs.selectedGenres
+            && lhs.newGamesEnabled == rhs.newGamesEnabled
+            && lhs.newGamesDurationHours == rhs.newGamesDurationHours
             && lhs.romsCount == rhs.romsCount
             && lhs.lastChangeDate == rhs.lastChangeDate
     }

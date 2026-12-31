@@ -34,6 +34,7 @@ struct LibrarySettingsView: View {
     // Define searchable sections with their keywords
 private enum LibrarySection: CaseIterable, Identifiable {
   case displayOptions
+  case newGames
   case libraryFolders
   case hideRules
   case cache
@@ -45,6 +46,7 @@ private enum LibrarySection: CaseIterable, Identifiable {
   var title: String {
     switch self {
     case .displayOptions: return "Other Display Options"
+    case .newGames: return "New Games"
     case .libraryFolders: return "Library Folders"
     case .hideRules: return "Hide Rules"
     case .cache: return "Cache"
@@ -57,6 +59,8 @@ private enum LibrarySection: CaseIterable, Identifiable {
     switch self {
     case .displayOptions:
       return "display options show bios files hidden mame game list sidebar merge gbc gb fbneo"
+    case .newGames:
+      return "new games badge recent added seen duration days hours"
     case .libraryFolders:
       return "library folders roms games scan rescan primary folder subfolders add folder refresh rebuild"
     case .hideRules:
@@ -184,6 +188,18 @@ var body: some View {
                                 }
                             }
                             
+                            // New Games Section
+                            if visibleSections.contains(.newGames) {
+                                settingsCard(
+                                    id: "section-newGames",
+                                    title: loc.localized("settings.newGames"),
+                                    icon: "sparkles",
+                                    keywords: "new games badge recent added seen duration days hours"
+                                ) {
+                                    NewGamesSettingsSection()
+                                }
+                            }
+
                             // Cache Section
                             if visibleSections.contains(.cache) {
                                 settingsCard(
@@ -384,6 +400,69 @@ var body: some View {
     private func matchesSearch(_ keywords: String) -> Bool {
         if searchText.isEmpty { return true }
         return SettingsIndex.matches(haystack: keywords, query: searchText)
+    }
+}
+
+// MARK: - New Games Section
+struct NewGamesSettingsSection: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @ObservedObject private var loc = LocalizationManager.shared
+    @State private var enabled = true
+    // Selected preset in hours, or 0 for the custom-days option.
+    @State private var durationChoice = NewGamesPolicy.defaultDurationHours
+    @State private var customDays = 14
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            Toggle(loc.localized("settings.newGamesEnabled"), isOn: $enabled)
+                .onChange(of: enabled) { _, newValue in
+                    AppSettings.setBool(NewGamesPolicy.enabledKey, value: newValue)
+                    NewGamesPolicy.postSettingsChanged()
+                }
+
+            Picker(loc.localized("settings.newGamesDuration"), selection: $durationChoice) {
+                Text(loc.localized("settings.newGamesDuration.1Day")).tag(24)
+                Text(loc.localized("settings.newGamesDuration.2Days")).tag(48)
+                Text(loc.localized("settings.newGamesDuration.7Days")).tag(168)
+                Text(loc.localized("settings.newGamesDuration.custom")).tag(0)
+            }
+            .pickerStyle(.menu)
+            .disabled(!enabled)
+            .onChange(of: durationChoice) { _, newValue in
+                if newValue == 0 {
+                    AppSettings.setInt(NewGamesPolicy.durationHoursKey, value: max(1, customDays) * 24)
+                } else {
+                    AppSettings.setInt(NewGamesPolicy.durationHoursKey, value: newValue)
+                }
+                NewGamesPolicy.postSettingsChanged()
+            }
+
+            if durationChoice == 0 {
+                Stepper(value: $customDays, in: NewGamesPolicy.customDaysRange) {
+                    Text(String(format: loc.localized("settings.newGamesCustomDays"), customDays))
+                }
+                .disabled(!enabled)
+                .onChange(of: customDays) { _, newValue in
+                    AppSettings.setInt(NewGamesPolicy.durationHoursKey, value: newValue * 24)
+                    NewGamesPolicy.postSettingsChanged()
+                }
+            }
+
+            Text(loc.localized("settings.newGamesDescription"))
+                .font(.caption)
+                .foregroundStyle(AppColors.textSecondary(colorScheme))
+        }
+        .onAppear {
+            enabled = NewGamesPolicy.isEnabled
+            let hours = NewGamesPolicy.durationHours
+            if NewGamesPolicy.presetHours.contains(hours) {
+                durationChoice = hours
+                customDays = max(1, hours / 24)
+            } else {
+                durationChoice = 0
+                customDays = max(1, min(365, Int((Double(hours) / 24.0).rounded())))
+            }
+        }
     }
 }
 

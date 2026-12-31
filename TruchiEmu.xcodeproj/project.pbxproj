@@ -464,6 +464,7 @@
 		491C9513DBAA5D3CCB72EF03 /* ody@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DDAC49B62FA6270AEA1A1A0 /* ody@132w.png */; };
 		492CA65D5473A7AB0FBDAE69 /* virtual_boy.ico in Resources */ = {isa = PBXBuildFile; fileRef = D1BA6A27123F53B1B6FE5AB0 /* virtual_boy.ico */; };
 		493F9E05A0DC71B0D4A4CA85 /* fightdata_aof3.json in Resources */ = {isa = PBXBuildFile; fileRef = 8294E100B10B15DC13B85232 /* fightdata_aof3.json */; };
+		49589D754AB93395204FDAED /* NewBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01D4CC088F90FBD53279EC4D /* NewBadgeView.swift */; };
 		4961AAFA6178F84713B2D7FC /* CPET.png in Resources */ = {isa = PBXBuildFile; fileRef = ACE37A7C1452E07BFBF3FE1F /* CPET.png */; };
 		497FF7B2E2F1E1B1A3B6141A /* ConfettiView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FE5AC794E01A00A6401CA78 /* ConfettiView.swift */; };
 		49A82C18C949F5D5838AEA50 /* RcheevosWrapper.c in Sources */ = {isa = PBXBuildFile; fileRef = C6A669A1E4230EBBC0D9A2F4 /* RcheevosWrapper.c */; };
@@ -893,6 +894,7 @@
 		8B30C6965C0378F683FB437C /* input_coreOverrides_mame2010.json in Resources */ = {isa = PBXBuildFile; fileRef = 27B228925202DC495CE8144E /* input_coreOverrides_mame2010.json */; };
 		8B545A11C0E3144767C9EF73 /* fightdata_ninjamas.json in Resources */ = {isa = PBXBuildFile; fileRef = 3B3A18079105AA50F2BFD108 /* fightdata_ninjamas.json */; };
 		8B55DD9BEF0575C60B3C0D4C /* ports@132w.png in Resources */ = {isa = PBXBuildFile; fileRef = 2999559B85D1BC7A2C264304 /* ports@132w.png */; };
+		8B65E3F1D35927FBF0D269E8 /* NewGamesPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C13C577BC462FA32563C6E7 /* NewGamesPolicy.swift */; };
 		8BDF0925312A2D039A06C052 /* fightdata_kinst2.json in Resources */ = {isa = PBXBuildFile; fileRef = B36FAF6EF43B7A941B9F4B40 /* fightdata_kinst2.json */; };
 		8C3DB989C12A59BAD8C9B0BB /* XPCBridgeAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B173126E8CA26EE063086241 /* XPCBridgeAdapter.swift */; };
 		8C46EC2A332833B7153FBD58 /* input_coreOverrides_fuse.json in Resources */ = {isa = PBXBuildFile; fileRef = D1C3F2EAA5F94802838933CC /* input_coreOverrides_fuse.json */; };
@@ -1690,6 +1692,7 @@
 		01412B280262985F0F003F9D /* input_coreOverrides_hatari.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = input_coreOverrides_hatari.json; sourceTree = "<group>"; };
 		017F20DDF2416B4422573C57 /* SmartCategoryEditors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartCategoryEditors.swift; sourceTree = "<group>"; };
 		01806BCFD8672293F4457A33 /* controllerPreset_xbox-wireless-controller-xbox-wireless-controller.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "controllerPreset_xbox-wireless-controller-xbox-wireless-controller.json"; sourceTree = "<group>"; };
+		01D4CC088F90FBD53279EC4D /* NewBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewBadgeView.swift; sourceTree = "<group>"; };
 		025E75768BE1E06F25F7AA7D /* HoloColorSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoloColorSampler.swift; sourceTree = "<group>"; };
 		02703A3845012E88A2AE37BE /* holo_galaxy_alpha.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = holo_galaxy_alpha.png; sourceTree = "<group>"; };
 		028968D965BBF8007BE1DC73 /* ATARI800.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ATARI800.png; sourceTree = "<group>"; };
@@ -2278,6 +2281,7 @@
 		5BB097566F19707A4AEDE0BF /* ShaderUniforms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShaderUniforms.swift; sourceTree = "<group>"; };
 		5BF7F46A5B667F8AB060455A /* TVModeGameDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVModeGameDetailView.swift; sourceTree = "<group>"; };
 		5C0861586830102C1E785A85 /* DetailSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailSection.swift; sourceTree = "<group>"; };
+		5C13C577BC462FA32563C6E7 /* NewGamesPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewGamesPolicy.swift; sourceTree = "<group>"; };
 		5C15A861E2696512846B9609 /* LibraryGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryGridView.swift; sourceTree = "<group>"; };
 		5C1D28A37D8DCC9C22D318D0 /* fightdata_sfiii3.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_sfiii3.json; sourceTree = "<group>"; };
 		5C20F638F3E2C8F9966331AA /* fightdata_fvipers.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fightdata_fvipers.json; sourceTree = "<group>"; };
@@ -3619,6 +3623,7 @@
 				123CFE7067BADCF3F66ED646 /* GameMatchCandidate.swift */,
 				B29654FE65152310C41E4799 /* LibrarySectionModel.swift */,
 				E61DCF293FFD1E0B8C9F0F25 /* LibrarySortOrder.swift */,
+				5C13C577BC462FA32563C6E7 /* NewGamesPolicy.swift */,
 				2CE30DEA7A5121428E63E6D3 /* ROM.swift */,
 			);
 			path = Models;
@@ -4586,6 +4591,7 @@
 				62264697086E084CF5A6E26B /* LibrarySortPicker.swift */,
 				3BB12F3155291F4EC9C6EF84 /* LibraryViewModel.swift */,
 				F8403CFFF0198BA2B7A8BDBD /* ListTableView.swift */,
+				01D4CC088F90FBD53279EC4D /* NewBadgeView.swift */,
 				50C7DB253E3316EA31A3A1EC /* OtherFiltersPopover.swift */,
 				70BFD3130625A097C64C4EF6 /* PointerUpdateCoalescer.swift */,
 				1F60E22D959CC2F8FDFF91BD /* SaveSearchButton.swift */,
@@ -7513,7 +7519,9 @@
 				C6F9D0C4BECBB033F5726AEB /* MoveNotationTokenView.swift in Sources */,
 				0264BA41980DD15079BBA731 /* N64Runner.swift in Sources */,
 				E317973A7B9CCD95761A632D /* NESRunner.swift in Sources */,
+				49589D754AB93395204FDAED /* NewBadgeView.swift in Sources */,
 				68810361B3490A3FF7C5A015 /* NewGamepadPresenter.swift in Sources */,
+				8B65E3F1D35927FBF0D269E8 /* NewGamesPolicy.swift in Sources */,
 				296767A74F56EB5FFD1CD0C5 /* NotationMetrics.swift in Sources */,
 				E3E1E33DEA7FC17D282FB9E0 /* NotationTokenImageCache.swift in Sources */,
 				B35057FB102BBD009CCAD8FB /* NotificationCenterSheetView.swift in Sources */,

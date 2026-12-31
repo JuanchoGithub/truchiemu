@@ -295,8 +295,13 @@ struct GameListRowView: View, Equatable {
             // Left side: game info
             VStack(alignment: .leading, spacing: 2) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(rom.displayName)
-                        .font(.system(size: titleFontSize, weight: .semibold, design: .rounded))
+                    HStack(spacing: 6) {
+                        Text(rom.displayName)
+                            .font(.system(size: titleFontSize, weight: .semibold, design: .rounded))
+                        if NewGamesPolicy.isNew(rom) {
+                            NewBadgeView()
+                        }
+                    }
                     
                     if let systemID = rom.systemID, systemID != "unknown", showSystemLabel {
                         Text(systemID.uppercased())

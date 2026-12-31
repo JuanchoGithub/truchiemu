@@ -418,6 +418,7 @@ final class ROMRepository {
         rom.switchContentType = entry.switchContentType
         rom.switchVersion = entry.switchVersion
         rom.switchEnabled = entry.switchEnabled ?? true
+        rom.isNewSeen = entry.isNewSeen ?? false
         return rom
     }
 
@@ -479,7 +480,8 @@ final class ROMRepository {
             switchBaseTitleID: rom.switchBaseTitleID,
             switchContentType: rom.switchContentType,
             switchVersion: rom.switchVersion,
-            switchEnabled: rom.switchEnabled
+            switchEnabled: rom.switchEnabled,
+            isNewSeen: rom.isNewSeen
         )
     }
 
@@ -517,6 +519,7 @@ final class ROMRepository {
         if entry.boxArtRegionTag != rom.boxArtRegionTag { entry.boxArtRegionTag = rom.boxArtRegionTag }
         if entry.boxArtFetchedAt != rom.boxArtFetchedAt { entry.boxArtFetchedAt = rom.boxArtFetchedAt }
         if entry.hasTitleScreen != rom.hasTitleScreen { entry.hasTitleScreen = rom.hasTitleScreen }
+        if entry.isNewSeen != rom.isNewSeen { entry.isNewSeen = rom.isNewSeen }
         if entry.switchTitleID != rom.switchTitleID { entry.switchTitleID = rom.switchTitleID }
         if entry.switchBaseTitleID != rom.switchBaseTitleID { entry.switchBaseTitleID = rom.switchBaseTitleID }
         if entry.switchContentType != rom.switchContentType { entry.switchContentType = rom.switchContentType }

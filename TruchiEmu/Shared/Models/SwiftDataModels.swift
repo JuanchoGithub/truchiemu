@@ -22,6 +22,8 @@ final class ROMEntry {
     var isBios: Bool
     var isHidden: Bool
     var dateAdded: Date
+    // New-games badge seen flag. Optional so old stores migrate cleanly.
+    var isNewSeen: Bool?
     var category: String
     var crc32: String?
     var md5: String?
@@ -104,7 +106,8 @@ final class ROMEntry {
         switchBaseTitleID: String? = nil,
         switchContentType: String? = nil,
         switchVersion: Int? = nil,
-        switchEnabled: Bool? = nil
+        switchEnabled: Bool? = nil,
+        isNewSeen: Bool? = nil
     ) {
         self.id = id
         self.name = name
@@ -146,6 +149,7 @@ final class ROMEntry {
         self.switchContentType = switchContentType
         self.switchVersion = switchVersion
         self.switchEnabled = switchEnabled
+        self.isNewSeen = isNewSeen
     }
 }
 

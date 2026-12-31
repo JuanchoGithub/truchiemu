@@ -655,6 +655,13 @@ struct HoloGameCardView: View {
                             .padding(.vertical, 4)
                     }
                 }
+                .overlay(alignment: .topLeading) {
+                    if NewGamesPolicy.isNew(rom) {
+                        NewBadgeView()
+                            .padding(8)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
                 .aspectRatio(effectiveFrameAspectRatio, contentMode: .fit)
                 .frame(maxWidth: .infinity)
                 .background(

@@ -15,6 +15,7 @@ enum LibraryBackupService {
         var customName: String?
         var useCustomCore: Bool = false
         var dateAdded: Date?
+        var isNewSeen: Bool?
     }
 
     struct CategoryBackup: Codable {
@@ -140,7 +141,8 @@ enum LibraryBackupService {
                 selectedCoreID: rom.selectedCoreID,
                 customName: rom.customName,
                 useCustomCore: rom.useCustomCore,
-                dateAdded: rom.dateAdded
+                dateAdded: rom.dateAdded,
+                isNewSeen: rom.isNewSeen
             )
         }
         write(payload)
@@ -185,6 +187,7 @@ enum LibraryBackupService {
         rom.customName = backup.customName
         rom.useCustomCore = backup.useCustomCore
         if let dateAdded = backup.dateAdded { rom.dateAdded = dateAdded }
+        if backup.isNewSeen == true { rom.isNewSeen = true }
     }
 
     // Restore categories when none exist (fresh database) but the backup
