@@ -100,9 +100,24 @@ struct ShaderParameterSliders: View {
         self.focusedUniform = focusedUniform
     }
 
-    /// Groups uniforms by their category (when present), preserving first-seen order.
-    /// Uniforms without a category are collected under a nil section (rendered ungrouped).
-    private var groupedSections: [(category: String?, uniforms: [ShaderUniform])] {
+    /// A single lazy row in the parameter list: a category header or one uniform.
+    private enum SliderRow: Identifiable {
+        case header(String)
+        case uniform(ShaderUniform)
+
+        var id: String {
+            switch self {
+            case .header(let category): return "header:\(category)"
+            case .uniform(let uniform): return "uniform:\(uniform.name)"
+            }
+        }
+    }
+
+    /// Flattens grouped uniforms into a single row array so the LazyVStack can
+    /// instantiate only the visible rows. Built-in CRT presets have 100+
+    /// uniforms with no category — the old per-section VStack built every
+    /// slider row eagerly on selection (the ~1 s click stall).
+    private var flatRows: [SliderRow] {
         var seen: [String] = []
         var buckets: [String?: [ShaderUniform]] = [:]
         for uniform in uniforms {
@@ -110,8 +125,18 @@ struct ShaderParameterSliders: View {
             buckets[key, default: []].append(uniform)
             if let c = key, !seen.contains(c) { seen.append(c) }
         }
-        if buckets[nil] != nil { seen.insert("", at: 0) }
-        return seen.map { c in (c.isEmpty ? nil : c, buckets[c.isEmpty ? nil : c] ?? []) }
+        var rows: [SliderRow] = []
+        rows.reserveCapacity(uniforms.count + seen.count)
+        if let ungrouped = buckets[nil] {
+            rows.append(contentsOf: ungrouped.map { .uniform($0) })
+        }
+        for category in seen {
+            rows.append(.header(category))
+            if let section = buckets[category] {
+                rows.append(contentsOf: section.map { .uniform($0) })
+            }
+        }
+        return rows
     }
 
     var body: some View {
@@ -128,22 +153,22 @@ struct ShaderParameterSliders: View {
 
              ScrollViewReader { proxy in
                  ScrollView {
-                     VStack(spacing: 12) {
-                         ForEach(groupedSections, id: \.category) { section in
-                             VStack(alignment: .leading, spacing: 8) {
-                                 if let category = section.category {
-                                     Text(category.uppercased())
-                                         .font(.caption)
-                                         .fontWeight(.semibold)
-                                         .foregroundColor(AppColors.textSecondaryNeutral(colorScheme))
-                                         .padding(.leading, 2)
-                                 }
-                                 VStack(spacing: 12) {
-                                     ForEach(section.uniforms) { uniform in
-                                         parameterSliderRow(for: uniform)
-                                             .id(uniform.name)
-                                     }
-                                 }
+                     // Lazy: big slang presets reflect 100+ parameters; an
+                     // eager VStack built every row on the main thread when
+                     // the panel appeared (and re-diffed them on every
+                     // uniform tick).
+                     LazyVStack(alignment: .leading, spacing: 12) {
+                         ForEach(flatRows) { row in
+                             switch row {
+                             case .header(let category):
+                                 Text(category.uppercased())
+                                     .font(.caption)
+                                     .fontWeight(.semibold)
+                                     .foregroundColor(AppColors.textSecondaryNeutral(colorScheme))
+                                     .padding(.leading, 2)
+                             case .uniform(let uniform):
+                                 parameterSliderRow(for: uniform)
+                                     .id(uniform.name)
                              }
                          }
                      }
@@ -513,14 +538,13 @@ struct ShaderPresetRowView: View {
         }
         .contentShape(Rectangle())
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.1)) {
-                isHovered = hovering
-            }
+            // No implicit animation: animating row hover during a scroll
+            // starts a new animation for every row crossing the pointer and
+            // makes the native-shader section stutter badly.
+            isHovered = hovering
         }
         .onTapGesture {
-            withAnimation(.easeInOut(duration: 0.15)) {
-                onSelect()
-            }
+            onSelect()
         }
     }
 
@@ -551,7 +575,7 @@ struct SavedPresetRowView: View {
 
     private func basePresetDisplayName(for preset: SavedShaderPreset) -> String? {
         if let base = preset.basePreset { return base.name }
-        return SlangPresetDiscoveryService.shared.presets.first { $0.path.path == preset.basePresetID }?.displayName
+        return SlangPresetDiscoveryService.shared.preset(forPath: preset.basePresetID)?.displayName
     }
 
 	var body: some View {
@@ -597,9 +621,7 @@ struct SavedPresetRowView: View {
         }
         .contentShape(Rectangle())
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.1)) {
-                isHovered = hovering
-            }
+            isHovered = hovering
         }
         .onTapGesture { onSelect() }
         .contextMenu {
@@ -629,8 +651,6 @@ struct ShaderPresetPickerView: View {
 @ObservedObject private var slangDiscovery = SlangPresetDiscoveryService.shared
 @ObservedObject private var slangService = SlangCompilerService.shared
 @State private var reflectedSlangParams: [ShaderUniform] = []
-	// Cache for slang preset lookup by path (avoids O(n) search on every appear)
-	@State private var slangPresetPathCache: [String: SlangPreset] = [:]
 @State private var isReflectingParameters: Bool = false
 @State private var showSaveDialog = false
 @State private var savePresetName: String = ""
@@ -793,7 +813,7 @@ controller.close()
             // Load uniform values if the initial preset is a saved custom shader
             if let savedPreset = savedPresets.first(where: { $0.id.uuidString == settings.shaderPresetID }) {
                 // Saved preset whose base is a slang path
-                if let slangPreset = slangPresetPathCache[savedPreset.basePresetID] {
+                if let slangPreset = SlangPresetDiscoveryService.shared.preset(forPath: savedPreset.basePresetID) {
                     if let live = SlangCompilerService.shared.activePreset, live.path.path == slangPreset.path.path {
                         // Chain already active (live edit of a running game): merge live defaults + saved overrides
                         reflectedSlangParams = live.parameters
@@ -841,7 +861,7 @@ controller.close()
             }
             // Slang preset selected directly (not via saved preset): ensure its reflected
             // parameters populate the right column even when no game is running.
-            else if let slangPreset = slangPresetPathCache[settings.shaderPresetID] {
+            else if let slangPreset = SlangPresetDiscoveryService.shared.preset(forPath: settings.shaderPresetID) {
                 if let live = SlangCompilerService.shared.activePreset, live.path.path == slangPreset.path.path {
                     // Live chain already loaded (e.g. game running). Backfill any missing keys with reflected defaults.
                     reflectedSlangParams = live.parameters
@@ -1036,9 +1056,9 @@ controller.close()
     private func categoryChip(title: String, filter: CategoryFilter, count: Int, isActive: Bool) -> some View {
         let activeFill = AppColors.selectedFill(for: AppColors.brandAccent)
         return Button {
-            withAnimation {
-                selectedCategory = filter
-            }
+            // No withAnimation: animating the category swap forces an
+            // implicit-animation pass over the entire list content.
+            selectedCategory = filter
         } label: {
             HStack(spacing: 2) {
                 Text(title)
@@ -1068,7 +1088,7 @@ controller.close()
 
     private var presetList: some View {
         ScrollView {
-            LazyVStack(spacing: 2) {
+            Group {
                 switch selectedCategory {
                 case .saved:
                     savedPresetsListContent
@@ -1085,7 +1105,7 @@ controller.close()
     }
 
     private var allPresetsListContent: some View {
-        VStack(spacing: 0) {
+        LazyVStack(spacing: 0) {
             if !visibleSavedPresets.isEmpty {
                 sectionHeader(loc.localized("shader.saved"))
                 ForEach(visibleSavedPresets, id: \.id) { preset in
@@ -1132,7 +1152,7 @@ controller.close()
     private var builtinPresetsListContent: some View {
         let presets = visibleBuiltinPresets
 
-        return VStack(spacing: 0) {
+        return LazyVStack(spacing: 0) {
             if presets.isEmpty {
             Text(loc.localized("shader.noShadersFound"))
                 .foregroundColor(AppColors.textSecondary(colorScheme))
@@ -1164,8 +1184,10 @@ controller.close()
                 }
                 .padding()
             } else {
-                ForEach(visibleSavedPresets, id: \.id) { preset in
-                    savedPresetRow(preset: preset)
+                LazyVStack(spacing: 0) {
+                    ForEach(visibleSavedPresets, id: \.id) { preset in
+                        savedPresetRow(preset: preset)
+                    }
                 }
             }
         }
@@ -1175,43 +1197,77 @@ controller.close()
         Group {
             if visibleSlangPresets.isEmpty {
                 VStack(spacing: 12) {
-                    Text("No slang shaders found")
-                        .foregroundColor(AppColors.textSecondary(colorScheme))
+                    if slangDiscovery.isScanning {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text(loc.localized("shader.parameters.loading"))
+                            .foregroundColor(AppColors.textSecondary(colorScheme))
+                    } else {
+                        Text("No slang shaders found")
+                            .foregroundColor(AppColors.textSecondary(colorScheme))
+                    }
                 }
                 .padding()
             } else if searchText.isEmpty {
                 groupedSlangPresetsListContent
             } else {
-                ForEach(visibleSlangPresets, id: \.id) { preset in
-                    slangPresetRow(preset: preset)
+                LazyVStack(spacing: 0) {
+                    ForEach(visibleSlangPresets, id: \.id) { preset in
+                        slangPresetRow(preset: preset)
+                    }
                 }
             }
         }
     }
 
-    private var groupedSlangPresetsListContent: some View {
-        VStack(spacing: 0) {
-            let curated = slangDiscovery.curatedPresets
-            if !curated.isEmpty {
-                slangGroupHeader(group: "curated", count: curated.count)
-                if expandedSlangGroups.contains("curated") {
-                    ForEach(curated, id: \.id) { preset in
-                        slangPresetRow(preset: preset)
-                    }
-                }
-                Divider()
-                    .padding(.vertical, 8)
-            }
+    private enum SlangGroupRow: Identifiable {
+        case header(group: String, count: Int)
+        case preset(SlangPreset)
+        case divider(String)
 
-            let grouped = slangDiscovery.presetsByGroup()
-            ForEach(grouped, id: \.group) { section in
-                if !curated.contains(where: { $0.group == section.group }) {
-                    slangGroupHeader(group: section.group, count: section.presets.count)
-                    if expandedSlangGroups.contains(section.group) {
-                        ForEach(section.presets, id: \.id) { preset in
-                            slangPresetRow(preset: preset)
-                        }
-                    }
+        var id: String {
+            switch self {
+            case .header(let group, _): return "header:\(group)"
+            case .preset(let preset): return "preset:\(preset.id)"
+            case .divider(let id): return "divider:\(id)"
+            }
+        }
+    }
+
+    /// Flattens the group headers and expanded rows into one list so the
+    /// LazyVStack builds only the rows on screen. A nested ForEach per group
+    /// built every row of an expanded group eagerly.
+    private var groupedSlangRows: [SlangGroupRow] {
+        var rows: [SlangGroupRow] = []
+        let curated = slangDiscovery.curatedPresets
+        let curatedGroups = Set(curated.map { $0.group })
+        if !curated.isEmpty {
+            rows.append(.header(group: "curated", count: curated.count))
+            if expandedSlangGroups.contains("curated") {
+                rows.append(contentsOf: curated.map { .preset($0) })
+            }
+            rows.append(.divider("curated-end"))
+        }
+        for section in slangDiscovery.presetsByGroup() where !curatedGroups.contains(section.group) {
+            rows.append(.header(group: section.group, count: section.presets.count))
+            if expandedSlangGroups.contains(section.group) {
+                rows.append(contentsOf: section.presets.map { .preset($0) })
+            }
+        }
+        return rows
+    }
+
+    private var groupedSlangPresetsListContent: some View {
+        LazyVStack(spacing: 0) {
+            ForEach(groupedSlangRows) { row in
+                switch row {
+                case .header(let group, let count):
+                    slangGroupHeader(group: group, count: count)
+                case .preset(let preset):
+                    slangPresetRow(preset: preset)
+                case .divider:
+                    Divider()
+                        .padding(.vertical, 8)
                 }
             }
         }
@@ -1220,12 +1276,12 @@ controller.close()
     private func slangGroupHeader(group: String, count: Int) -> some View {
         let isExpanded = expandedSlangGroups.contains(group)
         return Button {
-            withAnimation(.easeInOut(duration: 0.15)) {
-                if isExpanded {
-                    expandedSlangGroups.remove(group)
-                } else {
-                    expandedSlangGroups.insert(group)
-                }
+            // No implicit animation: expanding a group can add hundreds of
+            // rows, and animating that insertion blocks for seconds.
+            if isExpanded {
+                expandedSlangGroups.remove(group)
+            } else {
+                expandedSlangGroups.insert(group)
             }
         } label: {
             HStack(spacing: 6) {
@@ -1315,14 +1371,18 @@ controller.close()
                 preset: preset,
                 isSelected: preset.id == settings.shaderPresetID
             ) {
-                withAnimation(.easeInOut(duration: 0.15)) {
-                    settings.shaderPresetID = preset.id
-                    settings.uniformValues.removeAll()
-                    for uniform in preset.globalUniforms {
-                        settings.uniformValues[uniform.name] = uniform.defaultValue
-                    }
-                    ShaderManager.shared.activatePreset(preset)
+                settings.shaderPresetID = preset.id
+                // Build the dictionary first and publish it in ONE assignment.
+                // Mutating the @Published dictionary inside the loop sent one
+                // change notification per uniform (100+ for built-in CRT
+                // presets), so click latency scaled with the option count.
+                var values: [String: Float] = [:]
+                values.reserveCapacity(preset.globalUniforms.count)
+                for uniform in preset.globalUniforms {
+                    values[uniform.name] = uniform.defaultValue
                 }
+                settings.uniformValues = values
+                ShaderManager.shared.activatePreset(preset)
             }
 
             Divider()
@@ -1348,7 +1408,7 @@ controller.close()
                         return
                     }
                     // Cache reflected slang params for the right column (no-op for Metal presets)
-                    if let slangBase = SlangPresetDiscoveryService.shared.presets.first(where: { $0.path.path == preset.basePresetID }) {
+                    if let slangBase = SlangPresetDiscoveryService.shared.preset(forPath: preset.basePresetID) {
                         if let live = SlangCompilerService.shared.activePreset, live.path.path == slangBase.path.path {
                             reflectedSlangParams = live.parameters
                             var merged = live.parameterDefaults
@@ -1457,22 +1517,45 @@ controller.close()
                 settings.uniformValues = [:]
                 settings.notificationMessage = nil
                 isReflectingParameters = true
-                ShaderManager.shared.reflectSlangPreset(preset) { reflected in
-                    isReflectingParameters = false
-                    guard let reflected = reflected else { return }
-                    let live = SlangCompilerService.shared.activePreset
-                    if live?.path.path == preset.path.path, let live = live {
-                        reflectedSlangParams = live.parameters
-                        settings.uniformValues = live.parameterDefaults
-                    } else {
-                        reflectedSlangParams = reflected.parameters
-                        settings.uniformValues = reflected.defaults
+                if RunningGamesTracker.shared.isGameRunning {
+                    // Live renderer: prepare + install the compiled chain in
+                    // the background so the running game switches to it.
+                    ShaderManager.shared.reflectSlangPreset(preset) { reflected in
+                        isReflectingParameters = false
+                        guard let reflected = reflected else { return }
+                        let live = SlangCompilerService.shared.activePreset
+                        if live?.path.path == preset.path.path, let live = live {
+                            reflectedSlangParams = live.parameters
+                            settings.uniformValues = live.parameterDefaults
+                        } else {
+                            reflectedSlangParams = reflected.parameters
+                            settings.uniformValues = reflected.defaults
+                        }
+                    } onError: { name in
+                        settings.notificationMessage = String(
+                            format: loc.localized("shader.compileFailed"),
+                            name
+                        )
                     }
-                } onError: { name in
-                    settings.notificationMessage = String(
-                        format: loc.localized("shader.compileFailed"),
-                        name
-                    )
+                } else {
+                    // No renderer consumes the chain here (system-shader
+                    // picker): skip the multi-second GLSL→SPIR-V→MSL compile
+                    // and reflect parameters only — parse cost, tens of ms.
+                    // The chain is compiled at game launch from the persisted
+                    // selection.
+                    let path = preset.path
+                    let presetID = path.path
+                    Task {
+                        let reflected = await SlangPreset.reflectParametersAsync(at: path)
+                        guard self.settings.shaderPresetID == presetID else {
+                            self.isReflectingParameters = false
+                            return
+                        }
+                        self.isReflectingParameters = false
+                        guard let reflected = reflected else { return }
+                        self.reflectedSlangParams = reflected.parameters
+                        self.settings.uniformValues = reflected.defaults
+                    }
                 }
             }
 
@@ -1485,7 +1568,7 @@ controller.close()
 // MARK: - Parameter Sliders
 
     private var isSlangPresetSelected: Bool {
-        SlangPresetDiscoveryService.shared.presets.contains { $0.path.path == settings.shaderPresetID }
+        SlangPresetDiscoveryService.shared.preset(forPath: settings.shaderPresetID) != nil
     }
 
     private var parameterSliders: some View {

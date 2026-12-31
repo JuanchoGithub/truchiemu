@@ -834,7 +834,7 @@ struct ShaderEditorSidebar: View {
             )
             return
         }
-        if let slangBase = SlangPresetDiscoveryService.shared.presets.first(where: { $0.path.path == preset.basePresetID }) {
+        if let slangBase = SlangPresetDiscoveryService.shared.preset(forPath: preset.basePresetID) {
             if let live = SlangCompilerService.shared.activePreset, live.path.path == slangBase.path.path {
                 reflectedSlangParams = live.parameters
                 var merged = live.parameterDefaults
@@ -947,7 +947,7 @@ struct ShaderEditorSidebar: View {
     }
 
     private var isSlangPresetSelected: Bool {
-        SlangPresetDiscoveryService.shared.presets.contains { $0.path.path == settings.shaderPresetID }
+        SlangPresetDiscoveryService.shared.preset(forPath: settings.shaderPresetID) != nil
     }
 
     /// The `ScrollViewReader` row id that matches the currently-selected
@@ -1190,7 +1190,7 @@ struct ShaderEditorSidebar: View {
             }
         } else if key.hasPrefix("slang:") {
             let path = String(key.dropFirst("slang:".count))
-            if let preset = SlangPresetDiscoveryService.shared.presets.first(where: { $0.path.path == path }) {
+            if let preset = SlangPresetDiscoveryService.shared.preset(forPath: path) {
                 selectSlang(preset)
             }
         } else if key == FocusKey.adjustBack {
@@ -1323,7 +1323,7 @@ struct ShaderEditorSidebar: View {
     // MARK: - Reflection backfill + dismiss
 
     private func backfillSelectedReflection() {
-        if let slangPreset = SlangPresetDiscoveryService.shared.presets.first(where: { $0.path.path == settings.shaderPresetID }) {
+        if let slangPreset = SlangPresetDiscoveryService.shared.preset(forPath: settings.shaderPresetID) {
             if let live = SlangCompilerService.shared.activePreset, live.path.path == slangPreset.path.path {
                 reflectedSlangParams = live.parameters
                 var values = settings.uniformValues

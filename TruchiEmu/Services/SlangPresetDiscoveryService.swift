@@ -26,7 +26,7 @@ class SlangPresetDiscoveryService: ObservableObject {
 
     /// Returns true if `relPath` (relative to `slang-shaders/`) should be
     /// excluded from the picker.
-    private static func isExcludedSlangp(relPath: String) -> Bool {
+    private static nonisolated func isExcludedSlangp(relPath: String) -> Bool {
         if excludedRelativePaths.contains(relPath) { return true }
         // Everything under `bezel/uborder/base_presets/` is a #reference
         // fragment — top-level user-loadable uborder presets live one
@@ -39,33 +39,96 @@ class SlangPresetDiscoveryService: ObservableObject {
 
     @Published private(set) var presets: [SlangPreset] = []
     @Published private(set) var categories: [String] = []
+    /// True while the background directory scan is still running. The picker
+    /// shows a loading row instead of "no shaders found" in that window.
+    @Published private(set) var isScanning = true
+
+    // MARK: - Derived caches
+    // The bundled tree holds ~2,500 .slangp presets. Views call curatedPresets /
+    // presetsByGroup() multiple times PER RENDER, so these are rebuilt once after
+    // each scan instead of being recomputed with path-component parsing per call.
+    private var cachedCuratedPresets: [SlangPreset] = []
+    private var cachedGroups: [(group: String, presets: [SlangPreset])] = []
+    private var indexByPath: [String: SlangPreset] = [:]
+    private var indexByRelPath: [String: SlangPreset] = [:]
 
     private init() {
-        scanForPresets()
+        // The bundled slang-shaders tree holds 5,000+ files. Enumerating it on
+        // the main thread froze the shader picker for seconds on first open;
+        // the scan now runs detached and publishes when done.
+        Task.detached(priority: .userInitiated) { [weak self] in
+            var allPresets: [SlangPreset] = []
+            if let bundled = Self.scanBundledSlangShaders() {
+                allPresets.append(contentsOf: bundled)
+            }
+            allPresets.append(contentsOf: Self.scanUserSlangPresets())
+            let categories = Array(Set(allPresets.map { $0.category })).sorted()
+
+            await MainActor.run {
+                guard let self else { return }
+                self.presets = allPresets
+                self.categories = categories
+                self.rebuildDerivedCaches()
+                self.isScanning = false
+            }
+        }
+    }
+
+    /// Rebuilds all derived lookups in ONE pass over the preset list.
+    /// Called only when `presets` is assigned, never per render.
+    private func rebuildDerivedCaches() {
+        var curated: [SlangPreset] = []
+        curated.reserveCapacity(presets.count / 4)
+        var byPath: [String: SlangPreset] = [:]
+        byPath.reserveCapacity(presets.count)
+        var byRelPath: [String: SlangPreset] = [:]
+        byRelPath.reserveCapacity(presets.count)
+
+        for preset in presets {
+            byPath[preset.path.path] = preset
+            if let relPath = relativePath(for: preset.path) {
+                byRelPath[relPath] = preset
+                if relPath.hasPrefix(Self.curatedFolderPath + "/") {
+                    curated.append(preset)
+                }
+            }
+        }
+
+        var grouped = Dictionary(grouping: presets) { $0.group }
+            .map { ($0.key, $0.value) }
+        grouped.sort { $0.0 < $1.0 }
+
+        cachedCuratedPresets = curated
+        cachedGroups = grouped
+        indexByPath = byPath
+        indexByRelPath = byRelPath
     }
 
     func scanForPresets() {
-        var allPresets: [SlangPreset] = []
+        // Public rescan entry point; same background-scan flow as init().
+        Task.detached(priority: .userInitiated) { [weak self] in
+            var allPresets: [SlangPreset] = []
+            if let bundled = Self.scanBundledSlangShaders() {
+                allPresets.append(contentsOf: bundled)
+            }
+            allPresets.append(contentsOf: Self.scanUserSlangPresets())
+            let categories = Array(Set(allPresets.map { $0.category })).sorted()
 
-        if let bundled = scanBundledSlangShaders() {
-            allPresets.append(contentsOf: bundled)
+            await MainActor.run {
+                guard let self else { return }
+                self.presets = allPresets
+                self.categories = categories
+                self.rebuildDerivedCaches()
+                self.isScanning = false
+            }
         }
-
-        let userPresets = scanUserSlangPresets()
-        allPresets.append(contentsOf: userPresets)
-
-        presets = allPresets
-        categories = Array(Set(allPresets.map { $0.category })).sorted()
     }
 
     var curatedPresets: [SlangPreset] {
-        presets.filter { preset in
-            guard let relPath = relativePath(for: preset.path) else { return false }
-            return relPath.hasPrefix(Self.curatedFolderPath + "/")
-        }
+        cachedCuratedPresets
     }
 
-    private func relativePath(for url: URL) -> String? {
+    private nonisolated func relativePath(for url: URL) -> String? {
         let components = url.pathComponents
         guard let idx = components.lastIndex(of: "slang-shaders"),
               idx + 1 < components.count else { return nil }
@@ -73,9 +136,7 @@ class SlangPresetDiscoveryService: ObservableObject {
     }
 
     func presetsByGroup() -> [(group: String, presets: [SlangPreset])] {
-        let grouped = Dictionary(grouping: presets) { $0.group }
-        return grouped.map { ($0.key, $0.value) }
-            .sorted { $0.group < $1.group }
+        cachedGroups
     }
 
     func presetsByCategory() -> [(category: String, presets: [SlangPreset])] {
@@ -88,22 +149,55 @@ class SlangPresetDiscoveryService: ObservableObject {
         presets.filter { $0.category == category }
     }
 
+    /// O(1) lookup by absolute path (replaces the former O(n) `.first(where:)`
+    /// scans that ran per row render in the picker and sidebar).
+    func preset(forPath path: String) -> SlangPreset? {
+        indexByPath[path]
+    }
+
     /// Resolves a stored slang preset reference to a discovered preset.
     /// Selections are stored as absolute paths, which stop resolving when
     /// the app bundle moves or the bundled slang-shaders tree changes
     /// between app updates. Fall back to matching the path after the
     /// `slang-shaders` root component so the selection survives (issue #41).
     func preset(forStoredPath storedPath: String) -> SlangPreset? {
-        if let exact = presets.first(where: { $0.path.path == storedPath }) {
+        if let exact = indexByPath[storedPath] {
             return exact
         }
-        guard let storedRelative = relativePath(for: URL(fileURLWithPath: storedPath)) else {
-            return nil
+        if !presets.isEmpty, let storedRelative = relativePath(for: URL(fileURLWithPath: storedPath)),
+           let match = indexByRelPath[storedRelative] {
+            return match
         }
-        return presets.first { relativePath(for: $0.path) == storedRelative }
+        // The background scan may still be in flight (empty index) right after
+        // launch — game launching and ShaderManager's default-preset activation
+        // must not silently miss a slang selection because of it. If the file
+        // exists on disk, build a minimal preset on the spot; the full entry
+        // replaces it once the scan publishes.
+        if presets.isEmpty, FileManager.default.fileExists(atPath: storedPath) {
+            return Self.makeFallbackPreset(path: URL(fileURLWithPath: storedPath))
+        }
+        return nil
     }
 
-    private func scanBundledSlangShaders() -> [SlangPreset]? {
+    /// Minimal stand-in preset used while the background scan is still running.
+    private static nonisolated func makeFallbackPreset(path: URL) -> SlangPreset {
+        let basename = path.deletingPathExtension().lastPathComponent
+        var hasher = SHA256()
+        hasher.update(data: Data(path.path.utf8))
+        let idHex = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        return SlangPreset(
+            id: "slang-\(basename)-\(String(idHex.prefix(16)))",
+            name: basename,
+            path: path,
+            parameters: [],
+            parameterDefaults: [:],
+            category: "slang",
+            group: "slang",
+            recommendedSystems: []
+        )
+    }
+
+    private nonisolated static func scanBundledSlangShaders() -> [SlangPreset]? {
         guard let resourcePath = Bundle.main.resourcePath else {
             LoggerService.error(category: "Slang", "scanBundledSlangShaders: Bundle.main.resourcePath is nil")
             return nil
@@ -117,7 +211,7 @@ class SlangPresetDiscoveryService: ObservableObject {
         return scanSlangpFiles(in: URL(fileURLWithPath: slangDir))
     }
 
-    private func scanUserSlangPresets() -> [SlangPreset] {
+    private nonisolated static func scanUserSlangPresets() -> [SlangPreset] {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let dir = appSupport.appendingPathComponent("TruchiEmu/SlangPresets", isDirectory: true)
         do {
@@ -128,7 +222,7 @@ class SlangPresetDiscoveryService: ObservableObject {
         return scanSlangpFiles(in: dir)
     }
 
-    private func scanSlangpFiles(in directory: URL) -> [SlangPreset] {
+    private nonisolated static func scanSlangpFiles(in directory: URL) -> [SlangPreset] {
         guard let enumerator = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey]) else {
             return []
         }

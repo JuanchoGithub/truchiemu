@@ -228,10 +228,29 @@ var activatedSlang = false
 if let preset = ShaderPreset.preset(id: newPresetID) {
     ShaderManager.shared.activatePreset(preset)
 } else if let savedPreset = ShaderPresetStorageService.shared.savedPresets.first(where: { $0.id.uuidString == newPresetID }) {
-    ShaderManager.shared.activateSavedPreset(savedPreset)
-    activatedSlang = ShaderManager.shared.activeSlangPreset != nil
-} else if let slangPreset = SlangPresetDiscoveryService.shared.presets.first(where: { $0.path.path == newPresetID }) {
-    ShaderManager.shared.activateSlangPreset(slangPreset, overrides: newUniforms)
+    let slangBase = SlangPresetDiscoveryService.shared.preset(forPath: savedPreset.basePresetID)
+    if let slangBase, RunningGamesTracker.shared.isGameRunning {
+        // Live renderer: swap the compiled chain in via the background
+        // prepare path (a synchronous compile here would stall the UI).
+        ShaderManager.shared.reflectSlangPreset(slangBase, overrides: savedPreset.uniformValues) { _ in }
+        activatedSlang = true
+    } else if slangBase != nil {
+        // No live renderer: skip the multi-second slang chain compile —
+        // the chain is built at game launch from the persisted selection.
+        activatedSlang = true
+    } else {
+        // Built-in base: activation is cheap (no slang compile).
+        ShaderManager.shared.activateSavedPreset(savedPreset)
+        activatedSlang = false
+    }
+} else if let slangPreset = SlangPresetDiscoveryService.shared.preset(forPath: newPresetID) {
+    if RunningGamesTracker.shared.isGameRunning {
+        // Live renderer: background prepare + install.
+        ShaderManager.shared.reflectSlangPreset(slangPreset, overrides: newUniforms) { _ in }
+    }
+    // No live renderer: skip the multi-second chain compile; the launch
+    // pipeline re-resolves and compiles the chain from the persisted
+    // selection when a game starts.
     activatedSlang = true
 } else {
     ShaderManager.shared.resetToDefault()
