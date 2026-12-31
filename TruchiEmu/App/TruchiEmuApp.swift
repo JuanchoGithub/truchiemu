@@ -452,6 +452,14 @@ var body: some Scene {
                                 NotificationCenter.default.post(name: .sortChanged, object: nil)
                             }
                         )
+
+                        let newCount = library.roms.filter { NewGamesPolicy.isNew($0) }.count
+                        if newCount > 0 {
+                            Divider()
+                            Button(String(format: loc.localized("sort.markAllSeen"), newCount), systemImage: "checkmark.circle") {
+                                library.markAllNewSeen()
+                            }
+                        }
                         }
                         .menuIconsAlwaysVisible()
                     } label: {
@@ -954,7 +962,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
 		// the user ends up with 2 windows.
 		DispatchQueue.main.async {
 			NSApp.activate(ignoringOtherApps: true)
-			if let mainWindow = NSApp.windows.first(where: { $0.identifier?.rawValue == "main-library" }) {
+			if let mainWindow = NSApp.windows.first(where: { self.isMainLibraryWindow($0) }) {
 				mainWindow.makeKeyAndOrderFront(nil)
 			}
 		}
@@ -1024,13 +1032,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         }
     }
 
+    // SwiftUI adds a suffix to WindowGroup identifiers ("main-library-AppWindow-1").
+    private func isMainLibraryWindow(_ window: NSWindow) -> Bool {
+        guard let id = window.identifier?.rawValue else { return false }
+        return id == "main-library" || id.hasPrefix("main-library-")
+    }
+
     // Close every main-library window except one, so the user never ends up
     // with two (or more) main windows open at the same time. Keeps the key
     // window (the one the user is interacting with) and closes the rest.
     private func closeDuplicateMainWindows() {
-        let mainWindows = NSApp.windows.filter {
-            $0.identifier?.rawValue == "main-library"
-        }
+        let mainWindows = NSApp.windows.filter { isMainLibraryWindow($0) }
         guard mainWindows.count > 1 else { return }
         let keyWindow = NSApp.keyWindow
         for window in mainWindows where window !== keyWindow {
