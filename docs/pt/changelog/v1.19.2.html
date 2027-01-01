@@ -1,0 +1,63 @@
+---
+layout: default
+title: v1.19.2 - Documentação do TruchiEmu
+
+---
+
+<div class="feature-docs">
+    <nav class="breadcrumbs">
+        <a href="{{ '/pt/changelog.html' | relative_url }}">Registro de mudanças</a>
+        <span class="separator">/</span>
+        <span class="current">v1.19.2</span>
+    </nav>
+
+    <div class="release-header">
+        <h1>v1.19.2</h1>
+        <div class="release-meta">
+            <span class="release-date">1 de janeiro de 2027</span>
+        </div>
+    </div>
+
+    <div class="release-description">
+        <p>Esta versão de correção adiciona uma seção de Jogos novos à biblioteca, acelera a atualização da biblioteca e o seletor de shaders, melhora a tradução e corrige janelas duplicadas e uma falha do rustynes.</p>
+    </div>
+
+    <section id="highlights">
+        <h2>Destaques</h2>
+        <ul class="feature-list">
+            <li><strong>Seção de Jogos novos:</strong> Os jogos adicionados dentro de um período configurável sobem para o topo da biblioteca e mostram um selo NEW. Você pode ativá-la ou desativá-la, escolher 1 dia, 2 dias, 7 dias ou uma duração personalizada, e abrir ou marcar um jogo como visto para remover o selo.</li>
+            <li><strong>Atualização de biblioteca mais rápida:</strong> Arquivos sem alterações são ignorados por meio de um índice salvo, então atualizações posteriores de uma biblioteca sem alterações terminam em menos de um segundo.</li>
+            <li><strong>Seletor de shaders mais rápido:</strong> Shaders Slang são escaneados em segundo plano, as listas carregam de forma preguiçosa e as animações de hover foram removidas.</li>
+            <li><strong>Melhorias na tradução:</strong> A sobreposição de tradução agora mapeia as coordenadas OCR pelo viewport do jogo para que o texto apareça sobre a imagem, mantém colunas de menu separadas e é desenhada antes do shader.</li>
+            <li><strong>Correções de janelas duplicadas:</strong> Clicar em uma notificação traz a janela principal da biblioteca para frente, e janelas duplicadas são fechadas ao iniciar e quando uma janela se torna ativa.</li>
+            <li><strong>Correção da falha do rustynes:</strong> Corrigido um panic de Rust no rustynes_libretro durante retro_set_environment.</li>
+        </ul>
+    </section>
+
+    <section id="details">
+        <h2>Mudanças detalhadas</h2>
+        <ul>
+            <li>Biblioteca — adicionou a seção Jogos novos com duração configurável (1 dia, 2 dias, 7 dias, personalizada), selo NEW e comportamento de marcar como visto.</li>
+            <li>Biblioteca — adicionou configurações para mostrar jogos novos primeiro e escolher por quanto tempo ficam novos.</li>
+            <li>Biblioteca — ignorou arquivos sem alterações durante a atualização usando um índice salvo (caminho, tamanho, data de modificação).</li>
+            <li>Biblioteca — evitou uma releitura duplicada do banco de dados do LaunchBox (~30 s) na atualização da biblioteca.</li>
+            <li>Shaders — acelerou o seletor de shaders com varredura de slang em segundo plano, listas preguiçosas e sem animações de hover.</li>
+            <li>Tradução — mapeou as coordenadas OCR pelo viewport de apresentação do jogo.</li>
+            <li>Tradução — ajustou a fusão de regiões OCR para que colunas de menu separadas permaneçam independentes.</li>
+            <li>Tradução — centralizou verticalmente o texto traduzido e recortou o excesso dos glifos.</li>
+            <li>Tradução — aplicou a sobreposição antes do shader.</li>
+            <li>Emulação — corrigiu a falha do rustynes_libretro retornando falso para comandos de ambiente desconhecidos e evitando uma chamada dupla a retro_set_environment.</li>
+            <li>Emulação — adicionou uma verificação de nulo para callbacks obrigatórios do núcleo.</li>
+            <li>App — trouxe a janela principal da biblioteca para frente ao clicar em notificações sem link direto.</li>
+            <li>App — fechou janelas duplicadas da biblioteca principal ao iniciar e quando uma janela se torna ativa.</li>
+            <li>Compilação — corrigiu erros de compilação dos mapas de memória do libretro e uma inicialização de estado Swift no seletor de shaders.</li>
+            <li>Localização — adicionou novas strings em inglês, espanhol, português e japonês.</li>
+            <li>Versão de marketing atualizada para 1.19.2 e número de compilação para 50 em project.yml, ambos os Info.plists e docs/_config.yml.</li>
+        </ul>
+    </section>
+
+    <nav class="release-nav">
+        <a href="{{ '/pt/changelog/v1.19.1.html' | relative_url }}" class="release-prev">&larr; v1.19.1</a>
+        <a href="{{ '/pt/changelog.html' | relative_url }}" class="release-all">Todas as versões</a>
+    </nav>
+</div>

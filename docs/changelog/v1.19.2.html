@@ -1,0 +1,63 @@
+---
+layout: default
+title: v1.19.2 - TruchiEmu Documentation
+
+---
+
+<div class="feature-docs">
+    <nav class="breadcrumbs">
+        <a href="{{ '/changelog.html' | relative_url }}">Changelog</a>
+        <span class="separator">/</span>
+        <span class="current">v1.19.2</span>
+    </nav>
+
+    <div class="release-header">
+        <h1>v1.19.2</h1>
+        <div class="release-meta">
+            <span class="release-date">January 1, 2027</span>
+        </div>
+    </div>
+
+    <div class="release-description">
+        <p>This patch release adds a New Games section to the library, speeds up library refresh and the shader picker, improves translation, and fixes duplicate windows and a rustynes crash.</p>
+    </div>
+
+    <section id="highlights">
+        <h2>Highlights</h2>
+        <ul class="feature-list">
+            <li><strong>New Games section:</strong> Games added within a configurable time window float to the top of the library and show a NEW badge. You can enable or disable it, choose 1 day, 2 days, 7 days, or a custom duration, and open or mark a game as seen to clear the badge.</li>
+            <li><strong>Faster library refresh:</strong> Unchanged files are skipped via a saved file index, so subsequent refreshes of an unchanged library finish in under a second.</li>
+            <li><strong>Faster shader picker:</strong> Slang shaders scan in the background, lists load lazily, and hover animations were removed.</li>
+            <li><strong>Translation improvements:</strong> The translation overlay now maps OCR coordinates through the game viewport so text lands on the game picture, keeps separate menu columns apart, and renders before the shader.</li>
+            <li><strong>Duplicate window fixes:</strong> Clicking a notification brings the main library window forward, and duplicate main-library windows are closed at launch and whenever a window becomes key.</li>
+            <li><strong>rustynes crash fix:</strong> Fixed a Rust panic in rustynes_libretro during retro_set_environment.</li>
+        </ul>
+    </section>
+
+    <section id="details">
+        <h2>Detailed Changes</h2>
+        <ul>
+            <li>Library — added New Games section with configurable duration (1 day, 2 days, 7 days, custom), NEW badge, and mark-as-seen behavior.</li>
+            <li>Library — added settings for showing new games first and choosing how long games stay new.</li>
+            <li>Library — skipped unchanged files during refresh using a saved file index (path, size, mod time).</li>
+            <li>Library — avoided a duplicate LaunchBox database re-parse (~30 s) on library refresh.</li>
+            <li>Shaders — sped up the shader picker with a background slang scan, lazy lists, and no hover animations.</li>
+            <li>Translation — mapped OCR source coordinates through the game presentation viewport.</li>
+            <li>Translation — tightened OCR region merging so separate menu columns stay independent.</li>
+            <li>Translation — centered translated text vertically and clipped glyph overhang.</li>
+            <li>Translation — applied the overlay before the shader.</li>
+            <li>Emulation — fixed rustynes_libretro crash by returning false for unknown libretro environment commands and guarding against a double retro_set_environment call.</li>
+            <li>Emulation — added a null-check guard for required core callbacks.</li>
+            <li>App — brought the existing main-library window forward when clicking notifications without a deep link.</li>
+            <li>App — closed duplicate main-library windows at launch and whenever a window becomes key.</li>
+            <li>Build — fixed libretro memory map compile errors and a Swift state initialization in the shader picker.</li>
+            <li>Localization — added new interface strings in English, Spanish, Portuguese, and Japanese.</li>
+            <li>Bump marketing version to 1.19.2 and build number to 50 across project.yml, both Info.plists, and docs/_config.yml.</li>
+        </ul>
+    </section>
+
+    <nav class="release-nav">
+        <a href="{{ '/changelog/v1.19.1.html' | relative_url }}" class="release-prev">&larr; v1.19.1</a>
+        <a href="{{ '/changelog.html' | relative_url }}" class="release-all">All Releases</a>
+    </nav>
+</div>
